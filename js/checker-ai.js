@@ -1,7 +1,35 @@
 window.PCDT = window.PCDT || {};
 
 (function (PCDT) {
-  async function callGeminiJson(apiKey, prompt, stepLabel) {
+  function parseLooseJson(rawText, expectArray = false) {
+    let cleaned = String(rawText || "").trim();
+    // Loại bỏ khối suy nghĩ <think>...</think> nếu model local (như Qwen3) trả về
+    cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    cleaned = cleaned.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch (_e) {
+      // Cố gắng trích JSON array hoặc object đầu tiên
+      const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+      const objMatch = cleaned.match(/\{[\s\S]*\}/);
+      const candidate = expectArray ? (arrMatch ? arrMatch[0] : objMatch ? objMatch[0] : "[]") : (objMatch ? objMatch[0] : arrMatch ? arrMatch[0] : "{}");
+      parsed = JSON.parse(candidate);
+    }
+
+    if (expectArray) {
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.issues)) return parsed.issues;
+      if (parsed && Array.isArray(parsed.errors)) return parsed.errors;
+      if (parsed && Array.isArray(parsed.results)) return parsed.results;
+      if (parsed && Array.isArray(parsed.items)) return parsed.items;
+      return [];
+    }
+    return parsed;
+  }
+
+  async function callGeminiJson(apiKey, prompt, stepLabel, expectArray = false) {
     const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
     let lastError = "";
 
@@ -24,9 +52,8 @@ window.PCDT = window.PCDT || {};
 
         if (response.ok) {
           const data = await response.json();
-          let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-          rawText = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-          return JSON.parse(rawText);
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || (expectArray ? "[]" : "{}");
+          return parseLooseJson(rawText, expectArray);
         }
 
         lastError = `Lỗi Gemini API (${response.status}) với ${model}`;
@@ -42,6 +69,101 @@ window.PCDT = window.PCDT || {};
     throw new Error(`${lastError}. Máy chủ Google đang bận, vui lòng thử lại sau ít phút.`);
   }
 
+  async function fetchOllamaModels(ollamaUrl) {
+    const base = (ollamaUrl || "http://127.0.0.1:11434").trim();
+    const res = await fetch("/api/ollama/tags", {
+      method: "GET",
+      headers: { "x-ollama-url": base }
+    });
+    const text = await res.text();
+    let data = {};
+    try {
+      data = JSON.parse(text);
+    } catch (_e) {
+      throw new Error("Không kết nối được proxy Ollama cục bộ. Hãy chạy offline-server.");
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Lỗi Ollama (${res.status})`);
+    }
+    const models = Array.isArray(data.models) ? data.models.map((m) => m.name).filter(Boolean) : [];
+    return models;
+  }
+
+  async function callOllamaJson(prompt, stepLabel, aiCfg, expectArray = false) {
+    const cfg = aiCfg || (PCDT.getAiSettings ? PCDT.getAiSettings() : { ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "qwen3:4b" });
+    const model = (cfg.ollamaModel || "qwen3:4b").trim();
+    const baseUrl = (cfg.ollamaUrl || "http://127.0.0.1:11434").trim();
+
+    PCDT.setStatus(`${stepLabel} (AI Cục bộ: ${model})...`);
+
+    const response = await fetch("/api/ollama/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-ollama-url": baseUrl
+      },
+      body: JSON.stringify({
+        model,
+        stream: false,
+        format: "json",
+        think: false,
+        options: {
+          temperature: 0,
+          num_ctx: 8192
+        },
+        messages: [
+          {
+            role: "system",
+            content:
+              "Bạn là chuyên gia rà soát văn bản hành chính tiếng Việt. Luôn trả về duy nhất JSON hợp lệ theo đúng cấu trúc được yêu cầu, không giải thích thêm."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      let errMsg = `Lỗi AI Cục bộ Ollama (${response.status})`;
+      try {
+        const errJson = await response.json();
+        if (errJson.error) errMsg = errJson.error;
+      } catch (_e) {}
+      throw new Error(errMsg);
+    }
+
+    const data = await response.json();
+    const rawText = data.message?.content || (expectArray ? "[]" : "{}");
+    return parseLooseJson(rawText, expectArray);
+  }
+
+  async function callActiveAiJson(apiKey, prompt, stepLabel, expectArray = false) {
+    const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
+    if (aiCfg.provider === "ollama") {
+      return await callOllamaJson(prompt, stepLabel, aiCfg, expectArray);
+    }
+    return await callGeminiJson(apiKey, prompt, stepLabel, expectArray);
+  }
+
+  function splitTextIntoChunks(text, maxChars = 3800) {
+    if (text.length <= maxChars) return [text];
+    const lines = text.split(/\r?\n/);
+    const chunks = [];
+    let current = "";
+    for (const line of lines) {
+      if (current.length + line.length + 1 > maxChars && current.trim()) {
+        chunks.push(current);
+        current = line;
+      } else {
+        current = current ? `${current}\n${line}` : line;
+      }
+    }
+    if (current.trim()) chunks.push(current);
+    return chunks;
+  }
+
   async function detectDocumentType(apiKey, fullText) {
     const validTypes = [
       "Công văn",
@@ -51,6 +173,7 @@ window.PCDT = window.PCDT || {};
       "Thông báo",
       "Kế hoạch",
       "Biên bản",
+      "Nghị quyết",
       "Quy định / Quy chế",
       "Văn bản hành chính khác"
     ];
@@ -59,7 +182,7 @@ window.PCDT = window.PCDT || {};
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
-      .slice(0, 20);
+      .slice(0, 22);
 
     for (const line of headerLines) {
       if (/^QUYẾT ĐỊNH\s*:?$/i.test(line)) return "Quyết định";
@@ -68,6 +191,7 @@ window.PCDT = window.PCDT || {};
       if (/^THÔNG BÁO\s*:?$/i.test(line)) return "Thông báo";
       if (/^KẾ HOẠCH\s*:?$/i.test(line)) return "Kế hoạch";
       if (/^BIÊN BẢN\s*:?$/i.test(line)) return "Biên bản";
+      if (/^NGHỊ QUYẾT\s*:?$/i.test(line)) return "Nghị quyết";
       if (/^(QUY ĐỊNH|QUY CHẾ)\s*:?$/i.test(line)) return "Quy định / Quy chế";
     }
 
@@ -75,7 +199,9 @@ window.PCDT = window.PCDT || {};
       return "Công văn";
     }
 
-    if (!apiKey || !navigator.onLine) {
+    const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
+    if (aiCfg.provider === "offline") return "Văn bản hành chính khác";
+    if (aiCfg.provider === "gemini" && (!apiKey || !navigator.onLine)) {
       return "Văn bản hành chính khác";
     }
 
@@ -90,70 +216,139 @@ ${fullText.slice(0, 1200)}
 """
 `;
     try {
-      const res = await callGeminiJson(apiKey, detectPrompt, "Đang tự động nhận diện loại văn bản");
+      const res = await callActiveAiJson(apiKey, detectPrompt, "Đang tự động nhận diện loại văn bản", false);
       if (res && validTypes.includes(res.docType)) return res.docType;
-    } catch (e) {}
+    } catch (_e) {}
 
     return "Văn bản hành chính khác";
   }
 
-  // BƯỚC 2 (ONLINE): KIỂM TRA CHÍNH TẢ & NGÔN NGỮ
+  // BƯỚC 2 (AI ONLINE / OLLAMA LOCAL): KIỂM TRA CHÍNH TẢ & NGÔN NGỮ
   async function runStep2Spelling(apiKey, documentText) {
     const globalIgnoreSection = PCDT.buildGlobalIgnorePromptSection();
-    const prompt = `
+    const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
+    const isOllama = aiCfg.provider === "ollama";
+
+    const chunks = isOllama ? splitTextIntoChunks(documentText, 3800) : [documentText];
+    const allIssues = [];
+    const seenQuotes = new Set();
+
+    for (let i = 0; i < chunks.length; i++) {
+      const chunkLabel =
+        chunks.length > 1
+          ? `Bước 2/3: Kiểm tra chính tả (đoạn ${i + 1}/${chunks.length})`
+          : "Bước 2/3: Kiểm tra chính tả & ngôn ngữ";
+
+      const prompt = `
 Bạn là biên tập viên tiếng Việt chuyên rà soát văn bản hành chính.
 NHIỆM VỤ DUY NHẤT: Chỉ kiểm tra lỗi CHÍNH TẢ, lỗi ĐÁNH MÁY, lỗi DẤU CÂU và từ ngữ KHẨU NGỮ/BIỆT NGỮ (như: vại, bít, thui, chúa nhật...).
 KHÔNG kiểm tra thể thức, KHÔNG kiểm tra lề/font, KHÔNG kiểm tra pháp lý hay nơi nhận.
 KHÔNG báo lỗi thiếu dấu cách giữa hai dòng khác nhau (vì văn bản đã được tách dòng theo bố cục trình bày).
 Chỉ báo lỗi khi CHẮC CHẮN SAI (không bắt lỗi danh từ riêng, tên viết tắt ngành điện như EVN, EVNSPC, PCĐT, TBA, kV, MW...).
 ${globalIgnoreSection}
-CHỈ TRẢ VỀ MỘT MẢNG JSON HỢP LỆ theo cấu trúc:
-[
-  {
-    "category": "Chính tả",
-    "quote": "trích dẫn chính xác 1 cụm từ ngắn có chứa lỗi trong văn bản (tối đa 60 ký tự, nằm trên cùng 1 dòng)",
-    "issue": "mô tả ngắn gọn lỗi chính tả/đánh máy",
-    "suggestion": "đề xuất cách sửa",
-    "replacement": "CHUỖI ĐẦY ĐỦ để thay thế trực tiếp cho TOÀN BỘ trường quote (giữ nguyên các từ đúng xung quanh trong quote, TUYỆT ĐỐI KHÔNG chỉ trả về mỗi từ bị sửa). Ví dụ: nếu quote là 'móng bê tông cốt thép đỗ tại chỗ' thì replacement PHẢI là 'móng bê tông cốt thép đổ tại chỗ' (KHÔNG được chỉ ghi 'đổ')."
-  }
-]
+CHỈ TRẢ VỀ JSON dạng {"issues": [...]} hoặc mảng JSON hợp lệ với mỗi phần tử theo cấu trúc:
+{
+  "category": "Chính tả",
+  "quote": "trích dẫn chính xác 1 cụm từ ngắn có chứa lỗi trong văn bản (tối đa 60 ký tự, nằm trên cùng 1 dòng)",
+  "issue": "mô tả ngắn gọn lỗi chính tả/đánh máy",
+  "suggestion": "đề xuất cách sửa",
+  "replacement": "CHUỖI ĐẦY ĐỦ để thay thế trực tiếp cho TOÀN BỘ trường quote (giữ nguyên các từ đúng xung quanh trong quote, TUYỆT ĐỐI KHÔNG chỉ trả về mỗi từ bị sửa). Ví dụ: nếu quote là 'móng bê tông cốt thép đỗ tại chỗ' thì replacement PHẢI là 'móng bê tông cốt thép đổ tại chỗ' (KHÔNG được chỉ ghi 'đổ')."
+}
 
-Nếu không có lỗi chính tả nào, trả về [].
+Nếu không có lỗi chính tả nào, trả về {"issues": []}.
 
 Nội dung văn bản:
 """
-${documentText}
+${chunks[i]}
 """
 `;
-    const res = await callGeminiJson(apiKey, prompt, "Bước 2/3: Kiểm tra chính tả & ngôn ngữ");
-    return Array.isArray(res) ? res : [];
+      const res = await callActiveAiJson(apiKey, prompt, chunkLabel, true);
+      if (Array.isArray(res)) {
+        for (const it of res) {
+          if (!it || !it.issue) continue;
+          const key = PCDT.normalizeText(it.quote || it.issue);
+          if (!seenQuotes.has(key)) {
+            seenQuotes.add(key);
+            allIssues.push(it);
+          }
+        }
+      }
+    }
+
+    return allIssues;
   }
 
-  // BƯỚC 3: KIỂM TRA CẤU TRÚC THỂ THỨC & TÍNH HỢP LỆ
-  function getDocTypeSpecificChecklist(docType) {
+  // BƯỚC 3: KIỂM TRA CẤU TRÚC THỂ THỨC & TÍNH HỢP LỆ (HỖ TRỢ 4 KHỐI)
+  function getProfileRegulationHeader(profileId) {
+    if (profileId === "dang") {
+      return {
+        role: "chuyên gia công tác văn thư Đảng (Hướng dẫn 05-HD/VPTW và Quy định 4148-QĐ/VPTW)",
+        rules: `
+QUY ĐỊNH THỂ THỨC ĐẢNG (HD 05-HD/VPTW & QĐ 4148):
+- Tiêu đề góc phải là "ĐẢNG CỘNG SẢN VIỆT NAM" (KHÔNG ghi Quốc hiệu Cộng hòa XHCN Việt Nam), bên dưới là dấu "*" ở giữa dòng tên cơ quan hoặc dưới tiêu đề.
+- Số, ký hiệu dùng dấu gạch chéo và gạch ngang chuẩn Đảng (VD: Số 12-CV/ĐU, Số 05-QĐ/ĐU, Số 08-NQ/ĐU, Số 03-BC/CB). Lưu ý: sau chữ "Số" trong văn bản Đảng KHÔNG có dấu hai chấm (":").
+- Quyền hạn ký: "T/M ĐẢNG ỦY" hoặc "T/M BAN THƯỜNG VỤ" hoặc "T/M CHI BỘ" (dùng dấu gạch chéo T/M, không dùng TM.).
+- Nơi nhận: ghi "Nơi nhận:" bên trái cuối văn bản, dòng cuối là "- Lưu Văn phòng Đảng ủy." hoặc "- Lưu Chi bộ.".`
+      };
+    }
+    if (profileId === "doan") {
+      return {
+        role: "chuyên gia văn thư Đoàn TNCS Hồ Chí Minh (Hướng dẫn 29-HD/TWĐTN)",
+        rules: `
+QUY ĐỊNH THỂ THỨC ĐOÀN THANH NIÊN (HD 29-HD/TWĐTN):
+- Tiêu đề góc phải là "ĐOÀN TNCS HỒ CHÍ MINH" (KHÔNG ghi Quốc hiệu Cộng hòa XHCN Việt Nam).
+- Số, ký hiệu chuẩn Đoàn: VD Số: 12-CV/ĐTN, Số: 05-QĐ/ĐTN, Số: 04-KH/ĐTN, Số: 02-BC/ĐCS.
+- Quyền hạn ký: "TM. BAN CHẤP HÀNH" hoặc "TM. BAN THƯỜNG VỤ" (BÍ THƯ / PHÓ BÍ THƯ).`
+      };
+    }
+    if (profileId === "congdoan") {
+      return {
+        role: "chuyên gia văn thư Công đoàn Việt Nam (Quyết định 933/QĐ-TLĐ và NĐ 30/2020/NĐ-CP)",
+        rules: `
+QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
+- Quốc hiệu và Tiêu ngữ đầy đủ theo chuẩn NĐ 30.
+- Cơ quan chủ quản là Công đoàn cấp trên (VD: CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM), đơn vị ban hành là CÔNG ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP.
+- Số, ký hiệu: VD Số: 15/CĐPCĐT (Công văn) hoặc Số: 08/QĐ-CĐPCĐT (Quyết định).
+- Quyền hạn ký: "TM. BAN CHẤP HÀNH" hoặc "TM. BAN THƯỜNG VỤ" (CHỦ TỊCH / PHÓ CHỦ TỊCH).`
+      };
+    }
+    return {
+      role: "chuyên gia văn thư lưu trữ và pháp chế tại Việt Nam (Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN và quy định nội bộ Công ty Điện lực Đồng Tháp)",
+      rules: ""
+    };
+  }
+
+  function getDocTypeSpecificChecklist(docType, profileId = "pcdt") {
+    const isPcdt = profileId === "pcdt";
     const checklists = {
-      "Công văn": `
+      "Công văn": isPcdt
+        ? `
 - Trích yếu (V/v): Phải phản ánh đầy đủ nội dung, viết chữ thường sau "V/v" (trừ danh từ riêng), không lồng tên loại ("V/v thông báo...", "V/v báo cáo...").
 - Phân cấp cơ quan ban hành & Số, ký hiệu (theo QĐ 3738/QĐ-PCĐT, 981/QĐ-PCĐT, 3219/QĐ-PCĐT):
   + Cấp Công ty: Cơ quan chủ quản là "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM", đơn vị ban hành là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", số ký hiệu là ".../PCĐT-<Mã văn thư>" (VD: /PCĐT-VP, /PCĐT-ĐT), người ký là GIÁM ĐỐC / KT. GIÁM ĐỐC.
-  + Cấp Phòng/Ban nội bộ: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", đơn vị ban hành là tên Phòng/Ban, số ký hiệu là ".../<Mã văn thư>" (không có PCĐT-), người ký là TRƯỞNG PHÒNG / CHÁNH VĂN PHÒNG / GIÁM ĐỐC BAN. Bảng mã văn thư chuẩn: TCNS (Phòng TC&NS), KHVT (Phòng KH&VT), TCKT (Phòng TCKT), ĐT (Phòng QLĐT), KT (Phòng Kỹ thuật), KD (Phòng Kinh doanh), AT (Phòng An toàn), ĐĐ (Phòng Điều độ), KTTT (Phòng KT,TT&PC), VTCNTT (Phòng KHCN&CĐS), VP (Văn phòng), QLDA (Ban QLDA).
-  + Cấp Đơn vị trực thuộc: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", số ký hiệu theo mã đơn vị (VD: ĐLBP với Điện lực Bình Phú, ĐCL với Cao Lãnh, XNDV với Xí nghiệp Dịch vụ...).
+  + Cấp Phòng/Ban nội bộ: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", đơn vị ban hành là tên Phòng/Ban, số ký hiệu là ".../<Mã văn thư>" (không có PCĐT-), người ký là TRƯỞNG PHÒNG / CHÁNH VĂN PHÒNG / GIÁM ĐỐC BAN. Bảng mã văn thư chuẩn: TCNS, KHVT, TCKT, ĐT, KT, KD, AT, ĐĐ, KTTT, VTCNTT, VP, QLDA.
+  + Cấp Đơn vị trực thuộc: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", số ký hiệu theo mã đơn vị (VD: ĐLBP, ĐCL, ĐSĐ, XNCT, XNDV...).
 - Số, ký hiệu Công văn: KHÔNG có chữ "CV" trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP hoặc Số: 123/ĐT).
-- Kính gửi & Nơi nhận: Văn bản gửi ra ngoài Công ty không được ghi lẫn cả đơn vị bên ngoài và đơn vị nội bộ trong cùng mục "Kính gửi" (đơn vị nội bộ chuyển xuống "Nơi nhận"). Nơi nhận có "- Như trên;" nếu phù hợp.
-- Không dùng Công văn để đặt quy tắc bắt buộc chung (quy chế/quy định) hoặc sửa nội dung văn bản khác (chỉ đính chính thể thức/kỹ thuật/căn cứ).
-- Viện dẫn pháp lý: Lần đầu ghi đầy đủ (tên loại, số ký hiệu, ngày... tháng... năm..., cơ quan ban hành, trích yếu); lần sau chỉ ghi tên loại + số ký hiệu. Ngày tháng phải viết đầy đủ "ngày ... tháng ... năm ...".`,
-      "Quyết định": `
+- Kính gửi & Nơi nhận: Văn bản gửi ra ngoài Công ty không được ghi lẫn cả đơn vị bên ngoài và đơn vị nội bộ trong cùng mục "Kính gửi" (đơn vị nội bộ chuyển xuống "Nơi nhận").
+- Viện dẫn pháp lý: Lần đầu ghi đầy đủ; ngày tháng phải viết đầy đủ "ngày ... tháng ... năm ...".`
+        : `
+- Trích yếu (V/v): Phản ánh đầy đủ nội dung, viết chữ thường sau "V/v" (trừ danh từ riêng).
+- Kiểm tra đúng Kính gửi, Nơi nhận và thẩm quyền ký theo quy định của khối văn bản đang chọn.`,
+      "Quyết định": isPcdt
+        ? `
 - Phân biệt rõ 2 vị trí chức danh:
-  + Vị trí 1 - THẨM QUYỀN BAN HÀNH (nằm ngay dưới trích yếu và TRÊN phần "Căn cứ...", ví dụ: "GIÁM ĐỐC CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"): Đây KHÔNG phải chỗ ký. TUYỆT ĐỐI KHÔNG báo lỗi thiếu "KT."/"TM.", KHÔNG báo lỗi thiếu họ tên và KHÔNG yêu cầu chừa dòng ký tại vị trí này.
-  + Vị trí 2 - NGƯỜI KÝ BAN HÀNH (chỉ nằm ở CUỐI văn bản, SAU ký hiệu "./." và ngang hàng mục "Nơi nhận:"): Chỉ kiểm tra quyền hạn ký (GIÁM ĐỐC hoặc KT. GIÁM ĐỐC / PHÓ GIÁM ĐỐC) và họ tên người ký tại vị trí cuối văn bản này. Nếu Giám đốc ký trực tiếp thì ghi "GIÁM ĐỐC" là ĐÚNG.
-- Căn cứ pháp lý đầu tiên (bắt buộc theo Công văn 9975/PCĐT-VP): Phải đặt 3 căn cứ sau lên ĐẦU TIÊN theo đúng thứ tự, rồi mới đến các căn cứ pháp lý khác:
-  (1) "Căn cứ Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của Tập đoàn Điện lực Việt Nam về việc đổi tên các Điện lực trực thuộc Tổng công ty Điện lực miền Nam;"
-  (2) "Căn cứ Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của Hội đồng thành viên Tổng công ty Điện lực miền Nam về việc ban hành Quy chế tổ chức và hoạt động của Công ty Điện lực Đồng Tháp;"
-  (3) "Căn cứ Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc ban hành Quy chế phân cấp quản lý giữa Tổng Giám đốc và Giám đốc các đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam và Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc sửa đổi, bổ sung một số nội dung trong “Quy chế phân cấp thẩm quyền quản lý giữa Tổng Giám đốc và Giám đốc đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam” được ban hành theo Quyết định số 1677/QĐ-EVNSPC ngày 01/06/2025;"
-  LƯU Ý: TUYỆT ĐỐI KHÔNG báo lỗi khi văn bản đã viện dẫn đúng 3 căn cứ này ở đầu phần Căn cứ. Chỉ báo lỗi nếu thiếu hoặc đặt sau các căn cứ khác.
-- Định dạng căn cứ: mỗi dòng kết thúc bằng ";", căn cứ cuối kết thúc bằng "." (hoặc ";" nếu tiếp theo là "Theo đề nghị của..." và dòng đó kết thúc bằng "."). Không dùng "Xét đề nghị của..." theo mẫu 1.2/1.3 NĐ 30.
-- Điều khoản thi hành: Phải có Điều về hiệu lực thi hành và Điều về trách nhiệm thi hành; phần Nơi nhận có "- Như Điều ...;". Không thêm "Xin trân trọng cảm ơn./." ở cuối Quyết định.
-- Viện dẫn Luật/Pháp lệnh: Không ghi số, ký hiệu, cơ quan ban hành.`,
+  + Vị trí 1 - THẨM QUYỀN BAN HÀNH (nằm ngay dưới trích yếu và TRÊN phần "Căn cứ...", ví dụ: "GIÁM ĐỐC CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"): Đây KHÔNG phải chỗ ký. TUYỆT ĐỐI KHÔNG báo lỗi thiếu "KT."/"TM.", KHÔNG báo lỗi thiếu họ tên tại vị trí này.
+  + Vị trí 2 - NGƯỜI KÝ BAN HÀNH (chỉ nằm ở CUỐI văn bản, SAU ký hiệu "./." và ngang hàng mục "Nơi nhận:"): Kiểm tra quyền hạn ký và họ tên người ký tại đây.
+- Căn cứ pháp lý đầu tiên (bắt buộc theo Công văn 9975/PCĐT-VP): Phải đặt 3 căn cứ sau lên ĐẦU TIÊN theo đúng thứ tự:
+  (1) Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của EVN;
+  (2) Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của HĐTV EVNSPC;
+  (3) Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 và Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của EVNSPC.
+  LƯU Ý: TUYỆT ĐỐI KHÔNG báo lỗi khi văn bản đã viện dẫn đúng 3 căn cứ này ở đầu phần Căn cứ.
+- Định dạng căn cứ: mỗi dòng kết thúc bằng ";", căn cứ cuối kết thúc bằng "." (hoặc ";" nếu tiếp theo là "Theo đề nghị của..."). Không dùng "Xét đề nghị của...".
+- Điều khoản thi hành: Phải có Điều về hiệu lực thi hành và Điều về trách nhiệm thi hành; phần Nơi nhận có "- Như Điều ...;".`
+        : `
+- Có đầy đủ phần Thẩm quyền ban hành, các Căn cứ (kết thúc bằng ";", căn cứ cuối kết thúc bằng "."), phần "QUYẾT ĐỊNH:" và các Điều (hiệu lực thi hành, trách nhiệm thi hành).
+- Nơi nhận có "- Như Điều ...;".`,
       "Tờ trình": `
 - Đúng đối tượng gửi: Chỉ dùng trình cấp trên có thẩm quyền phê duyệt, KHÔNG dùng Tờ trình gửi đơn vị cùng cấp.
 - Mục nơi nhận đầu văn bản phải ghi "Kính gửi:" (không ghi "Kính trình:" ở đầu văn bản; "Kính trình ... xem xét, quyết định./." chỉ dùng ở câu kết). Không dùng "Xin trân trọng cảm ơn./.".
@@ -169,24 +364,29 @@ ${documentText}
       "Biên bản": `
 - Đầy đủ thông tin: Thời gian bắt đầu, địa điểm, thành phần tham dự (chủ trì, thư ký, có mặt/vắng mặt), diễn biến nội dung, kết luận, thời gian kết thúc.
 - Khối ký: Thư ký (bên trái) và Chủ trì (bên phải).`,
+      "Nghị quyết": `
+- Đầy đủ căn cứ, bối cảnh ban hành, phần "QUYẾT NGHỊ:", mục tiêu/nhiệm vụ giải pháp và tổ chức thực hiện theo đúng thẩm quyền ban hành.`,
       "Quy định / Quy chế": `
-- Thường ban hành kèm theo Quyết định (ghi chỉ dẫn "(Kèm theo Quyết định số .../QĐ-... ngày ...)" nếu là bản giấy).
-- Bố cục phân cấp chuẩn NĐ 30: Phần → Chương → Mục → Tiểu mục → Điều → Khoản → Điểm (a, b, c, d, đ, e, g, h...).`
+- Thường ban hành kèm theo Quyết định.
+- Bố cục phân cấp chuẩn: Phần → Chương → Mục → Tiểu mục → Điều → Khoản → Điểm (a, b, c, d, đ, e, g, h...).`
     };
-    return checklists[docType] || "- Kiểm tra đầy đủ Quốc hiệu, Tiêu ngữ, Tên cơ quan, Địa danh ngày tháng, Trích yếu, Viện dẫn pháp lý, Thẩm quyền ký và Nơi nhận.";
+    return checklists[docType] || "- Kiểm tra đầy đủ tiêu đề/Quốc hiệu, Tên cơ quan, Địa danh ngày tháng, Trích yếu, Viện dẫn pháp lý, Thẩm quyền ký và Nơi nhận.";
   }
 
-  async function runStep3FormatAndValidity(apiKey, documentText, docType) {
+  async function runStep3FormatAndValidity(apiKey, documentText, docType, profileId = "pcdt") {
+    const activeProfile = profileId || (PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt");
     const customRules = localStorage.getItem("custom_rules_text") || "";
     const customRulesSection = customRules
-      ? `\nQUY ĐỊNH NỘI BỘ BẮT BUỘC ƯU TIÊN ÁP DỤNG (nếu khác NĐ 30 thì ưu tiên theo quy định này):\n"""\n${customRules}\n"""\n`
+      ? `\nQUY ĐỊNH NỘI BỘ BẮT BUỘC ƯU TIÊN ÁP DỤNG (nếu khác chuẩn chung thì ưu tiên theo quy định này):\n"""\n${customRules}\n"""\n`
       : "";
     const globalIgnoreSection = PCDT.buildGlobalIgnorePromptSection();
-    const specificChecklist = getDocTypeSpecificChecklist(docType);
+    const profileMeta = getProfileRegulationHeader(activeProfile);
+    const specificChecklist = getDocTypeSpecificChecklist(docType, activeProfile);
 
     const prompt = `
-Bạn là chuyên gia văn thư lưu trữ và pháp chế tại Việt Nam (Nghị định 30/2020/NĐ-CP và quy định nội bộ ngành Điện).
+Bạn là ${profileMeta.role}.
 LOẠI VĂN BẢN ĐANG KIỂM TRA: "${docType}".
+${profileMeta.rules}
 
 NHIỆM VỤ: Chỉ kiểm tra CẤU TRÚC THỂ THỨC, VĂN PHONG CÔNG VỤ và TÍNH HỢP LỆ/LOGIC của văn bản theo đúng loại "${docType}".
 TUYỆT ĐỐI KHÔNG lặp lại các lỗi đã kiểm tra ở bước trước: KHÔNG báo lỗi chính tả/đánh máy, KHÔNG báo lỗi font chữ/cỡ chữ/căn lề, KHÔNG báo lỗi thiếu "Số:" hay thiếu "./.".
@@ -197,35 +397,36 @@ Hãy rà soát tuần tự theo danh mục kiểm tra cố định sau:
 2. Tiêu chí riêng cho loại "${docType}":
 ${specificChecklist}
 3. Quyền hạn, chức vụ, họ tên người ký (không ghi học hàm/học vị trước tên).
-4. Văn phong hành chính – công vụ (theo NĐ 30):
+4. Văn phong hành chính – công vụ:
    - Tính minh xác: câu mệnh lệnh/giao việc phải rõ chủ thể thực hiện và thời hạn cụ thể (tránh viết chung chung kiểu "khẩn trương thực hiện" không rõ ai làm, khi nào xong).
    - Quan hệ gửi – nhận: phân biệt đúng "đề nghị" (cấp dưới/ngang cấp) và "yêu cầu/giao" (cấp trên).
    - Tránh từ ngữ biểu cảm, văn chương, sáo ngữ rườm rà lặp lại, dấu chấm than (!), dấu chấm lửng (...), emoji.
 5. Tính hợp lệ & logic nội dung: mâu thuẫn ngày tháng, mâu thuẫn số liệu, viện dẫn văn bản không liên quan hoặc hết hiệu lực, sai thẩm quyền.
 ${customRulesSection}${globalIgnoreSection}
-CHỈ TRẢ VỀ MỘT MẢNG JSON HỢP LỆ cho các mục CÓ LỖI theo cấu trúc:
-[
-  {
-    "category": "Hợp lệ",
-    "quote": "trích dẫn chính xác 1 cụm từ ngắn nằm trên cùng 1 dòng có trong văn bản để tìm kiếm (tối đa 80 ký tự), để rỗng nếu là lỗi thiếu thành phần",
-    "issue": "mô tả ngắn gọn lỗi thể thức, văn phong hoặc tính hợp lệ",
-    "suggestion": "đề xuất cách sửa cụ thể",
-    "replacement": ""
-  }
-]
+CHỈ TRẢ VỀ JSON dạng {"issues": [...]} hoặc mảng JSON hợp lệ cho các mục CÓ LỖI theo cấu trúc:
+{
+  "category": "Hợp lệ",
+  "quote": "trích dẫn chính xác 1 cụm từ ngắn nằm trên cùng 1 dòng có trong văn bản để tìm kiếm (tối đa 80 ký tự), để rỗng nếu là lỗi thiếu thành phần",
+  "issue": "mô tả ngắn gọn lỗi thể thức, văn phong hoặc tính hợp lệ",
+  "suggestion": "đề xuất cách sửa cụ thể",
+  "replacement": ""
+}
 
-Nếu không phát hiện lỗi nào, trả về [].
+Nếu không phát hiện lỗi nào, trả về {"issues": []}.
 
 Nội dung văn bản:
 """
 ${documentText}
 """
 `;
-    const res = await callGeminiJson(apiKey, prompt, `Bước 3/3: Kiểm tra thể thức & hợp lệ (${docType})`);
+    const res = await callActiveAiJson(apiKey, prompt, `Bước 3/3: Kiểm tra thể thức & hợp lệ (${docType})`, true);
     return Array.isArray(res) ? res : [];
   }
 
   PCDT.callGeminiJson = callGeminiJson;
+  PCDT.fetchOllamaModels = fetchOllamaModels;
+  PCDT.callOllamaJson = callOllamaJson;
+  PCDT.callActiveAiJson = callActiveAiJson;
   PCDT.detectDocumentType = detectDocumentType;
   PCDT.runStep2Spelling = runStep2Spelling;
   PCDT.getDocTypeSpecificChecklist = getDocTypeSpecificChecklist;

@@ -712,9 +712,102 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  async function formatSelectionND30() {
+    const cfg = PCDT.getND30Defaults ? PCDT.getND30Defaults() : readND30SettingsFromUI();
+    try {
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        const paras = sel.paragraphs;
+        paras.load("items");
+        await context.sync();
+
+        if (paras.items.length === 0) {
+          PCDT.setStatus("⚠️ Hãy bôi đen đoạn văn bản cần chuẩn hóa trong Word.");
+          return;
+        }
+
+        const supportsLists = Office.context.requirements.isSetSupported("WordApi", "1.3");
+        const loadProps = supportsLists
+          ? "text, alignment, isListItem, listItemOrNullObject/level, listItemOrNullObject/listString, listOrNullObject/id, parentTableOrNullObject/isNullObject"
+          : "text, alignment, isListItem, parentTableOrNullObject/isNullObject";
+
+        paras.items.forEach((p) => p.load(loadProps));
+        await context.sync();
+
+        const lineSpacingPt = Math.round(12 * (cfg.lineSpacing || 1.15) * 10) / 10;
+        const targetIndentPt = PCDT.cmToPt(cfg.indent || 1.0);
+        const tabStopQueue = [];
+        const updatedListLevels = new Set();
+
+        paras.items.forEach((p) => {
+          const inTable = p.parentTableOrNullObject && !p.parentTableOrNullObject.isNullObject;
+          p.font.name = "Times New Roman";
+          if (!isBodyContentParagraph(p, inTable)) return;
+
+          p.font.color = "#000000";
+          p.font.size = cfg.fontSize || 13;
+          p.alignment = Word.Alignment.justified;
+          p.spaceBefore = cfg.spaceBeforeAfter || 6;
+          p.spaceAfter = cfg.spaceBeforeAfter || 6;
+          p.lineSpacing = lineSpacingPt;
+
+          if (p.isListItem) {
+            if (
+              supportsLists &&
+              p.listOrNullObject &&
+              !p.listOrNullObject.isNullObject &&
+              p.listItemOrNullObject &&
+              !p.listItemOrNullObject.isNullObject
+            ) {
+              const listId = p.listOrNullObject.id;
+              const lvl = p.listItemOrNullObject.level || 0;
+              const key = `${listId}::${lvl}`;
+              if (!updatedListLevels.has(key)) {
+                updatedListLevels.add(key);
+                p.listOrNullObject.setLevelIndents(lvl, 0, targetIndentPt);
+              }
+            }
+            const listStr =
+              supportsLists && p.listItemOrNullObject && !p.listItemOrNullObject.isNullObject
+                ? p.listItemOrNullObject.listString
+                : "";
+            p.leftIndent = 0;
+            p.firstLineIndent = targetIndentPt;
+            tabStopQueue.push({ p, isListItem: true, tabOffsetCm: getTabOffsetCmForListString(listStr) });
+          } else if (isBulletTextPrefix(p.text)) {
+            p.leftIndent = 0;
+            p.firstLineIndent = targetIndentPt;
+            tabStopQueue.push({ p, isListItem: false, tabOffsetCm: 0.5 });
+          } else {
+            p.leftIndent = 0;
+            p.firstLineIndent = targetIndentPt;
+          }
+        });
+        await context.sync();
+
+        if (tabStopQueue.length > 0) {
+          const ooxmlResults = tabStopQueue.map((item) => ({ item, ooxml: item.p.getRange().getOoxml() }));
+          await context.sync();
+          ooxmlResults.forEach(({ item, ooxml }) => {
+            try {
+              const updated = updateParagraphTabStopOoxml(ooxml.value, cfg.indent || 1.0, item.isListItem, item.tabOffsetCm);
+              if (updated) item.p.getRange().insertOoxml(updated, Word.InsertLocation.replace);
+            } catch (_e) {}
+          });
+          await context.sync();
+        }
+
+        PCDT.setStatus(`✅ Đã chuẩn hóa NĐ 30 cho ${paras.items.length} đoạn trong vùng đang chọn!`);
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi khi chuẩn hóa vùng chọn: " + err.message);
+    }
+  }
+
   PCDT.isBodyContentParagraph = isBodyContentParagraph;
   PCDT.loadND30DefaultsToUI = loadND30DefaultsToUI;
   PCDT.saveND30DefaultsFromUI = saveND30DefaultsFromUI;
   PCDT.scanFormatND30 = scanFormatND30;
   PCDT.applySelectedFormatND30 = applySelectedFormatND30;
+  PCDT.formatSelectionND30 = formatSelectionND30;
 })(window.PCDT);

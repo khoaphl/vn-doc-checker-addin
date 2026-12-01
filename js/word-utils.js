@@ -11,15 +11,19 @@ window.PCDT = window.PCDT || {};
     if (bar) bar.style.display = "flex";
     const pill = document.getElementById(`step${stepNumber}Pill`);
     if (!pill) return;
-    pill.classList.remove("active", "done");
+    pill.classList.remove("active", "done", "skipped");
     if (state === "active") pill.classList.add("active");
     if (state === "done") pill.classList.add("done");
+    if (state === "skipped") pill.classList.add("skipped");
   }
 
   function resetStepsUI() {
     [1, 2, 3].forEach((n) => setStepState(n, ""));
-    const step3Pill = document.getElementById("step3Pill");
-    if (step3Pill) step3Pill.textContent = "B3. Hợp lệ";
+    const labels = { 1: "B1. Kỹ thuật", 2: "B2. Chính tả", 3: "B3. Hợp lệ" };
+    [1, 2, 3].forEach((n) => {
+      const pill = document.getElementById(`step${n}Pill`);
+      if (pill) pill.textContent = labels[n];
+    });
   }
 
   function escapeHtml(str) {
@@ -76,7 +80,9 @@ window.PCDT = window.PCDT || {};
     if (parts.length === 0) return null;
 
     const mainPart = parts[0];
-    const candidates = [mainPart.slice(0, 80)];
+    const candidates = [];
+    if (mainPart.length <= 255) candidates.push(mainPart);
+    if (mainPart.length > 80) candidates.push(mainPart.slice(0, 80).trim());
     if (mainPart.length > 35) candidates.push(mainPart.slice(0, 35).trim());
     if (mainPart.length > 18) candidates.push(mainPart.slice(0, 18).trim());
 
@@ -90,6 +96,17 @@ window.PCDT = window.PCDT || {};
         results.load("items");
         await context.sync();
         if (results.items.length > 0) return results.items[0];
+
+        const nfdCand = cand.normalize("NFD");
+        if (nfdCand !== cand) {
+          const nfdRes = context.document.body.search(nfdCand, {
+            matchCase: false,
+            matchWholeWord: false
+          });
+          nfdRes.load("items");
+          await context.sync();
+          if (nfdRes.items.length > 0) return nfdRes.items[0];
+        }
       } catch (e) {}
     }
 
@@ -158,7 +175,8 @@ window.PCDT = window.PCDT || {};
         const target = await findTargetInWord(context, quoteText);
         if (target) {
           const range = typeof target.getRange === "function" ? target.getRange() : target;
-          range.insertComment(commentBody);
+          const taggedComment = commentBody.startsWith("[PCĐT]") ? commentBody : `[PCĐT] ${commentBody}`;
+          range.insertComment(taggedComment);
           target.select();
           await context.sync();
         } else {
@@ -215,6 +233,39 @@ window.PCDT = window.PCDT || {};
     return { safeText: r, needsConfirm: false };
   }
 
+  /**
+   * Thu hẹp cặp (quote, replacement) về đúng đoạn khác biệt + 1-2 từ ngữ cảnh hai bên
+   * để tìm & thay thế chính xác trong Word mà không bị cắt ngắn ở 80 ký tự hay ghi đè lặp chữ.
+   */
+  function narrowDiffSpan(q, r) {
+    if (!q || !r || q === r) return { searchQuote: q, replaceText: r };
+    const qWords = q.split(/\s+/);
+    const rWords = r.split(/\s+/);
+    let prefix = 0;
+    while (prefix < qWords.length && prefix < rWords.length && qWords[prefix] === rWords[prefix]) {
+      prefix++;
+    }
+    let suffix = 0;
+    while (
+      suffix < qWords.length - prefix &&
+      suffix < rWords.length - prefix &&
+      qWords[qWords.length - 1 - suffix] === rWords[rWords.length - 1 - suffix]
+    ) {
+      suffix++;
+    }
+    if (prefix === 0 && suffix === 0) return { searchQuote: q, replaceText: r };
+
+    const startIdx = Math.max(0, prefix - 2);
+    const qEndIdx = Math.min(qWords.length, qWords.length - suffix + 2);
+    const rEndIdx = Math.min(rWords.length, rWords.length - suffix + 2);
+    const narrowedQ = qWords.slice(startIdx, qEndIdx).join(" ");
+    const narrowedR = rWords.slice(startIdx, rEndIdx).join(" ");
+    if (narrowedQ.length >= 4 && narrowedQ.length <= 240) {
+      return { searchQuote: narrowedQ, replaceText: narrowedR };
+    }
+    return { searchQuote: q, replaceText: r };
+  }
+
   async function applyAutoFix(quoteText, replacementText, btnElement, onFixedCallback) {
     try {
       const { safeText, needsConfirm } = resolveSafeReplacement(quoteText, replacementText);
@@ -225,10 +276,26 @@ window.PCDT = window.PCDT || {};
         if (!ok) return;
       }
 
+      const { searchQuote, replaceText } = narrowDiffSpan((quoteText || "").trim(), safeText);
+
       await Word.run(async (context) => {
-        const target = await findTargetInWord(context, quoteText);
+        const target = await findTargetInWord(context, searchQuote);
         if (target && typeof target.insertText === "function") {
-          target.insertText(safeText, Word.InsertLocation.replace);
+          target.load("text");
+          await context.sync();
+          const foundNorm = normalizeText(target.text || "");
+          const expectedNorm = normalizeText(searchQuote);
+          if (expectedNorm.length > 20 && foundNorm.length < expectedNorm.length * 0.75) {
+            alert("Không khớp trọn vẹn đoạn trích dẫn trong Word nên đã hủy sửa tự động để tránh lặp chữ. Vui lòng sửa thủ công tại vị trí đã tô.");
+            target.select();
+            await context.sync();
+            return;
+          }
+
+          if (typeof target.font !== "undefined") {
+            target.font.highlightColor = null;
+          }
+          target.insertText(replaceText, Word.InsertLocation.replace);
           target.select();
           await context.sync();
 
@@ -245,6 +312,59 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  let activeHighlightQuotes = [];
+
+  async function toggleHighlightIssuesInWord(issues, btnEl) {
+    try {
+      await Word.run(async (context) => {
+        if (activeHighlightQuotes.length > 0) {
+          for (const q of activeHighlightQuotes) {
+            try {
+              const target = await findTargetInWord(context, q);
+              if (target && target.font) {
+                target.font.highlightColor = null;
+              }
+            } catch (_e) {}
+          }
+          await context.sync();
+          activeHighlightQuotes = [];
+          if (btnEl) {
+            btnEl.textContent = "🖍 Đánh dấu lỗi trên Word";
+            btnEl.dataset.active = "0";
+          }
+          setStatus("Đã xóa màu đánh dấu lỗi trên tài liệu Word.");
+          return;
+        }
+
+        const quotesToHighlight = [];
+        let count = 0;
+        for (const item of issues || []) {
+          if (!item || !item.quote) continue;
+          const { searchQuote } = narrowDiffSpan(item.quote.trim(), (item.replacement || "").trim());
+          const q = (searchQuote || item.quote).trim();
+          if (!q) continue;
+          try {
+            const target = await findTargetInWord(context, q);
+            if (target && target.font) {
+              target.font.highlightColor = item.category === "Chính tả" ? "Yellow" : "Turquoise";
+              quotesToHighlight.push(q);
+              count++;
+            }
+          } catch (_e) {}
+        }
+        await context.sync();
+        activeHighlightQuotes = quotesToHighlight;
+        if (btnEl) {
+          btnEl.textContent = `🧹 Bỏ đánh dấu (${count})`;
+          btnEl.dataset.active = "1";
+        }
+        setStatus(`Đã tô màu đánh dấu ${count} vị trí lỗi trực tiếp trên trang Word.`);
+      });
+    } catch (err) {
+      alert("Lỗi khi đánh dấu trên Word: " + err.message);
+    }
+  }
+
   PCDT.setStatus = setStatus;
   PCDT.setStepState = setStepState;
   PCDT.resetStepsUI = resetStepsUI;
@@ -258,4 +378,5 @@ window.PCDT = window.PCDT || {};
   PCDT.navigateToIssue = navigateToIssue;
   PCDT.insertWordComment = insertWordComment;
   PCDT.applyAutoFix = applyAutoFix;
+  PCDT.toggleHighlightIssuesInWord = toggleHighlightIssuesInWord;
 })(window.PCDT);

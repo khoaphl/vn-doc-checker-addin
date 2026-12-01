@@ -1,4 +1,5 @@
 const https = require("https");
+const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
@@ -30,6 +31,13 @@ function loadTlsOptions() {
     };
   }
 
+  if (!fs.existsSync(keyPath) || !fs.existsSync(crtPath)) {
+    try {
+      const { ensureLocalhostCert } = require("./setup-win.js");
+      ensureLocalhostCert(CERTS_DIR);
+    } catch (_e) {}
+  }
+
   if (fs.existsSync(keyPath) && fs.existsSync(crtPath)) {
     return {
       key: fs.readFileSync(keyPath),
@@ -42,8 +50,79 @@ function loadTlsOptions() {
   process.exit(1);
 }
 
+function parseAllowedOllamaBase(rawHeader) {
+  const fallback = "http://127.0.0.1:11434";
+  const candidate = (rawHeader || fallback).trim();
+  try {
+    const u = new URL(candidate);
+    const host = u.hostname.toLowerCase();
+    const isPrivate =
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.startsWith("192.168.") ||
+      host.startsWith("10.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+    if (!isPrivate || (u.protocol !== "http:" && u.protocol !== "https:")) return fallback;
+    return `${u.protocol}//${u.host}`;
+  } catch (_e) {
+    return fallback;
+  }
+}
+
+function proxyToOllama(req, res, targetPath) {
+  const base = parseAllowedOllamaBase(req.headers["x-ollama-url"]);
+  const targetUrl = new URL(targetPath, base);
+  const transport = targetUrl.protocol === "https:" ? https : http;
+
+  const chunks = [];
+  req.on("data", (c) => chunks.push(c));
+  req.on("end", () => {
+    const bodyBuf = Buffer.concat(chunks);
+    const proxyReq = transport.request(
+      {
+        hostname: targetUrl.hostname,
+        port: targetUrl.port || (targetUrl.protocol === "https:" ? 443 : 80),
+        path: targetUrl.pathname + targetUrl.search,
+        method: req.method,
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": bodyBuf.length
+        },
+        timeout: 180000
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 200, {
+          "Content-Type": proxyRes.headers["content-type"] || "application/json; charset=utf-8",
+          "Cache-Control": "no-store"
+        });
+        proxyRes.pipe(res);
+      }
+    );
+
+    proxyReq.on("error", (err) => {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          error: `Không kết nối được Ollama tại ${base} (${err.message}). Hãy kiểm tra Ollama đang chạy.`
+        })
+      );
+    });
+
+    if (bodyBuf.length > 0) proxyReq.write(bodyBuf);
+    proxyReq.end();
+  });
+}
+
 const server = https.createServer(loadTlsOptions(), (req, res) => {
   const rawUrl = (req.url || "/").split("?")[0];
+
+  if (rawUrl === "/api/ollama/tags" && req.method === "GET") {
+    return proxyToOllama(req, res, "/api/tags");
+  }
+  if (rawUrl === "/api/ollama/chat" && req.method === "POST") {
+    return proxyToOllama(req, res, "/api/chat");
+  }
+
   const relPath = rawUrl === "/" ? "taskpane.html" : rawUrl.replace(/^\/+/, "");
   const safePath = path.normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, "");
   const fullPath = path.join(ROOT_DIR, safePath);

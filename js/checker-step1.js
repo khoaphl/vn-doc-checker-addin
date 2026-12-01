@@ -2,7 +2,8 @@ window.PCDT = window.PCDT || {};
 
 (function (PCDT) {
   // BƯỚC 1: KIỂM TRA KỸ THUẬT & THỂ THỨC CỨNG (100% CỤC BỘ, KHÔNG GỌI AI)
-  async function runStep1TechnicalAndHardRules(docType) {
+  async function runStep1TechnicalAndHardRules(docType, profileId = "pcdt") {
+    const activeProfile = profileId || (PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt");
     return await Word.run(async (context) => {
       const body = context.document.body;
       const paragraphs = body.paragraphs;
@@ -103,25 +104,57 @@ window.PCDT = window.PCDT || {};
         }
       });
 
-      // 3. Quy tắc cứng D-Office EVN & PCĐT
+      // 3. Quy tắc cứng D-Office EVN & PCĐT (và tiêu đề riêng cho Đảng / Đoàn / Công đoàn)
       if (!/Số\s*:/i.test(fullText)) {
         issues.push({
           category: "Kỹ thuật",
           checkType: "missingSo",
           quote: "",
-          issue: "Thiếu cụm từ 'Số:' để hệ thống D-Office EVN nhận dạng và cấp số tự động.",
+          issue: "Thiếu cụm từ 'Số:' ở phần đầu văn bản.",
           suggestion: "Bổ sung dòng 'Số: .../...' đúng vị trí thể thức.",
           replacement: ""
         });
       }
 
-      if (!fullText.includes("./.")) {
+      if (activeProfile === "pcdt" && !fullText.includes("./.")) {
         issues.push({
           category: "Kỹ thuật",
           checkType: "missingEnd",
           quote: "",
           issue: "Thiếu ký hiệu kết thúc nội dung './.' (bắt buộc để hệ thống D-Office chèn chữ ký tắt).",
           suggestion: "Thêm ký hiệu './.' vào cuối dòng kết thúc phần nội dung văn bản.",
+          replacement: ""
+        });
+      }
+
+      const topBlock = fullText.split(/\r?\n/).slice(0, 14).join(" ").replace(/\s+/g, " ");
+      if (activeProfile === "dang" && !/ĐẢNG\s+CỘNG\s+SẢN\s+VIỆT\s+NAM/i.test(topBlock)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Đảng (HD 05-HD/VPTW) thiếu tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' ở đầu trang.",
+          suggestion: "Bổ sung tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' (in hoa, đậm, 14–15pt) ở góc trên bên phải.",
+          replacement: ""
+        });
+      }
+      if (activeProfile === "doan" && !/ĐOÀN\s+TNCS\s+HỒ\s+CHÍ\s+MINH/i.test(topBlock)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Đoàn (HD 29-HD/TWĐTN) thiếu tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' ở đầu trang.",
+          suggestion: "Bổ sung tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' (in hoa, đậm) ở góc trên bên phải.",
+          replacement: ""
+        });
+      }
+      if (activeProfile === "congdoan" && !/CÔNG\s+ĐOÀN/i.test(topBlock)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Công đoàn (QĐ 933/QĐ-TLĐ) chưa ghi rõ tên tổ chức 'CÔNG ĐOÀN...' ở đầu trang.",
+          suggestion: "Bổ sung tên cơ quan ban hành Công đoàn ở góc trên bên trái.",
           replacement: ""
         });
       }
@@ -195,10 +228,10 @@ window.PCDT = window.PCDT || {};
       const hasTct = /TỔNG\s+CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+MIỀN\s+NAM/i.test(headerFlat);
       const hasPcdt = /CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+ĐỒNG\s+THÁP/i.test(headerFlat);
 
-      const matchedDept = pcdtDepts.find((d) =>
-        d.lineMatchOnly ? headerLines.some((l) => d.pattern.test(l.trim())) : d.pattern.test(headerFlat)
-      );
-      const matchedUnit = !matchedDept ? pcdtUnits.find((u) => u.pattern.test(headerFlat)) : null;
+      const matchedDept = activeProfile === "pcdt"
+        ? pcdtDepts.find((d) => (d.lineMatchOnly ? headerLines.some((l) => d.pattern.test(l.trim())) : d.pattern.test(headerFlat)))
+        : null;
+      const matchedUnit = activeProfile === "pcdt" && !matchedDept ? pcdtUnits.find((u) => u.pattern.test(headerFlat)) : null;
 
       const soLine = allLines.slice(0, 20).find((l) => /Số\s*:/i.test(l)) || "";
       const soCodeMatch = soLine.match(/Số\s*:\s*[^\r\n\/]*\/([A-ZĐÂÊÔƠƯĂa-zđ0-9+-]+)/i);
@@ -327,7 +360,8 @@ window.PCDT = window.PCDT || {};
           });
         }
 
-        // Kiểm tra phần viện dẫn pháp lý theo Công văn 9975/PCĐT-VP (Mục II.2.b)
+        // Kiểm tra phần viện dẫn pháp lý theo Công văn 9975/PCĐT-VP (Mục II.2.b) — chỉ áp dụng cho khối PCĐT
+        if (activeProfile === "pcdt") {
         const dieu1Boundary = fullText.search(/^[ \t]*Điều\s+1\b/im);
         const preambleText = dieu1Boundary > 0 ? fullText.slice(0, dieu1Boundary) : fullText.slice(0, 5000);
         const firstCanCuMatch = preambleText.match(/^[ \t]*Căn cứ[^\r\n]{0,65}/im);
@@ -434,23 +468,42 @@ window.PCDT = window.PCDT || {};
             replacement: ""
           });
         }
+        }
       }
 
-      // Bổ sung từ NĐ 30: Kiểm tra thiếu số 0 ở dòng địa danh ngày tháng (ngày < 10, tháng 1 hoặc 2) trong 25 dòng đầu
-      const headLines = fullText.split(/\r?\n/).slice(0, 25);
-      headLines.forEach((line) => {
-        const mDate = line.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+\d{4}/i);
-        if (mDate) {
-          const dayStr = mDate[1];
-          const monthStr = mDate[2];
-          if ((dayStr.length === 1 && parseInt(dayStr, 10) < 10) || (monthStr.length === 1 && (monthStr === "1" || monthStr === "2"))) {
+      // Bổ sung từ NĐ 30: Kiểm tra quy chuẩn ghi ngày tháng (ngày 01-09, tháng 01-02 có số 0; tháng 3-9 không có số 0)
+      const allDocLines = fullText.split(/\r?\n/);
+      const seenDates = new Set();
+      allDocLines.forEach((line) => {
+        const dateRegex = /(ngày|Ngày)\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/g;
+        let mDate;
+        while ((mDate = dateRegex.exec(line)) !== null) {
+          const fullMatch = mDate[0];
+          if (seenDates.has(fullMatch)) continue;
+          const prefix = mDate[1];
+          const dayStr = mDate[2];
+          const monthStr = mDate[3];
+          const yearStr = mDate[4];
+          const dayNum = parseInt(dayStr, 10);
+          const monthNum = parseInt(monthStr, 10);
+
+          const fixedDay = dayNum < 10 ? String(dayNum).padStart(2, "0") : String(dayNum);
+          const fixedMonth = monthNum <= 2 ? String(monthNum).padStart(2, "0") : String(monthNum);
+
+          if (dayStr !== fixedDay || monthStr !== fixedMonth) {
+            seenDates.add(fullMatch);
+            const fixedFull = `${prefix} ${fixedDay} tháng ${fixedMonth} năm ${yearStr}`;
+            const reasonDetail =
+              monthNum >= 3 && monthNum <= 9 && monthStr.startsWith("0")
+                ? "từ tháng 3 đến tháng 9 không ghi số 0 ở trước"
+                : "ngày < 10 và tháng 1, 2 phải ghi thêm số 0 ở trước";
             issues.push({
               category: "Kỹ thuật",
               checkType: "text",
-              quote: mDate[0],
-              issue: `Ngày/tháng ban hành "${mDate[0]}" thiếu số 0 ở phía trước (NĐ 30: ngày < 10 và tháng 1, 2 phải thêm số 0).`,
-              suggestion: `Viết đủ 2 chữ số: ngày ${dayStr.padStart(2, "0")} tháng ${monthStr.padStart(2, "0")}.`,
-              replacement: ""
+              quote: fullMatch,
+              issue: `Ghi ngày/tháng "${fullMatch}" chưa đúng chuẩn NĐ 30 (${reasonDetail}).`,
+              suggestion: `Đổi thành "${fixedFull}".`,
+              replacement: fixedFull
             });
           }
         }

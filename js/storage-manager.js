@@ -350,6 +350,87 @@ window.PCDT = window.PCDT || {};
     });
   }
 
+  // --- Từ điển từ sai cố định (tusai: cặp "từ sai => từ đúng") ---
+  function getCustomWrongDict() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("custom_wrong_dict_v2") || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  function addCustomWrongPair(wrong, right) {
+    const w = (wrong || "").trim();
+    const r = (right || "").trim();
+    if (!w || !r || w.toLowerCase() === r.toLowerCase()) return false;
+    const list = getCustomWrongDict();
+    const idx = list.findIndex((it) => (it.wrong || "").toLowerCase() === w.toLowerCase());
+    if (idx !== -1) list[idx].right = r;
+    else list.push({ wrong: w, right: r });
+    localStorage.setItem("custom_wrong_dict_v2", JSON.stringify(list));
+    renderCustomWrongDictManager();
+    return true;
+  }
+
+  function removeCustomWrongPair(wrong) {
+    const wLower = (wrong || "").toLowerCase();
+    const next = getCustomWrongDict().filter((it) => (it.wrong || "").toLowerCase() !== wLower);
+    localStorage.setItem("custom_wrong_dict_v2", JSON.stringify(next));
+    renderCustomWrongDictManager();
+  }
+
+  function renderCustomWrongDictManager() {
+    const listDiv = document.getElementById("customWrongDictList");
+    const countSpan = document.getElementById("customWrongDictCount");
+    if (!listDiv) return;
+    const list = getCustomWrongDict();
+    if (countSpan) countSpan.textContent = String(list.length);
+    listDiv.innerHTML = "";
+    if (list.length === 0) {
+      listDiv.innerHTML = '<div class="hint">Chưa có cặp từ sai cố định (VD: tên phòng/đơn vị cũ → tên mới).</div>';
+      return;
+    }
+    list.forEach((item) => {
+      const chip = document.createElement("span");
+      chip.className = "dict-chip";
+      chip.style.borderColor = "#fecaca";
+      chip.style.background = "#fef2f2";
+      chip.style.color = "#991b1b";
+      chip.innerHTML = `<span>${PCDT.escapeHtml(item.wrong)} → <strong>${PCDT.escapeHtml(item.right)}</strong></span>`;
+      const delBtn = document.createElement("button");
+      delBtn.className = "dict-chip-del";
+      delBtn.title = "Xóa cặp từ sai cố định";
+      delBtn.textContent = "×";
+      delBtn.onclick = () => removeCustomWrongPair(item.wrong);
+      chip.appendChild(delBtn);
+      listDiv.appendChild(chip);
+    });
+  }
+
+  // --- Cài đặt Chế độ AI (Gemini Online / Ollama Cục bộ / Chỉ Offline) ---
+  const DEFAULT_AI_SETTINGS = {
+    provider: "gemini",
+    ollamaUrl: "http://127.0.0.1:11434",
+    ollamaModel: "qwen3:4b"
+  };
+
+  function getAiSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("pcdt_ai_settings_v2") || "null");
+      if (!saved || typeof saved !== "object") return { ...DEFAULT_AI_SETTINGS };
+      return { ...DEFAULT_AI_SETTINGS, ...saved };
+    } catch (_e) {
+      return { ...DEFAULT_AI_SETTINGS };
+    }
+  }
+
+  function saveAiSettings(settings) {
+    const next = { ...getAiSettings(), ...settings };
+    localStorage.setItem("pcdt_ai_settings_v2", JSON.stringify(next));
+    return next;
+  }
+
   // --- 8 thông số mặc định NĐ 30 ---
   function getND30Defaults() {
     try {
@@ -386,6 +467,12 @@ window.PCDT = window.PCDT || {};
   PCDT.addCustomDictWord = addCustomDictWord;
   PCDT.removeCustomDictWord = removeCustomDictWord;
   PCDT.renderCustomDictManager = renderCustomDictManager;
+  PCDT.getCustomWrongDict = getCustomWrongDict;
+  PCDT.addCustomWrongPair = addCustomWrongPair;
+  PCDT.removeCustomWrongPair = removeCustomWrongPair;
+  PCDT.renderCustomWrongDictManager = renderCustomWrongDictManager;
+  PCDT.getAiSettings = getAiSettings;
+  PCDT.saveAiSettings = saveAiSettings;
   PCDT.getND30Defaults = getND30Defaults;
   PCDT.saveND30Defaults = saveND30Defaults;
 })(window.PCDT);
