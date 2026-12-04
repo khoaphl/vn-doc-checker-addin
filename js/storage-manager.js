@@ -27,15 +27,75 @@ window.PCDT = window.PCDT || {};
     const statusEl = document.getElementById("rulesStatus");
     const clearBtn = document.getElementById("clearRulesBtn");
 
-    if (savedRules) {
-      statusEl.textContent = `✅ Đang áp dụng: ${savedName || "rules_pcdt.txt"} (${savedRules.length} ký tự)`;
-      statusEl.style.color = "#0f766e";
-      clearBtn.style.display = "inline-block";
-    } else {
-      statusEl.textContent = "Chưa nạp quy định riêng (chỉ dùng chuẩn NĐ 30/2020/NĐ-CP).";
-      statusEl.style.color = "#64748b";
-      clearBtn.style.display = "none";
+    if (statusEl) {
+      if (savedRules) {
+        statusEl.textContent = `✅ Đang áp dụng: ${savedName || "config/quy-dinh-noi-bo.txt"} (${savedRules.length} ký tự)`;
+        statusEl.style.color = "#0f766e";
+      } else {
+        statusEl.textContent = "Chưa nạp quy định riêng (chỉ dùng chuẩn NĐ 30/2020/NĐ-CP).";
+        statusEl.style.color = "#64748b";
+      }
     }
+    if (clearBtn) {
+      clearBtn.style.display = savedRules ? "inline-block" : "none";
+    }
+  }
+
+  function getInternalRulesInfo() {
+    const text = localStorage.getItem("custom_rules_text") || "";
+    const filename = localStorage.getItem("custom_rules_name") || "config/quy-dinh-noi-bo.txt";
+    return { text, filename, hasRules: Boolean(text.trim()) };
+  }
+
+  async function loadInternalRulesFromServer(forceReload = false) {
+    const existing = localStorage.getItem("custom_rules_text");
+    const isOldPlaceholder =
+      typeof existing === "string" &&
+      existing.startsWith("# QUY ĐỊNH NỘI BỘ CÔNG TY ĐIỆN LỰC ĐỒNG THÁP (Gửi kèm cho AI Bước 3");
+    if (!forceReload && existing !== null && !isOldPlaceholder) {
+      return { loaded: true, source: "local", text: existing };
+    }
+    if (typeof fetch !== "function") {
+      return { loaded: false, source: "none", text: existing || "" };
+    }
+    try {
+      const resp = await fetch(`config/quy-dinh-noi-bo.txt?ts=${Date.now()}`, { cache: "no-store" });
+      if (resp.ok) {
+        const text = (await resp.text()).replace(/^\uFEFF/, "").trim();
+        if (text) {
+          localStorage.setItem("custom_rules_text", text);
+          localStorage.setItem("custom_rules_name", "config/quy-dinh-noi-bo.txt");
+          updateRulesStatusUI();
+          return { loaded: true, source: "file", text };
+        }
+      }
+    } catch (_e) {}
+    return { loaded: false, source: "local", text: existing || "" };
+  }
+
+  async function saveInternalRulesText(content, filename = "config/quy-dinh-noi-bo.txt") {
+    const clean = String(content || "").trim();
+    if (clean) {
+      localStorage.setItem("custom_rules_text", clean);
+      localStorage.setItem("custom_rules_name", filename || "config/quy-dinh-noi-bo.txt");
+    } else {
+      localStorage.removeItem("custom_rules_text");
+      localStorage.removeItem("custom_rules_name");
+    }
+    updateRulesStatusUI();
+
+    let savedToDisk = false;
+    if (typeof fetch === "function") {
+      try {
+        const resp = await fetch("/api/config/save-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "rules", content: clean })
+        });
+        if (resp.ok) savedToDisk = true;
+      } catch (_e) {}
+    }
+    return { savedToDisk, length: clean.length };
   }
 
   function handleRulesFileUpload(event) {
@@ -408,11 +468,16 @@ window.PCDT = window.PCDT || {};
     });
   }
 
-  // --- Cài đặt Chế độ AI (Gemini Online / Ollama Cục bộ / Chỉ Offline) ---
+  // --- Cài đặt Chế độ AI (Gemini Online / Ollama Cục bộ / OpenAI-compatible / Chỉ Offline) ---
   const DEFAULT_AI_SETTINGS = {
     provider: "gemini",
+    geminiModel: "gemini-2.5-flash",
     ollamaUrl: "http://127.0.0.1:11434",
-    ollamaModel: "qwen3:4b"
+    ollamaModel: "qwen3:4b",
+    openaiUrl: "https://api.openai.com/v1",
+    openaiKey: "",
+    openaiModel: "gpt-4o-mini",
+    temperature: 0.2
   };
 
   function getAiSettings() {
@@ -429,6 +494,116 @@ window.PCDT = window.PCDT || {};
     const next = { ...getAiSettings(), ...settings };
     localStorage.setItem("pcdt_ai_settings_v2", JSON.stringify(next));
     return next;
+  }
+
+  // --- Tri thức Chức năng Nhiệm vụ Phòng/Ban (config/chuc-nang-nhiem-vu.txt) ---
+  const DUTIES_STORAGE_KEY = "pcdt_unit_duties_text_v30";
+
+  function getUnitDutiesText() {
+    return localStorage.getItem(DUTIES_STORAGE_KEY) || "";
+  }
+
+  async function loadUnitDutiesFromServer(forceReload = false) {
+    const cur = localStorage.getItem(DUTIES_STORAGE_KEY);
+    if (!forceReload && cur !== null && cur.trim()) {
+      return { loaded: true, source: "local", text: cur };
+    }
+    if (typeof fetch !== "function") return { loaded: false, source: "none", text: cur || "" };
+    try {
+      const resp = await fetch(`config/chuc-nang-nhiem-vu.txt?ts=${Date.now()}`, { cache: "no-store" });
+      if (resp.ok) {
+        const text = (await resp.text()).replace(/^\uFEFF/, "").trim();
+        if (text) {
+          localStorage.setItem(DUTIES_STORAGE_KEY, text);
+          return { loaded: true, source: "file", text };
+        }
+      }
+    } catch (_e) {}
+    return { loaded: false, source: "local", text: cur || "" };
+  }
+
+  async function saveUnitDutiesText(content) {
+    const clean = String(content || "").trim();
+    if (clean) localStorage.setItem(DUTIES_STORAGE_KEY, clean);
+    else localStorage.removeItem(DUTIES_STORAGE_KEY);
+
+    let savedToDisk = false;
+    if (typeof fetch === "function") {
+      try {
+        const resp = await fetch("/api/config/save-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "duties", content: clean })
+        });
+        if (resp.ok) savedToDisk = true;
+      } catch (_e) {}
+    }
+    return { savedToDisk, length: clean.length };
+  }
+
+  // --- Xuất / Nhập trọn gói cấu hình hệ thống (Preset .json) ---
+  function exportSystemPresetObject() {
+    return {
+      schema: "pcdt-system-preset-v3.0",
+      exportedAt: new Date().toISOString(),
+      aiSettings: { ...getAiSettings(), openaiKey: "" },
+      userDeptProfile: PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : null,
+      privacyShield: PCDT.PrivacyShield ? PCDT.PrivacyShield.getShieldSettings() : null,
+      internalRulesText: localStorage.getItem("custom_rules_text") || "",
+      unitDutiesText: getUnitDutiesText(),
+      promptTemplates: JSON.parse(localStorage.getItem("pcdt_prompt_templates_v30") || "null"),
+      customDict: getCustomDict(),
+      customWrongDict: getCustomWrongDict(),
+      globalIgnoredRules: getGlobalIgnoredList(),
+      hierarchy: PCDT.CATALOG_HIERARCHY || [],
+      units: PCDT.CATALOG_UNITS || [],
+      signers: PCDT.getSignersDirectory ? PCDT.getSignersDirectory() : []
+    };
+  }
+
+  async function importSystemPresetObject(preset) {
+    if (!preset || preset.schema !== "pcdt-system-preset-v3.0") {
+      throw new Error("Tệp JSON không đúng định dạng Preset cấu hình PC Đồng Tháp v3.0.");
+    }
+    if (preset.aiSettings && typeof preset.aiSettings === "object") {
+      const curAi = getAiSettings();
+      saveAiSettings({ ...preset.aiSettings, openaiKey: preset.aiSettings.openaiKey || curAi.openaiKey });
+    }
+    if (preset.userDeptProfile && PCDT.saveUserDeptProfile) {
+      PCDT.saveUserDeptProfile(preset.userDeptProfile);
+    }
+    if (preset.privacyShield && PCDT.PrivacyShield) {
+      PCDT.PrivacyShield.saveShieldSettings(preset.privacyShield);
+    }
+    if (typeof preset.internalRulesText === "string") {
+      await saveInternalRulesText(preset.internalRulesText);
+    }
+    if (typeof preset.unitDutiesText === "string") {
+      await saveUnitDutiesText(preset.unitDutiesText);
+    }
+    if (Array.isArray(preset.promptTemplates) && PCDT.AiComposerEngine) {
+      await PCDT.AiComposerEngine.savePromptTemplates(preset.promptTemplates);
+    }
+    if (Array.isArray(preset.customDict)) {
+      saveCustomDict(preset.customDict);
+    }
+    if (Array.isArray(preset.customWrongDict)) {
+      localStorage.setItem("custom_wrong_dict_v2", JSON.stringify(preset.customWrongDict));
+      renderCustomWrongDictManager();
+    }
+    if (Array.isArray(preset.globalIgnoredRules)) {
+      saveGlobalIgnoredList(preset.globalIgnoredRules);
+    }
+    if (Array.isArray(preset.hierarchy) && preset.hierarchy.length > 0 && PCDT.applyHierarchyToUnitsAndPersist) {
+      if (Array.isArray(preset.units) && preset.units.length > 0) {
+        PCDT.CATALOG_UNITS = preset.units;
+      }
+      await PCDT.applyHierarchyToUnitsAndPersist(preset.hierarchy);
+    }
+    if (Array.isArray(preset.signers) && preset.signers.length > 0 && PCDT.persistSignersDirectory) {
+      await PCDT.persistSignersDirectory(preset.signers);
+    }
+    return true;
   }
 
   // --- 8 thông số mặc định NĐ 30 ---
@@ -449,6 +624,9 @@ window.PCDT = window.PCDT || {};
   PCDT.DEFAULT_ND30_SETTINGS = DEFAULT_ND30_SETTINGS;
   PCDT.saveApiKey = saveApiKey;
   PCDT.updateRulesStatusUI = updateRulesStatusUI;
+  PCDT.getInternalRulesInfo = getInternalRulesInfo;
+  PCDT.loadInternalRulesFromServer = loadInternalRulesFromServer;
+  PCDT.saveInternalRulesText = saveInternalRulesText;
   PCDT.handleRulesFileUpload = handleRulesFileUpload;
   PCDT.clearCustomRules = clearCustomRules;
   PCDT.getIssueKey = getIssueKey;
@@ -473,6 +651,11 @@ window.PCDT = window.PCDT || {};
   PCDT.renderCustomWrongDictManager = renderCustomWrongDictManager;
   PCDT.getAiSettings = getAiSettings;
   PCDT.saveAiSettings = saveAiSettings;
+  PCDT.getUnitDutiesText = getUnitDutiesText;
+  PCDT.loadUnitDutiesFromServer = loadUnitDutiesFromServer;
+  PCDT.saveUnitDutiesText = saveUnitDutiesText;
+  PCDT.exportSystemPresetObject = exportSystemPresetObject;
+  PCDT.importSystemPresetObject = importSystemPresetObject;
   PCDT.getND30Defaults = getND30Defaults;
   PCDT.saveND30Defaults = saveND30Defaults;
 })(window.PCDT);

@@ -804,10 +804,349 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  /**
+   * Chuẩn hóa toàn văn bản theo tập hợp 10 thẻ Pill Toggle người dùng chọn (v2.4 — đọc đúng Quy chuẩn khối đang chọn)
+   */
+  async function applyPillFormatND30(opts = {}) {
+    const pid = opts.profileId || (PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt");
+    const std = opts.standardConfig || (PCDT.getStandardConfig ? PCDT.getStandardConfig(pid) : null);
+    const uiCfg = readND30SettingsFromUI();
+    const cfg = std
+      ? {
+          fontSize: Number(std.bodySize) || uiCfg.fontSize,
+          indent: Number(std.indentCm) || uiCfg.indent,
+          lineSpacing: Number(std.lineSpacing) || uiCfg.lineSpacing,
+          spaceBeforeAfter: Number(std.spaceBeforeAfter) || uiCfg.spaceBeforeAfter,
+          marginTop: Number(std.marginTop) || uiCfg.marginTop,
+          marginBottom: Number(std.marginBottom) || uiCfg.marginBottom,
+          marginLeft: Number(std.marginLeft) || uiCfg.marginLeft,
+          marginRight: Number(std.marginRight) || uiCfg.marginRight
+        }
+      : uiCfg;
+    const pills = opts.pills || {};
+    const printLayout = opts.printLayout || "single";
+    const enabledCount = Object.values(pills).filter(Boolean).length;
+    if (enabledCount === 0) {
+      PCDT.setStatus("⚠️ Vui lòng tích chọn ít nhất 1 mục chuẩn hóa trước khi chạy.");
+      return;
+    }
+
+    try {
+      let doneSteps = 0;
+      const totalSteps = enabledCount;
+      const bump = (label) => {
+        doneSteps++;
+        const pct = Math.min(99, Math.round((doneSteps / totalSteps) * 100));
+        PCDT.setStatus(`⏳ [${pct}%] ${label}...`);
+      };
+
+      // 1. Đổi font cũ VNI / TCVN3 -> Unicode trước tiên (nếu chọn)
+      if (pills.legacyFont && PCDT.convertDocumentLegacyFonts) {
+        bump("Đổi font cũ VNI/TCVN3 sang Unicode");
+        await PCDT.convertDocumentLegacyFonts();
+      }
+
+      // 2. Làm sạch rác Markdown AI (nếu chọn)
+      if (pills.cleanMd && PCDT.cleanMarkdownAndBlankLines) {
+        bump("Làm sạch rác Markdown AI & dòng trống");
+        await PCDT.cleanMarkdownAndBlankLines();
+      }
+
+      // 3. Các thao tác cốt lõi trong 1 phiên Word.run
+      const needsCore =
+        pills.margins || pills.font || pills.spacing || pills.align || pills.punctuation || pills.cleanBlank || pills.condense;
+
+      if (needsCore) {
+        await Word.run(async (context) => {
+          // 3a. Lề & khổ giấy A4 (+ lề đối xứng in 2 mặt)
+          if (pills.margins) {
+            bump(printLayout === "duplex" ? "Thiết lập khổ A4 & lề đối xứng 2 mặt" : "Thiết lập khổ A4 & lề NĐ 30");
+            const sections = context.document.sections;
+            sections.load("items");
+            await context.sync();
+            sections.items.forEach((sec) => {
+              const ps = sec.pageSetup;
+              ps.pageWidth = PCDT.mmToPt(210);
+              ps.pageHeight = PCDT.mmToPt(297);
+              ps.topMargin = PCDT.mmToPt(cfg.marginTop);
+              ps.bottomMargin = PCDT.mmToPt(cfg.marginBottom);
+              ps.leftMargin = PCDT.mmToPt(cfg.marginLeft);
+              ps.rightMargin = PCDT.mmToPt(cfg.marginRight);
+              try {
+                if ("mirrorMargins" in ps) {
+                  ps.mirrorMargins = printLayout === "duplex";
+                }
+              } catch (_e) {}
+            });
+            await context.sync();
+          }
+
+          const paragraphs = context.document.body.paragraphs;
+          const supportsLists = Office.context.requirements.isSetSupported("WordApi", "1.3");
+          const loadProps = supportsLists
+            ? "items/text, items/alignment, items/isListItem, items/listItemOrNullObject/level, items/listItemOrNullObject/listString, items/listOrNullObject/id, items/parentTableOrNullObject/isNullObject"
+            : "items/text, items/alignment, items/isListItem, items/parentTableOrNullObject/isNullObject";
+          paragraphs.load(loadProps);
+          await context.sync();
+
+          const lineSpacingPt = Math.round(12 * cfg.lineSpacing * 10) / 10;
+          const targetIndentPt = PCDT.cmToPt(cfg.indent);
+          const tabStopQueue = [];
+          const updatedListLevels = new Set();
+
+          if (pills.font) bump("Chuẩn hóa phông Times New Roman & cỡ chữ");
+          if (pills.spacing) bump("Chuẩn hóa giãn dòng & thụt lề đoạn");
+          if (pills.align) bump("Chuẩn hóa căn đều 2 bên & bảng biểu");
+
+          paragraphs.items.forEach((p) => {
+            const inTable = p.parentTableOrNullObject && !p.parentTableOrNullObject.isNullObject;
+            const isBody = isBodyContentParagraph(p, inTable);
+
+            if (pills.font) {
+              p.font.name = "Times New Roman";
+              if (isBody) {
+                p.font.color = "#000000";
+                p.font.size = cfg.fontSize;
+              }
+            }
+
+            if (pills.align && isBody) {
+              p.alignment = Word.Alignment.justified;
+            }
+
+            if (pills.spacing && isBody) {
+              p.spaceBefore = cfg.spaceBeforeAfter;
+              p.spaceAfter = cfg.spaceBeforeAfter;
+              p.lineSpacing = lineSpacingPt;
+
+              if (p.isListItem) {
+                if (
+                  supportsLists &&
+                  p.listOrNullObject &&
+                  !p.listOrNullObject.isNullObject &&
+                  p.listItemOrNullObject &&
+                  !p.listItemOrNullObject.isNullObject
+                ) {
+                  const listId = p.listOrNullObject.id;
+                  const lvl = p.listItemOrNullObject.level || 0;
+                  const key = `${listId}::${lvl}`;
+                  if (!updatedListLevels.has(key)) {
+                    updatedListLevels.add(key);
+                    p.listOrNullObject.setLevelIndents(lvl, 0, targetIndentPt);
+                  }
+                }
+                const listStr =
+                  supportsLists && p.listItemOrNullObject && !p.listItemOrNullObject.isNullObject
+                    ? p.listItemOrNullObject.listString
+                    : "";
+                p.leftIndent = 0;
+                p.firstLineIndent = targetIndentPt;
+                tabStopQueue.push({ p, isListItem: true, tabOffsetCm: getTabOffsetCmForListString(listStr) });
+              } else if (isBulletTextPrefix(p.text)) {
+                p.leftIndent = 0;
+                p.firstLineIndent = targetIndentPt;
+                tabStopQueue.push({ p, isListItem: false, tabOffsetCm: 0.5 });
+              } else {
+                p.leftIndent = 0;
+                p.firstLineIndent = targetIndentPt;
+              }
+            }
+
+            // Chuẩn hóa dấu câu & khoảng trắng thừa (chỉ sửa đoạn thường không in đậm/nghiêng phức tạp trong bảng)
+            if (pills.punctuation && isBody) {
+              const orig = p.text || "";
+              const cleaned = orig
+                .replace(/[ \t]{2,}/g, " ")
+                .replace(/\s+([,.;:!?])/g, "$1")
+                .replace(/\(\s+/g, "(")
+                .replace(/\s+\)/g, ")");
+              if (cleaned !== orig) {
+                p.insertText(cleaned, Word.InsertLocation.replace);
+              }
+            }
+          });
+          await context.sync();
+
+          // Tab stops cho bullets/numbering
+          if (pills.spacing && tabStopQueue.length > 0) {
+            const BATCH = 15;
+            for (let i = 0; i < tabStopQueue.length; i += BATCH) {
+              const slice = tabStopQueue.slice(i, i + BATCH);
+              const ooxmlRes = slice.map((item) => ({ item, ooxml: item.p.getRange().getOoxml() }));
+              await context.sync();
+              ooxmlRes.forEach(({ item, ooxml }) => {
+                try {
+                  const updated = updateParagraphTabStopOoxml(ooxml.value, cfg.indent, item.isListItem, item.tabOffsetCm);
+                  if (updated) item.p.getRange().insertOoxml(updated, Word.InsertLocation.replace);
+                } catch (_e) {}
+              });
+              await context.sync();
+            }
+          }
+
+          // Xóa dòng trống liên tiếp & dòng trống cuối tài liệu (khi chọn pill cleanBlank mà không chọn cleanMd)
+          if (pills.cleanBlank && !pills.cleanMd) {
+            bump("Xóa dòng trống & trang trống thừa");
+            let prevEmpty = false;
+            const toDelete = [];
+            for (let i = 0; i < paragraphs.items.length; i++) {
+              const p = paragraphs.items[i];
+              const inTable = p.parentTableOrNullObject && !p.parentTableOrNullObject.isNullObject;
+              if (inTable) {
+                prevEmpty = false;
+                continue;
+              }
+              const isEmpty = !(p.text || "").trim();
+              if (isEmpty && prevEmpty) toDelete.push(p);
+              prevEmpty = isEmpty;
+            }
+            // Cắt dòng trống dư cuối văn bản
+            for (let i = paragraphs.items.length - 1; i >= 1; i--) {
+              const p = paragraphs.items[i];
+              const inTable = p.parentTableOrNullObject && !p.parentTableOrNullObject.isNullObject;
+              if (inTable || (p.text || "").trim()) break;
+              if (!toDelete.includes(p)) toDelete.push(p);
+            }
+            toDelete.forEach((p) => {
+              try { p.delete(); } catch (_e) {}
+            });
+            if (toDelete.length > 0) await context.sync();
+          }
+        });
+      }
+
+      // 4. Chống rớt chữ lẻ cho đoạn đang chọn (nếu chọn pill condense)
+      if (pills.condense && PCDT.condenseSelectedParagraph) {
+        bump("Chống rớt chữ lẻ (-0.2pt)");
+        await PCDT.condenseSelectedParagraph(-0.2);
+      }
+
+      // 5. Đánh số trang chuẩn NĐ 30 (nếu chọn pill pageNum)
+      if (pills.pageNum && PCDT.applyPageNumbersND30) {
+        bump("Đánh số trang chuẩn NĐ 30");
+        await PCDT.applyPageNumbersND30();
+      }
+
+      PCDT.setStatus(`✅ Hoàn tất chuẩn hóa toàn văn bản (${enabledCount} mục đã chọn)! (Nhấn Ctrl + Z nếu muốn hoàn tác)`);
+    } catch (err) {
+      PCDT.setStatus("Lỗi khi chuẩn hóa toàn văn bản: " + err.message);
+    }
+  }
+
+  // =========================================================================
+  // THIẾT LẬP CĂN LỀ & KHỔ GIẤY A4/A5/A3 CHI TIẾT (v2.4)
+  // =========================================================================
+  const PAPER_SIZES_MM = {
+    A4: { w: 210, h: 297 },
+    A5: { w: 148, h: 210 },
+    A3: { w: 297, h: 420 },
+    Letter: { w: 215.9, h: 279.4 }
+  };
+
+  async function applyPageSetupConfig(cfg = {}) {
+    try {
+      await Word.run(async (context) => {
+        const paper = PAPER_SIZES_MM[cfg.paperSize || "A4"] || PAPER_SIZES_MM.A4;
+        const isLandscape = cfg.orientation === "landscape";
+        const pageW = isLandscape ? paper.h : paper.w;
+        const pageH = isLandscape ? paper.w : paper.h;
+
+        const scope = cfg.scope === "section" ? "section" : "whole";
+        let targetSections = [];
+
+        if (scope === "section") {
+          try {
+            const sel = context.document.getSelection();
+            const sec = sel.paragraphs.getFirst().parentSectionOrNullObject;
+            sec.load("isNullObject");
+            await context.sync();
+            if (!sec.isNullObject) targetSections = [sec];
+          } catch (_e) {}
+        }
+
+        if (targetSections.length === 0) {
+          const sections = context.document.sections;
+          sections.load("items");
+          await context.sync();
+          targetSections = sections.items;
+        }
+
+        const topMm = Number(cfg.marginTop ?? 20);
+        const bottomMm = Number(cfg.marginBottom ?? 20);
+        const leftMm = Number(cfg.marginLeft ?? 30);
+        const rightMm = Number(cfg.marginRight ?? 15);
+        const gutterMm = Number(cfg.gutterMm ?? 0);
+        const headerMm = Number(cfg.headerDistMm ?? 10);
+        const footerMm = Number(cfg.footerDistMm ?? 10);
+
+        targetSections.forEach((sec) => {
+          const ps = sec.pageSetup;
+          ps.pageWidth = PCDT.mmToPt(pageW);
+          ps.pageHeight = PCDT.mmToPt(pageH);
+          ps.topMargin = PCDT.mmToPt(topMm);
+          ps.bottomMargin = PCDT.mmToPt(bottomMm);
+          ps.leftMargin = PCDT.mmToPt(leftMm);
+          ps.rightMargin = PCDT.mmToPt(rightMm);
+          try {
+            if ("orientation" in ps) ps.orientation = isLandscape ? "Landscape" : "Portrait";
+          } catch (_e) {}
+          try {
+            if ("gutter" in ps) ps.gutter = PCDT.mmToPt(gutterMm);
+          } catch (_e) {}
+          try {
+            if ("headerDistance" in ps) ps.headerDistance = PCDT.mmToPt(headerMm);
+            if ("footerDistance" in ps) ps.footerDistance = PCDT.mmToPt(footerMm);
+          } catch (_e) {}
+          try {
+            if ("mirrorMargins" in ps) ps.mirrorMargins = Boolean(cfg.mirrorMargins);
+          } catch (_e) {}
+        });
+
+        await context.sync();
+        const dirLbl = isLandscape ? "Ngang" : "Đứng";
+        PCDT.setStatus(`✅ Đã áp dụng khổ ${cfg.paperSize || "A4"} (${dirLbl}) · Lề ${topMm}-${bottomMm}-${leftMm}-${rightMm}mm!`);
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi khi thiết lập căn lề & khổ giấy: " + err.message);
+    }
+  }
+
+  async function applyQuickStandardMargins(profileId) {
+    const id = profileId || (PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt");
+    const std = PCDT.getStandardConfig ? PCDT.getStandardConfig(id) : null;
+    await applyPageSetupConfig({
+      paperSize: (std && std.paperSize) || "A4",
+      orientation: (std && std.orientation) || "portrait",
+      marginTop: (std && std.marginTop) || 20,
+      marginBottom: (std && std.marginBottom) || 20,
+      marginLeft: (std && std.marginLeft) || 30,
+      marginRight: (std && std.marginRight) || 15,
+      gutterMm: (std && std.gutterMm) || 0,
+      headerDistMm: (std && std.headerDistMm) || 10,
+      footerDistMm: (std && std.footerDistMm) || 10,
+      mirrorMargins: Boolean(std && std.mirrorMargins),
+      scope: "whole"
+    });
+  }
+
+  async function formatPunctuationAndFontOnly() {
+    const pid = PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt";
+    const std = PCDT.getStandardConfig ? PCDT.getStandardConfig(pid) : null;
+    await applyPillFormatND30({
+      pills: { font: true, punctuation: true },
+      profileId: pid,
+      standardConfig: std
+    });
+  }
+
   PCDT.isBodyContentParagraph = isBodyContentParagraph;
   PCDT.loadND30DefaultsToUI = loadND30DefaultsToUI;
   PCDT.saveND30DefaultsFromUI = saveND30DefaultsFromUI;
   PCDT.scanFormatND30 = scanFormatND30;
   PCDT.applySelectedFormatND30 = applySelectedFormatND30;
   PCDT.formatSelectionND30 = formatSelectionND30;
+  PCDT.applyPillFormatND30 = applyPillFormatND30;
+  PCDT.applyPageSetupConfig = applyPageSetupConfig;
+  PCDT.applyQuickStandardMargins = applyQuickStandardMargins;
+  PCDT.formatPunctuationAndFontOnly = formatPunctuationAndFontOnly;
 })(window.PCDT);

@@ -125,3 +125,11 @@ PHẦN V. NGÔN NGỮ, VĂN PHONG & QUY CHUẨN VIẾT HOA NGÀNH ĐIỆN
 3. Quy chuẩn viết hoa đặc thù ngành Điện (QĐ 739/QĐ-EVN):
    - Viết hoa đúng: Nhà nước; Nhân dân; Đảng; Bí thư Đảng ủy; Phó Bí thư thường trực Đảng ủy; Cơ quan EVN; Cơ quan Tổng công ty; Chủ tịch Hội đồng thành viên; Thành viên Hội đồng thành viên; Tổng giám đốc; Phó Tổng giám đốc; Kiểm soát viên Nhà nước; Kế toán trưởng; Trưởng ban; Phó Trưởng ban; Chánh Văn phòng; Bí thư chi bộ; Chi bộ Văn phòng; Chủ tịch Công đoàn Điện lực Việt Nam; tên loại văn bản cụ thể khi viện dẫn (Nghị quyết, Quyết định, Công văn...).
    - Đơn vị hành chính: Chỉ viết hoa tên riêng (VD: "Ủy ban nhân dân thành phố Cao Lãnh"), TRỪ "Thành phố Hồ Chí Minh" và đơn vị hành chính đặt theo số, danh nhân, sự kiện lịch sử (VD: "Phường Quang Trung", "Quận 1").
+
+================================================================================
+PHẦN VI. QUY ĐỊNH BỔ SUNG VỀ VĂN BẢN NỘI BỘ CẤP PHÒNG/BAN TẠI PCĐT
+================================================================================
+1. Cơ quan ban hành: Dòng trên ghi 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP', dòng đậm bên dưới ghi tên Phòng/Ban (VD: 'VĂN PHÒNG', 'PHÒNG KỸ THUẬT', 'BAN QUẢN LÝ DỰ ÁN').
+2. Số, ký hiệu văn bản nội bộ cấp Phòng: Mọi loại văn bản nội bộ cấp Phòng (Công văn, Tờ trình, Báo cáo, Thông báo, Kế hoạch...) đều dùng chung ký hiệu 'Số: .../<Mã phòng>' (VD: Số: .../VP, Số: .../KT), KHÔNG dùng tiền tố '/PCĐT-'.
+3. Quyền hạn ký hợp lệ cấp Phòng/Ban: Chánh Văn phòng / KT. Chánh Văn phòng - Phó Chánh Văn phòng / Q. Chánh Văn phòng / Phụ trách Văn phòng; Trưởng phòng / KT. Trưởng phòng - Phó Trưởng phòng / Q. Trưởng phòng / Phụ trách phòng; Trưởng ban / Phó Trưởng ban.
+4. Mục xin ý kiến phê duyệt Lãnh đạo (khi cần trình Giám đốc / Phó Giám đốc duyệt trên văn bản nội bộ): Đặt dòng căn giữa, in đậm 'Ý kiến phê duyệt của Giám đốc [Họ tên]' hoặc 'Ý kiến phê duyệt của Phó Giám đốc [Họ tên]' ngay bên dưới khối chữ ký của Phòng.

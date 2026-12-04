@@ -2,6 +2,7 @@ const https = require("https");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const docExtractor = require("./doc-extractor.js");
 
 const PORT = Number(process.env.PORT) || 8443;
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -16,6 +17,7 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8",
   ".xml": "application/xml; charset=utf-8"
 };
 
@@ -113,7 +115,367 @@ function proxyToOllama(req, res, targetPath) {
   });
 }
 
-const server = https.createServer(loadTlsOptions(), (req, res) => {
+const ALLOWED_CONFIG_CSV_FILES = {
+  units: path.join(ROOT_DIR, "config", "danh-muc-don-vi.csv"),
+  doctypes: path.join(ROOT_DIR, "config", "danh-muc-loai-van-ban.csv"),
+  hierarchy: path.join(ROOT_DIR, "config", "phan-cap-co-quan.csv"),
+  signers: path.join(ROOT_DIR, "config", "danh-ba-nguoi-ky.csv")
+};
+
+const ALLOWED_CONFIG_TEXT_FILES = {
+  rules: path.join(ROOT_DIR, "config", "quy-dinh-noi-bo.txt"),
+  duties: path.join(ROOT_DIR, "config", "chuc-nang-nhiem-vu.txt"),
+  prompts: path.join(ROOT_DIR, "config", "mau-prompt.json"),
+  history: path.join(ROOT_DIR, "config", "lich-su-soan-thao.json")
+};
+
+function isLoopbackRequest(req) {
+  const remote = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : "";
+  return remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+}
+
+function readJsonBody(req, maxBytes = 5 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalLen = 0;
+    let aborted = false;
+    req.on("data", (c) => {
+      if (aborted) return;
+      totalLen += c.length;
+      if (totalLen > maxBytes) {
+        aborted = true;
+        reject(new Error(`Dữ liệu gửi lên vượt quá giới hạn cho phép (${Math.round(maxBytes / 1024 / 1024)} MB).`));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      if (aborted) return;
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+      } catch (e) {
+        reject(new Error("JSON không hợp lệ: " + e.message));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function validateSafeGatewayUrl(rawUrl) {
+  const u = new URL(String(rawUrl || "").trim());
+  if (u.protocol !== "https:" && u.protocol !== "http:") {
+    throw new Error("Chỉ hỗ trợ giao thức http:// hoặc https://.");
+  }
+  const host = u.hostname.toLowerCase();
+  // Chặn tuyệt đối dải link-local / cloud metadata 169.254.x.x hoặc cổng của chính offline-server
+  if (host.startsWith("169.254.") || host === "0.0.0.0") {
+    throw new Error("Địa chỉ máy chủ đích không được phép.");
+  }
+  const portNum = Number(u.port || (u.protocol === "https:" ? 443 : 80));
+  if ((host === "localhost" || host === "127.0.0.1" || host === "::1") && portNum === PORT) {
+    throw new Error("Không được trỏ Gateway URL vòng lặp về chính offline-server.");
+  }
+  return u;
+}
+
+async function handleDocsExtract(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép gọi từ máy cục bộ (localhost)." }));
+  }
+  try {
+    const body = await readJsonBody(req, 45 * 1024 * 1024);
+    const files = Array.isArray(body.files) ? body.files : [];
+    const results = [];
+    for (const f of files) {
+      const extracted = await docExtractor.extractSingleFile({
+        name: f.name,
+        base64: f.base64,
+        forceOcr: Boolean(f.forceOcr),
+        maxOcrPages: Number(f.maxOcrPages) || 35,
+        includePageImages: Boolean(f.includePageImages)
+      });
+      results.push(extracted);
+    }
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok: true, files: results }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleRenderPdfPages(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép gọi từ máy cục bộ (localhost)." }));
+  }
+  try {
+    const body = await readJsonBody(req, 45 * 1024 * 1024);
+    const buf = Buffer.from(String(body.base64 || ""), "base64");
+    const out = await docExtractor.renderAndWinRtOcrFile(buf, ".pdf", {
+      startPage: Number(body.startPage) || 1,
+      maxPages: Number(body.maxPages) || 5,
+      includeImages: true,
+      renderWidth: Number(body.renderWidth) || 1400
+    });
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok: true, ...out }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleAiModelsList(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép gọi từ localhost." }));
+  }
+  try {
+    const body = await readJsonBody(req, 256 * 1024);
+    const provider = String(body.provider || "openai_compat").toLowerCase();
+    const apiKey = String(body.apiKey || "").trim();
+
+    let targetUrl;
+    const headers = { Accept: "application/json" };
+    if (provider === "gemini") {
+      targetUrl = new URL(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    } else if (provider === "ollama") {
+      const base = parseAllowedOllamaBase(body.gatewayUrl || "http://127.0.0.1:11434");
+      targetUrl = new URL("/api/tags", base);
+    } else {
+      const rawBase = String(body.gatewayUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+      targetUrl = validateSafeGatewayUrl(`${rawBase}/models`);
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+    }
+
+    const transport = targetUrl.protocol === "https:" ? https : http;
+    const upReq = transport.request(
+      {
+        hostname: targetUrl.hostname,
+        port: targetUrl.port || (targetUrl.protocol === "https:" ? 443 : 80),
+        path: targetUrl.pathname + targetUrl.search,
+        method: "GET",
+        headers,
+        timeout: 20000
+      },
+      (upRes) => {
+        const chunks = [];
+        upRes.on("data", (c) => chunks.push(c));
+        upRes.on("end", () => {
+          const rawTxt = Buffer.concat(chunks).toString("utf8");
+          if ((upRes.statusCode || 500) >= 400) {
+            res.writeHead(upRes.statusCode || 502, { "Content-Type": "application/json; charset=utf-8" });
+            return res.end(JSON.stringify({ error: `Máy chủ AI trả lỗi HTTP ${upRes.statusCode}: ${rawTxt.slice(0, 300)}` }));
+          }
+          try {
+            const j = JSON.parse(rawTxt || "{}");
+            let models = [];
+            if (Array.isArray(j.data)) models = j.data.map((m) => m.id).filter(Boolean);
+            else if (Array.isArray(j.models)) models = j.models.map((m) => (m.name || "").replace(/^models\//, "")).filter(Boolean);
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({ ok: true, models }));
+          } catch (e) {
+            res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ error: "Phản hồi danh sách model không đúng JSON." }));
+          }
+        });
+      }
+    );
+    upReq.on("error", (err) => {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "Không kết nối được máy chủ AI: " + err.message }));
+    });
+    upReq.end();
+  } catch (err) {
+    res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleAiChatProxy(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép gọi từ localhost." }));
+  }
+  try {
+    const body = await readJsonBody(req, 15 * 1024 * 1024);
+    const provider = String(body.provider || "gemini").toLowerCase();
+    const apiKey = String(body.apiKey || "").trim();
+    const model = String(body.model || "gemini-2.5-flash").trim();
+    const stream = Boolean(body.stream);
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const temperature = Number.isFinite(Number(body.temperature)) ? Number(body.temperature) : 0.2;
+
+    let targetUrl;
+    let payloadObj;
+    const headers = { "Content-Type": "application/json" };
+
+    if (provider === "gemini") {
+      if (!apiKey) throw new Error("Chưa nhập Google Gemini API Key trong Cài đặt Hệ thống.");
+      const cleanModel = model.replace(/^models\//, "") || "gemini-2.5-flash";
+      const action = stream ? "streamGenerateContent?alt=sse&" : "generateContent?";
+      targetUrl = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:${action}key=${encodeURIComponent(apiKey)}`);
+
+      const sysMsg = messages.find((m) => m.role === "system");
+      const chatMsgs = messages.filter((m) => m.role !== "system");
+      const contents = chatMsgs.map((m) => {
+        const parts = [];
+        if (typeof m.content === "string") {
+          parts.push({ text: m.content });
+        } else if (Array.isArray(m.parts)) {
+          parts.push(...m.parts);
+        }
+        return { role: m.role === "assistant" ? "model" : "user", parts };
+      });
+      payloadObj = {
+        ...(sysMsg && sysMsg.content ? { systemInstruction: { parts: [{ text: String(sysMsg.content) }] } } : {}),
+        contents: contents.length > 0 ? contents : [{ role: "user", parts: [{ text: "" }] }],
+        generationConfig: {
+          temperature,
+          ...(body.jsonMode ? { responseMimeType: "application/json" } : {})
+        }
+      };
+    } else if (provider === "ollama") {
+      const base = parseAllowedOllamaBase(body.gatewayUrl || "http://127.0.0.1:11434");
+      targetUrl = new URL("/api/chat", base);
+      payloadObj = {
+        model: model || "qwen3:4b",
+        stream,
+        ...(body.jsonMode ? { format: "json" } : {}),
+        options: { temperature, num_ctx: Number(body.numCtx) || 16384 },
+        messages: messages.map((m) => ({
+          role: m.role,
+          content: typeof m.content === "string" ? m.content : "",
+          ...(Array.isArray(m.images) && m.images.length ? { images: m.images } : {})
+        }))
+      };
+    } else {
+      // Chuẩn OpenAI-compatible (OpenAI, DeepSeek, OpenRouter, vLLM, LM Studio...)
+      const rawBase = String(body.gatewayUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+      targetUrl = validateSafeGatewayUrl(`${rawBase}/chat/completions`);
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+      payloadObj = {
+        model: model || "gpt-4o-mini",
+        stream,
+        temperature,
+        messages: messages.map((m) => ({ role: m.role, content: m.content }))
+      };
+    }
+
+    const reqBuf = Buffer.from(JSON.stringify(payloadObj), "utf8");
+    headers["Content-Length"] = reqBuf.length;
+
+    const transport = targetUrl.protocol === "https:" ? https : http;
+    const upReq = transport.request(
+      {
+        hostname: targetUrl.hostname,
+        port: targetUrl.port || (targetUrl.protocol === "https:" ? 443 : 80),
+        path: targetUrl.pathname + targetUrl.search,
+        method: "POST",
+        headers,
+        timeout: 240000
+      },
+      (upRes) => {
+        res.writeHead(upRes.statusCode || 200, {
+          "Content-Type": upRes.headers["content-type"] || (stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8"),
+          "Cache-Control": "no-store",
+          Connection: "keep-alive"
+        });
+        upRes.pipe(res);
+      }
+    );
+
+    req.on("close", () => {
+      try { upReq.destroy(); } catch (_e) {}
+    });
+
+    upReq.on("error", (err) => {
+      if (!res.headersSent) {
+        res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      }
+      res.end(JSON.stringify({ error: `Lỗi kết nối máy chủ AI (${targetUrl.hostname}): ${err.message}` }));
+    });
+
+    upReq.write(reqBuf);
+    upReq.end();
+  } catch (err) {
+    res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+function handleSaveConfigText(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "Chỉ cho phép ghi file cấu hình từ localhost." }));
+    return;
+  }
+
+  readJsonBody(req, 6 * 1024 * 1024)
+    .then((payload) => {
+      const targetPath = ALLOWED_CONFIG_TEXT_FILES[payload.kind];
+      if (!targetPath || typeof payload.content !== "string") {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Tham số kind (rules|duties|prompts|history) hoặc content không hợp lệ." }));
+        return;
+      }
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.writeFileSync(targetPath, payload.content, "utf8");
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end(JSON.stringify({ ok: true, file: path.basename(targetPath), bytes: Buffer.byteLength(payload.content, "utf8") }));
+    })
+    .catch((err) => {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    });
+}
+
+function handleSaveConfigCsv(req, res) {
+  const remote = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : "";
+  const isLoopback = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+  if (!isLoopback) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "Chỉ cho phép ghi file cấu hình từ localhost." }));
+    return;
+  }
+
+  const chunks = [];
+  let totalLen = 0;
+  req.on("data", (c) => {
+    totalLen += c.length;
+    if (totalLen <= 2 * 1024 * 1024) chunks.push(c);
+  });
+  req.on("end", () => {
+    try {
+      const payload = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+      const kind = payload.kind;
+      const targetPath = ALLOWED_CONFIG_CSV_FILES[kind];
+      if (!targetPath || typeof payload.content !== "string" || !payload.content.trim()) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Tham số kind (units|doctypes) hoặc content không hợp lệ." }));
+        return;
+      }
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      const cleanBody = payload.content.replace(/^\uFEFF/, "");
+      fs.writeFileSync(targetPath, "\uFEFF" + cleanBody, "utf8");
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end(JSON.stringify({ ok: true, file: path.basename(targetPath), bytes: Buffer.byteLength(cleanBody, "utf8") }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  });
+}
+
+function handleRequest(req, res) {
   const rawUrl = (req.url || "/").split("?")[0];
 
   if (rawUrl === "/api/ollama/tags" && req.method === "GET") {
@@ -121,6 +483,24 @@ const server = https.createServer(loadTlsOptions(), (req, res) => {
   }
   if (rawUrl === "/api/ollama/chat" && req.method === "POST") {
     return proxyToOllama(req, res, "/api/chat");
+  }
+  if (rawUrl === "/api/ai/chat" && req.method === "POST") {
+    return handleAiChatProxy(req, res);
+  }
+  if (rawUrl === "/api/ai/models" && req.method === "POST") {
+    return handleAiModelsList(req, res);
+  }
+  if (rawUrl === "/api/docs/extract" && req.method === "POST") {
+    return handleDocsExtract(req, res);
+  }
+  if (rawUrl === "/api/docs/render-pdf-pages" && req.method === "POST") {
+    return handleRenderPdfPages(req, res);
+  }
+  if (rawUrl === "/api/config/save-csv" && req.method === "POST") {
+    return handleSaveConfigCsv(req, res);
+  }
+  if (rawUrl === "/api/config/save-text" && req.method === "POST") {
+    return handleSaveConfigText(req, res);
   }
 
   const relPath = rawUrl === "/" ? "taskpane.html" : rawUrl.replace(/^\/+/, "");
@@ -142,17 +522,43 @@ const server = https.createServer(loadTlsOptions(), (req, res) => {
 
     const ext = path.extname(fullPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || "application/octet-stream";
+    const isImage = ext === ".png" || ext === ".jpg" || ext === ".svg" || ext === ".ico";
 
-    res.writeHead(200, {
+    const headers = {
       "Content-Type": contentType,
-      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-      "Pragma": "no-cache",
-      "Expires": "0"
-    });
+      "Content-Length": stats.size,
+      "Access-Control-Allow-Origin": "*"
+    };
+
+    if (isImage) {
+      // QUAN TRỌNG: Office Desktop (WinINet) cần Cache-Control cho phép lưu đĩa để hiển thị icon Ribbon HTTPS
+      headers["Cache-Control"] = "public, max-age=86400";
+      headers["Last-Modified"] = stats.mtime.toUTCString();
+      headers["ETag"] = `"${stats.size}-${Math.floor(stats.mtimeMs)}"`;
+    } else {
+      headers["Cache-Control"] = "no-store, no-cache, must-revalidate, proxy-revalidate";
+      headers["Pragma"] = "no-cache";
+      headers["Expires"] = "0";
+    }
+
+    res.writeHead(200, headers);
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
     fs.createReadStream(fullPath).pipe(res);
   });
+}
+
+const tlsOptions = loadTlsOptions();
+const serverV4 = https.createServer(tlsOptions, handleRequest);
+serverV4.listen(PORT, "127.0.0.1", () => {
+  console.log(`[PCĐT Offline Server] Đang chạy tại https://localhost:${PORT}/taskpane.html (IPv4)`);
 });
 
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`[PCĐT Offline Server] Đang chạy tại https://localhost:${PORT}/taskpane.html`);
+// Lắng nghe thêm IPv6 (::1) vì Windows ưu tiên phân giải localhost -> ::1 trước khi rơi về 127.0.0.1
+const serverV6 = https.createServer(tlsOptions, handleRequest);
+serverV6.on("error", () => {});
+serverV6.listen(PORT, "::1", () => {
+  console.log(`[PCĐT Offline Server] Đang chạy tại https://[::1]:${PORT}/taskpane.html (IPv6)`);
 });

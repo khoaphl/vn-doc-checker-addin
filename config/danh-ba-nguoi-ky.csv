@@ -1,0 +1,43 @@
+﻿id,nhom,khoi,ma_phong,chuc_vu_ky,chuc_danh_duyet,ho_ten,ghi_chu
+sig_gd,approver,pcdt,,GIÁM ĐỐC,Giám đốc,Thái Minh Cương,Ban Giám đốc - Giám đốc Công ty
+sig_pgd1,approver,pcdt,,KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC,Phó Giám đốc,Hà Thanh Phong,Ban Giám đốc - Phó Giám đốc 1
+sig_pgd2,approver,pcdt,,KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC,Phó Giám đốc,Nguyễn Chí Thanh,Ban Giám đốc - Phó Giám đốc 2
+sig_pgd3,approver,pcdt,,KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC,Phó Giám đốc,Nguyễn Phú Hải,Ban Giám đốc - Phó Giám đốc 3
+sig_cd_ct,approver,congdoan,,TM. BAN CHẤP HÀNH|CHỦ TỊCH,Chủ tịch Công đoàn,Trần Quang Tâm,Chủ tịch Công đoàn Công ty
+sig_doan_bt,approver,doan,,TM. BCH ĐOÀN CÔNG TY|BÍ THƯ,Bí thư Đoàn Thanh niên,Phạm Hữu Linh Khoa,Bí thư Đoàn Thanh niên Công ty
+sig_dang_bt,approver,dang,,T/M ĐẢNG ỦY|BÍ THƯ,Bí thư Đảng ủy,Thái Minh Cương,Bí thư Đảng ủy Công ty
+sig_vp_tp,dept,pcdt,vp,CHÁNH VĂN PHÒNG,Chánh Văn phòng,,Văn phòng
+sig_vp_pp,dept,pcdt,vp,KT. CHÁNH VĂN PHÒNG|PHÓ CHÁNH VĂN PHÒNG,Phó Chánh Văn phòng,,Văn phòng
+sig_tcns_tp,dept,pcdt,tcns,TRƯỞNG PHÒNG,Trưởng phòng Tổ chức và Nhân sự,,Phòng Tổ chức và Nhân sự
+sig_tcns_pp,dept,pcdt,tcns,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Tổ chức và Nhân sự,,Phòng Tổ chức và Nhân sự
+sig_khvt_tp,dept,pcdt,khvt,TRƯỞNG PHÒNG,Trưởng phòng Kế hoạch và Vật tư,,Phòng Kế hoạch và Vật tư
+sig_khvt_pp,dept,pcdt,khvt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Kế hoạch và Vật tư,,Phòng Kế hoạch và Vật tư
+sig_tckt_tp,dept,pcdt,tckt,TRƯỞNG PHÒNG,Trưởng phòng Tài chính Kế toán,,Phòng Tài chính Kế toán
+sig_tckt_pp,dept,pcdt,tckt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Tài chính Kế toán,,Phòng Tài chính Kế toán
+sig_dt_tp,dept,pcdt,dt,TRƯỞNG PHÒNG,Trưởng phòng Quản lý đầu tư,Tăng Lê Minh An,Phòng Quản lý đầu tư
+sig_dt_pp,dept,pcdt,dt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Quản lý đầu tư,Nguyễn Đức Khanh,Phòng Quản lý đầu tư
+sig_kt_tp,dept,pcdt,kt,TRƯỞNG PHÒNG KỸ THUẬT,Trưởng phòng Kỹ thuật,Huỳnh Chí Toại,Phòng Kỹ thuật
+sig_kt_pp,dept,pcdt,kt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Kỹ thuật,Nguyễn Minh Thành,Phòng Kỹ thuật
+sig_kd_tp,dept,pcdt,kd,TRƯỞNG PHÒNG,Trưởng phòng Kinh doanh,,Phòng Kinh doanh
+sig_kd_pp,dept,pcdt,kd,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Kinh doanh,,Phòng Kinh doanh
+sig_at_tp,dept,pcdt,at,TRƯỞNG PHÒNG,Trưởng phòng An toàn,,Phòng An toàn
+sig_at_pp,dept,pcdt,at,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng An toàn,,Phòng An toàn
+sig_dd_tp,dept,pcdt,dd,TRƯỞNG PHÒNG,Trưởng phòng Điều độ,,Phòng Điều độ
+sig_dd_pp,dept,pcdt,dd,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Điều độ,,Phòng Điều độ
+sig_kttt_tp,dept,pcdt,kttt,TRƯỞNG PHÒNG KIỂM TRA - THANH TRA VÀ PHÁP CHẾ,Trưởng phòng Kiểm tra - Thanh tra và Pháp chế,Nguyễn Minh Phương,Phòng Kiểm tra
+sig_kttt_pp,dept,pcdt,kttt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng Kiểm tra - Thanh tra và Pháp chế,Bùi Hữu Hiệp,Phòng Kiểm tra
+sig_vtcntt_tp,dept,pcdt,vtcntt,TRƯỞNG PHÒNG,Trưởng phòng KHCN và Chuyển đổi số,,Phòng KHCN và Chuyển đổi số
+sig_vtcntt_pp,dept,pcdt,vtcntt,KT. TRƯỞNG PHÒNG|PHÓ TRƯỞNG PHÒNG,Phó Trưởng phòng KHCN và Chuyển đổi số,,Phòng KHCN và Chuyển đổi số
+sig_qlda_tp,dept,pcdt,qlda,TRƯỞNG BAN,Trưởng Ban Quản lý dự án,,Ban Quản lý dự án
+sig_qlda_pp,dept,pcdt,qlda,KT. TRƯỞNG BAN|PHÓ TRƯỞNG BAN,Phó Trưởng Ban Quản lý dự án,,Ban Quản lý dự án
+sig_mx5xoee4,approver,pcdt,,KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC,Phó Giám đốc,Lê Hữu Đức,
+sig_mx5xox76,approver,pcdt,,KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC,Phó Giám đốc,Võ Thành Nam,
+sig_mx70mf7h_d,dept,pcdt,tckt,KẾ TOÁN TRƯỞNG,KẾ TOÁN TRƯỞNG,Đinh Duy Tâm,PHÒNG TÀI CHÍNH KẾ TOÁN
+sig_mx70netc_d,dept,pcdt,dt,CHUYÊN VIÊN QUẢN LÝ ĐẦU TƯ,Chuyên viên Quản lý đầu tư,Phạm Hữu Linh Khoa,PHÒNG QUẢN LÝ ĐẦU TƯ
+sig_mx70nvcd_d,dept,pcdt,vp,CHUYÊN VIÊN VĂN PHÒNG,Chuyên viên Văn phòng,Phạm Công,VĂN PHÒNG
+sig_tm_mx70nvcd_1la,team,pcdt,team_thamdinh,CV. VĂN PHÒNG,Thành viên,Phạm Công,srcDept:vp|srcRole:Chuyên viên Văn phòng|ord:0|sal:Ông
+sig_tm_mx70netc_0zg,team,pcdt,team_thamdinh,THIẾT LẬP,Thành viên,Phạm Hữu Linh Khoa,srcDept:dt|srcRole:Chuyên viên Quản lý đầu tư|ord:1|sal:Ông
+sig_tm_mx70kjb8_dgr,team,pcdt,team_thamdinh,TP. KỸ THUẬT,Thành viên,Huỳnh Chí Toại,srcDept:kt|srcRole:Trưởng phòng Kỹ thuật|ord:2|sal:Ông
+sig_tm_mx70mf7h_92c,team,pcdt,team_thamdinh,KẾ TOÁN TRƯỞNG,Thành viên,Đinh Duy Tâm,srcDept:tckt|srcRole:KẾ TOÁN TRƯỞNG|ord:3|sal:Ông
+sig_tm_mx70mqbw_1l7,team,pcdt,team_thamdinh,PTP. KTTTPC,Thành viên,Bùi Hữu Hiệp,srcDept:kttt|srcRole:Phó Trưởng phòng Kiểm tra - Thanh tra và Pháp chế|ord:4|sal:Ông
+sig_tm_mx703kf6_yhx,team,pcdt,team_thamdinh,TỔ TRƯỞNG|TP. QUẢN LÝ ĐẦU TƯ,Tổ trưởng,Tăng Lê Minh An,srcDept:dt|srcRole:Trưởng phòng Quản lý đầu tư|ord:5|sal:Ông

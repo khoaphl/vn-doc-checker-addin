@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thư viện Mẫu Văn bản QĐ 739/EVN - PC Đồng Tháp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1d5bd6;
+      --primary-hover: #1749b3;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --bg: #f4f7fb;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    .hdr {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .hdr-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #1d5bd6, #059669); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    }
+    .hdr-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .hdr-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .body-wrap { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .left-col {
+      width: 300px; background: #f8fafc; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 10px; flex-shrink: 0;
+    }
+    .left-col.hidden { display: none; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 4px; margin: 7px 0; }
+    .pill {
+      padding: 4px 8px; border-radius: 999px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 11px; font-weight: 600; cursor: pointer; color: #475569;
+    }
+    .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .tpl-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .tpl-item {
+      text-align: left; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; background: #fff; cursor: pointer; font-family: inherit;
+    }
+    .tpl-item:hover { border-color: #93c5fd; background: #f8fbff; }
+    .tpl-item.active { border-color: var(--primary); background: var(--primary-soft); }
+    .tpl-item-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .tpl-item.active .tpl-item-title { color: var(--primary); }
+    .tpl-item-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .right-col { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0 0 10px; font-size: 12.5px; font-weight: 800; color: var(--primary);
+      text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 8px; }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px;
+      font-size: 12.5px; font-family: inherit; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; line-height: 1.45; }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(29, 91, 214, 0.14);
+    }
+    .manual-name-inp { margin-top: 6px; }
+    .dept-box {
+      border: 1px solid #dbeafe; background: #f8fbff; border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .dept-box-hdr {
+      font-size: 11.5px; font-weight: 700; color: var(--primary); margin-bottom: 7px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .btn-remove-row {
+      border: 1px solid #fecaca; background: #fff; color: var(--danger);
+      border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-remove-row:hover { background: #fef2f2; }
+    .btn-add-row {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 7px; border: 1px dashed #2563eb;
+      background: #eff6ff; color: var(--primary); font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; margin-top: 2px;
+    }
+    .btn-add-row:hover { background: #dbeafe; }
+    .specialist-toggle {
+      margin-top: 9px; padding-top: 8px; border-top: 1px dashed #cbd5e1;
+    }
+    .chk-line {
+      display: flex; align-items: center; gap: 7px; cursor: pointer;
+      font-size: 12px; font-weight: 600; color: #334155; margin: 0;
+    }
+    .chk-line input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+    .specialist-fields {
+      margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+      background: #fff; border: 1px solid #cbd5e1;
+      display: grid; grid-template-columns: 160px 1fr; gap: 10px; align-items: end;
+    }
+    .badge-title-readonly {
+      padding: 7px 10px; border-radius: 7px; background: #f1f5f9;
+      border: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #0f172a;
+      text-align: center;
+    }
+    .issuing-badge {
+      display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 6px;
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      font-size: 11px; font-weight: 700;
+    }
+    .preview-card {
+      background: #fff; border: 1px dashed #94a3b8; border-radius: 8px;
+      padding: 12px 14px; font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.5;
+    }
+    .ph-red { color: #dc2626; }
+    .seg-row { display: flex; gap: 6px; }
+    .seg-btn {
+      flex: 1; padding: 7px 10px; border-radius: 7px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; color: #475569;
+    }
+    .seg-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .inline-setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .inline-setting-row .compact-num { display: flex; align-items: center; gap: 8px; }
+    .inline-setting-row .compact-num label { margin: 0; white-space: nowrap; }
+    .inline-setting-row .compact-num input { width: 72px; text-align: center; }
+    .group-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .grp-pill {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid #cbd5e1;
+      background: #fff; color: #475569; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .grp-pill:hover { border-color: #93c5fd; background: #f8fbff; }
+    .grp-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ftr {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 18px; background: #fff; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 7px; border: 1px solid #cbd5e1;
+      background: #fff; color: var(--text); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    #galStatus { font-size: 12px; font-weight: 600; color: #0f766e; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hdr">
+      <div class="hdr-icon" id="galIcon">📚</div>
+      <div>
+        <h1 class="hdr-title" id="galTitle">THƯ VIỆN 22 BIỂU MẪU VĂN BẢN (QĐ 739/EVN)</h1>
+        <div class="hdr-sub" id="galSub">Chọn mẫu văn bản hành chính, giao dịch hoặc tờ trình nội bộ đồng trình chuẩn D-Office</div>
+      </div>
+    </header>
+
+    <div class="body-wrap">
+      <!-- LEFT TEMPLATE LIST (hiển thị ở mode=gallery) -->
+      <aside class="left-col" id="galLeftCol">
+        <input type="text" id="galSearchInput" placeholder="🔎 Tìm nhanh mẫu (VD: Giấy mời, Biên bản, Tờ trình)..." />
+        <div class="filter-pills" id="galFilterPills">
+          <button type="button" class="pill active" data-grp="all">Tất cả (22)</button>
+          <button type="button" class="pill" data-grp="admin">Hành chính</button>
+          <button type="button" class="pill" data-grp="ops">Họp &amp; Giấy tờ</button>
+          <button type="button" class="pill" data-grp="internal">Nội bộ D-Office</button>
+        </div>
+        <div class="tpl-list" id="galTplList"></div>
+      </aside>
+
+      <!-- RIGHT CONFIGURATOR & PREVIEW -->
+      <main class="right-col">
+        <!-- 1. KHUNG CHỌN LÃNH ĐẠO PHÊ DUYỆT ĐỘC LẬP (mode=approval) -->
+        <div id="approvalOnlyPane" style="display: none;">
+          <div class="card">
+            <h2 class="card-title">
+              <span>Chọn Lãnh đạo phê duyệt (chèn tại vị trí con trỏ)</span>
+            </h2>
+            <div class="inline-setting-row">
+              <div style="font-size: 12px; color: #475569;">
+                Chọn chức danh để lọc tự động Họ và tên từ Danh bạ (tên nhập tay sẽ tự lưu vào danh bạ).
+              </div>
+              <div class="compact-num">
+                <label for="appOnlyBlanks">Khoảng trống ký số (dòng đơn):</label>
+                <input type="number" id="appOnlyBlanks" min="4" max="15" value="11" />
+              </div>
+            </div>
+
+            <div id="appOnlyListContainer"></div>
+
+            <div style="margin-bottom: 12px;">
+              <button type="button" class="btn-add-row" id="btnAddApprovalOnly">+ Thêm Lãnh đạo phê duyệt</button>
+            </div>
+
+            <div class="preview-card" id="appOnlyPreview" style="text-align: center; font-weight: bold;"></div>
+          </div>
+        </div>
+
+        <!-- 2. KHUNG CẤU HÌNH MẪU VĂN BẢN (mode=gallery, mode=single, mode=internal) -->
+        <div id="templateConfigPane">
+          <div class="card" id="tplHeaderSummaryCard">
+            <h2 class="card-title" id="selTplTitle">Công văn</h2>
+            <div id="selTplDesc" style="font-size: 12px; color: #475569;"></div>
+          </div>
+
+          <!-- Tùy biến tên loại cho BM6 -->
+          <div class="card" id="optBm6Box" style="display: none;">
+            <h2 class="card-title">Chọn Tên loại văn bản cụ thể</h2>
+            <div class="field">
+              <label for="bm6DocTypeSelect">Tên loại văn bản:</label>
+              <select id="bm6DocTypeSelect">
+                <option value="Kế hoạch">Kế hoạch (/KH-...)</option>
+                <option value="Chương trình">Chương trình (/CTr-...)</option>
+                <option value="Hướng dẫn">Hướng dẫn (/HD-...)</option>
+                <option value="Quy định">Quy định (/QyĐ-...)</option>
+                <option value="Quy chế">Quy chế (/QC-...)</option>
+                <option value="Kết luận">Kết luận (/KL-...)</option>
+                <option value="Nghị quyết">Nghị quyết (/NQ-...)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tùy biến loại thư cho BM18 -->
+          <div class="card" id="optBm18Box" style="display: none;">
+            <h2 class="card-title">Chọn Loại Thư công</h2>
+            <div class="field">
+              <label for="bm18LetterSelect">Tiêu đề Thư công:</label>
+              <select id="bm18LetterSelect">
+                <option value="THƯ CHÚC MỪNG">THƯ CHÚC MỪNG</option>
+                <option value="THƯ KHEN">THƯ KHEN</option>
+                <option value="THƯ THĂM HỎI">THƯ THĂM HỎI</option>
+                <option value="THƯ CHIA BUỒN">THƯ CHIA BUỒN</option>
+                <option value="THƯ CẢM ƠN">THƯ CẢM ƠN</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Khung chọn 5 Nhóm tổ chức, Cấp ban hành, Thành phần ký & Nơi nhận (mode=header, mode=signature, mode=single, mode=gallery) -->
+          <div class="card" id="optStandardSignerBox" style="display: none;">
+            <h2 class="card-title" id="stdBoxTitle">Chọn Cơ quan ban hành, Thành phần ký &amp; Nơi nhận</h2>
+            <div class="group-pills" id="stdOrgGroupPills">
+              <button type="button" class="grp-pill active" data-grp="pcdt">⚡ Chuyên môn</button>
+              <button type="button" class="grp-pill" data-grp="dang">🚩 Đảng</button>
+              <button type="button" class="grp-pill" data-grp="congdoan">🤝 Công đoàn</button>
+              <button type="button" class="grp-pill" data-grp="doan">🔵 Đoàn Thanh niên</button>
+              <button type="button" class="grp-pill" data-grp="team">👥 Các Tổ trực thuộc Công ty</button>
+            </div>
+
+            <div class="grid-2 field" id="stdOrgSelectorsRow">
+              <div id="stdLevelWrap">
+                <label for="stdLevelSel">Cấp ban hành:</label>
+                <select id="stdLevelSel"></select>
+              </div>
+              <div>
+                <label for="stdUnitSel" id="stdUnitLabel">Phòng / Đơn vị soạn thảo:</label>
+                <select id="stdUnitSel"></select>
+              </div>
+            </div>
+
+            <!-- Riêng mode=header: chọn loại văn bản để định dạng Số ký hiệu (Công văn / QĐ / TTr / BC...) -->
+            <div class="field" id="stdHeaderDocTypeWrap" style="display: none;">
+              <label for="stdHeaderDocTypeSel">Loại văn bản (để tự sinh Số ký hiệu &amp; dòng V/v):</label>
+              <select id="stdHeaderDocTypeSel">
+                <option value="Công văn">Công văn (có dòng V/v bên dưới Số)</option>
+                <option value="Quyết định">Quyết định (/QĐ-...)</option>
+                <option value="Tờ trình">Tờ trình (/TTr-...)</option>
+                <option value="Báo cáo">Báo cáo (/BC-...)</option>
+                <option value="Thông báo">Thông báo (/TB-...)</option>
+                <option value="Kế hoạch">Kế hoạch (/KH-...)</option>
+                <option value="Giấy mời">Giấy mời (/GM-...)</option>
+                <option value="Biên bản">Biên bản (/BB-...)</option>
+              </select>
+            </div>
+
+            <!-- Người ký ban hành (Chuyên môn, Đảng, Công đoàn, Đoàn TN) -->
+            <div class="dept-box" id="stdRegularSignerWrap">
+              <div class="dept-box-hdr">
+                <span>Thành phần ký ban hành (tự động bổ sung KT. / TM. theo chức danh)</span>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label for="stdSignerRoleSel">Chức danh người ký:</label>
+                  <select id="stdSignerRoleSel"></select>
+                  <div class="issuing-badge" id="stdIssuingTitleBadge">GIÁM ĐỐC</div>
+                </div>
+                <div>
+                  <label for="stdSignerNameSel">Họ và tên người ký:</label>
+                  <select id="stdSignerNameSel"></select>
+                  <input type="text" id="stdSignerManualName" class="manual-name-inp" placeholder="VD: Nguyễn Văn A (tự lưu danh bạ)" style="display: none;" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Riêng nhóm 5 (Các Tổ trực thuộc Công ty): chọn kiểu bố cục + sắp xếp thứ tự ký + đề mục ngắn -->
+            <div class="dept-box" id="stdTeamMembersSignWrap" style="display: none;">
+              <div class="dept-box-hdr">
+                <span>Thành viên Tổ ký văn bản (sắp thứ tự ▲/▼ — tự nhớ theo từng Tổ)</span>
+                <button type="button" class="btn-add-row" id="btnSaveTeamOrderPrefs" style="padding:3px 8px;font-size:11px;">💾 Lưu vị trí &amp; kiểu Tổ này</button>
+              </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label>Kiểu bố cục chữ ký của Tổ:</label>
+                <div class="seg-row">
+                  <button type="button" class="seg-btn active" id="btnTeamLayGrid2">📊 Lưới 2 cột (Tổ Thẩm định)</button>
+                  <button type="button" class="seg-btn" id="btnTeamLaySplit2">📋 Trái Thành viên / Phải Tổ trưởng (Tổ Chuyên gia)</button>
+                </div>
+              </div>
+              <div id="stdTeamHeadingWrap" class="field" style="margin-bottom:8px;">
+                <label class="chk-line" style="margin-bottom:4px;">
+                  <input type="checkbox" id="chkTeamShowHeading" checked />
+                  <span>Hiển thị dòng tiêu đề tên Tổ căn giữa đậm phía trên lưới chữ ký:</span>
+                </label>
+                <input type="text" id="stdTeamHeadingText" placeholder="VD: TỔ THẨM ĐỊNH KẾT QUẢ LỰA CHỌN NHÀ THẦU./." />
+              </div>
+              <datalist id="stdTeamLabelDatalist"></datalist>
+              <div id="stdTeamSignListContainer"></div>
+              <button type="button" class="btn-add-row" id="btnAddTeamMember">+ Thêm thành viên cùng ký (Kế toán trưởng / Phòng Ban)</button>
+            </div>
+
+            <!-- Riêng BM12 Biên bản: Chủ tọa & Thư ký -->
+            <div class="dept-box" id="stdMinutesSignerWrap" style="display: none;">
+              <div class="dept-box-hdr">
+                <span>Thành phần ký Biên bản (THƯ KÝ | CHỦ TỌA)</span>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label for="stdSecretaryName">Thư ký (cột trái):</label>
+                  <input type="text" id="stdSecretaryName" placeholder="VD: Nguyễn Văn A (hoặc để trống)" />
+                </div>
+                <div>
+                  <label for="stdChairRoleSel">Chủ tọa (cột phải — lọc từ danh bạ):</label>
+                  <select id="stdChairRoleSel" style="margin-bottom: 6px;"></select>
+                  <select id="stdChairNameSel"></select>
+                  <input type="text" id="stdChairManualName" class="manual-name-inp" placeholder="Nhập họ tên Chủ tọa (tự lưu danh bạ)..." style="display: none;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field" id="stdRecipientsWrap">
+              <label for="stdRecipientsText">Nơi nhận (có thể chỉnh sửa nhanh trước khi chèn):</label>
+              <textarea id="stdRecipientsText" rows="3"></textarea>
+            </div>
+          </div>
+
+          <!-- Khung cấu hình Tờ trình / Báo cáo nội bộ (BM19-BM23) -->
+          <div class="card" id="optInternalBox" style="display: none;">
+            <h2 class="card-title">Cấu hình Văn bản nội bộ Phòng/Ban &amp; Phê duyệt D-Office</h2>
+
+            <div class="grid-3 field" id="intHeadingRow">
+              <div>
+                <label>Loại văn bản trình:</label>
+                <div class="seg-row">
+                  <button type="button" class="seg-btn active" id="btnIntTypeTTr">TỜ TRÌNH</button>
+                  <button type="button" class="seg-btn" id="btnIntTypeBC">BÁO CÁO</button>
+                </div>
+              </div>
+              <div>
+                <label for="intSignBlanks">Dòng ký trình (chuẩn ≥7):</label>
+                <input type="number" id="intSignBlanks" min="4" max="10" value="7" />
+              </div>
+              <div>
+                <label for="intAppBlanks">Dòng phê duyệt (chuẩn ≥11):</label>
+                <input type="number" id="intAppBlanks" min="4" max="15" value="11" />
+              </div>
+            </div>
+
+            <!-- Danh sách Phòng soạn thảo (Phòng A + tùy chọn Chuyên viên) & các Phòng đồng trình thêm động -->
+            <div id="intDeptsContainer"></div>
+
+            <div id="intAddDeptWrap" style="margin-bottom: 10px;">
+              <button type="button" class="btn-add-row" id="btnAddIntDept">+ Thêm Phòng đồng trình</button>
+            </div>
+
+            <!-- Danh sách Lãnh đạo phê duyệt (đồng bộ 5 chức danh → lọc Họ tên + nút Thêm) -->
+            <div id="intApproversWrap" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
+              <div style="font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 8px;">
+                Lãnh đạo phê duyệt (chọn Chức danh → lọc Họ và tên)
+              </div>
+              <div id="intApproversContainer"></div>
+              <div>
+                <button type="button" class="btn-add-row" id="btnAddIntApprover">+ Thêm Lãnh đạo phê duyệt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Xem trước bố cục chính sẽ chèn</h2>
+            <div class="preview-card" id="tplLivePreview"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="ftr">
+      <span id="galStatus">Sẵn sàng chèn mẫu chuẩn vào Word (1 lần Ctrl+Z hoàn tác).</span>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn btn-primary" id="btnGalInsert">✅ Chèn vào Word</button>
+        <button type="button" class="btn" id="btnGalClose">Đóng</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL XÁC NHẬN XÓA & CẢNH BÁO ESC -->
+  <div id="galModalBackdrop" style="position:fixed;inset:0;background:rgba(15,23,42,0.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px;" role="dialog" aria-modal="true">
+    <div style="background:#fff;border-radius:12px;box-shadow:0 18px 44px rgba(15,23,42,0.25);max-width:420px;width:100%;padding:18px 20px;border:1px solid #cbd5e1;">
+      <h3 id="galModalTitle" style="font-size:14px;font-weight:800;color:#0f172a;margin:0 0 8px 0;">Xác nhận</h3>
+      <p id="galModalMsg" style="font-size:12.5px;color:#334155;line-height:1.5;margin:0 0 14px 0;white-space:pre-line;"></p>
+      <div id="galModalActions" style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script src="js/word-utils.js?v=35"></script>
+  <script src="js/storage-manager.js?v=35"></script>
+  <script src="js/catalog-loader.js?v=35"></script>
+  <script src="js/profiles-config.js?v=35"></script>
+  <script src="js/template-builder.js?v=35"></script>
+  <script src="js/template-gallery.js?v=35"></script>
+</body>
+</html>

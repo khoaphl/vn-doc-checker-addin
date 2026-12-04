@@ -1,34 +1,125 @@
 window.PCDT = window.PCDT || {};
 
 (function (PCDT) {
+  function finishEvent(event) {
+    try {
+      if (event && typeof event.completed === "function") {
+        event.completed();
+      }
+    } catch (_e) {}
+  }
+
+  function ensureSessionHomeDeptApplied() {
+    try {
+      if (!sessionStorage.getItem("pcdt_session_dept_initialized_v25")) {
+        if (PCDT.applyUserDeptDefaultsForSession) {
+          PCDT.applyUserDeptDefaultsForSession();
+        }
+        sessionStorage.setItem("pcdt_session_dept_initialized_v25", "1");
+      }
+    } catch (_e) {}
+  }
+
   function runRibbonAction(event, fn) {
     Promise.resolve()
+      .then(() => (PCDT.loadOrgCatalog ? PCDT.loadOrgCatalog(true) : null))
+      .then(() => ensureSessionHomeDeptApplied())
       .then(fn)
       .catch((err) => {
         console.error("[PCĐT Ribbon]", err);
       })
-      .finally(() => {
-        try {
-          if (event && typeof event.completed === "function") {
-            event.completed();
-          }
-        } catch (_e) {}
-      });
+      .finally(() => finishEvent(event));
   }
 
   function activeProfile() {
     return PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt";
   }
 
-  // --- Nhóm 2: Chuẩn hóa NĐ 30 ---
+  // --- Helper mở Dialog Office.js (gọi event.completed() ngay khi mở để tránh lỗi timeout 60s của Word) ---
+  function openRibbonDialog(event, relativeUrl, options, onMessage, autoCloseOnSaved = false) {
+    let completed = false;
+    const done = () => {
+      if (!completed) {
+        completed = true;
+        finishEvent(event);
+      }
+    };
+
+    try {
+      const fullUrl = new URL(relativeUrl, window.location.href).href;
+      Office.context.ui.displayDialogAsync(
+        fullUrl,
+        Object.assign({ displayInIframe: false }, options || {}),
+        (asyncResult) => {
+          if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
+            console.error("[PCĐT Dialog]", asyncResult.error);
+            done();
+            return;
+          }
+          const dialog = asyncResult.value;
+          dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+            let msg = {};
+            try {
+              msg = JSON.parse(arg.message || "{}");
+            } catch (_e) {}
+
+            try {
+              if (typeof onMessage === "function") {
+                await onMessage(msg, dialog);
+              }
+            } catch (err) {
+              console.error("[PCĐT Dialog Handler]", err);
+            }
+
+            if (
+              msg.type === "CLOSE_DIALOG" ||
+              msg.type === "APPLY_PAGE_SETUP" ||
+              msg.type === "INSERT_QD739" ||
+              msg.type === "INSERT_APPROVAL" ||
+              msg.type === "INSERT_HEADER" ||
+              msg.type === "INSERT_SIGNATURE" ||
+              (autoCloseOnSaved && msg.type === "STUDIO_SAVED")
+            ) {
+              try {
+                dialog.close();
+              } catch (_e) {}
+            }
+          });
+
+          // Gọi event.completed() ngay khi Dialog đã mở và gắn xong listener -> không bao giờ bị Word báo UI-less command timed out!
+          done();
+        }
+      );
+    } catch (err) {
+      console.error("[PCĐT Dialog Open]", err);
+      done();
+    }
+  }
+
+  // =========================================================================
+  // NHÓM 2: CHUẨN HÓA NĐ 30 & CĂN LỀ A4
+  // =========================================================================
+  function cmdFormatAllDefault(event) {
+    runRibbonAction(event, () =>
+      PCDT.applyPillFormatND30({
+        profileId: activeProfile(),
+        pills: {
+          margins: true,
+          font: true,
+          spacing: true,
+          align: true,
+          punctuation: true,
+          pageNum: true,
+          cleanBlank: true
+        }
+      })
+    );
+  }
   function cmdFormatSelection(event) {
     runRibbonAction(event, () => PCDT.formatSelectionND30());
   }
-  function cmdCleanMarkdown(event) {
-    runRibbonAction(event, () => PCDT.cleanMarkdownAndBlankLines());
-  }
-  function cmdPageNumbers(event) {
-    runRibbonAction(event, () => PCDT.applyPageNumbersND30());
+  function cmdFormatPunctuationFont(event) {
+    runRibbonAction(event, () => PCDT.formatPunctuationAndFontOnly());
   }
   function cmdConvertLegacyFonts(event) {
     runRibbonAction(event, () => PCDT.convertDocumentLegacyFonts());
@@ -36,33 +127,221 @@ window.PCDT = window.PCDT || {};
   function cmdCondenseLine(event) {
     runRibbonAction(event, () => PCDT.condenseSelectedParagraph(-0.2));
   }
+  function cmdQuickMarginsA4(event) {
+    runRibbonAction(event, () => PCDT.applyQuickStandardMargins(activeProfile()));
+  }
+  function cmdOpenPageSetupDialog(event) {
+    openRibbonDialog(event, "page-setup-dialog.html?v=29", { height: 76, width: 68 }, async (msg) => {
+      if (msg.type === "APPLY_PAGE_SETUP" && msg.config) {
+        await PCDT.applyPageSetupConfig(msg.config);
+      }
+    });
+  }
 
-  // --- Nhóm 3: Thể thức & Mẫu ---
+  // =========================================================================
+  // NHÓM 3: CHÈN THỂ THỨC & TẠO MẪU VĂN BẢN (QĐ 739/EVN)
+  // =========================================================================
   function cmdInsertHeader(event) {
-    runRibbonAction(event, () => PCDT.insertHeaderBlock(activeProfile(), "Công văn"));
+    openRibbonDialog(event, "template-gallery.html?mode=header&v=35", { height: 74, width: 64 }, async (msg) => {
+      if (msg.type === "INSERT_HEADER") {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertHeaderBlock(msg.profileId || activeProfile(), msg.docType || "Công văn", msg.infoOverride || null);
+      }
+    });
   }
   function cmdInsertThreeCanCu(event) {
     runRibbonAction(event, () => PCDT.insertThreeFoundationalCanCu());
   }
   function cmdInsertSignature(event) {
-    runRibbonAction(event, () => PCDT.insertSignatureAndRecipientBlock(activeProfile(), "Công văn"));
+    openRibbonDialog(event, "template-gallery.html?mode=signature&v=35", { height: 78, width: 66 }, async (msg) => {
+      if (msg.type === "INSERT_SIGNATURE") {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertSignatureAndRecipientBlock(
+          msg.profileId || activeProfile(),
+          msg.docType || "Công văn",
+          msg.recipientsOverride || null,
+          msg.signerOverride || null,
+          null,
+          msg.teamSigners || null
+        );
+      }
+    });
+  }
+  function cmdOpenApprovalPicker(event) {
+    openRibbonDialog(event, "template-gallery.html?mode=approval&v=35", { height: 72, width: 60 }, async (msg) => {
+      if (msg.type === "INSERT_APPROVAL" && Array.isArray(msg.approvers)) {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertMultiLeadershipApprovalBlocks(activeProfile(), msg.approvers, msg.blankLines || 11);
+      }
+    });
+  }
+  function openSingleTemplateDialog(event, tplCode) {
+    openRibbonDialog(event, `template-gallery.html?mode=single&tpl=${tplCode}&v=35`, { height: 82, width: 68 }, async (msg) => {
+      if (msg.type === "INSERT_QD739" && msg.code) {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
+      }
+    });
   }
   function cmdInsertTemplateQD(event) {
-    runRibbonAction(event, () => PCDT.insertDocumentTemplate(activeProfile(), "Quyết định"));
+    openSingleTemplateDialog(event, "BM1");
   }
   function cmdInsertTemplateCV(event) {
-    runRibbonAction(event, () => PCDT.insertDocumentTemplate(activeProfile(), "Công văn"));
+    openSingleTemplateDialog(event, "BM2");
   }
   function cmdInsertTemplateTTr(event) {
-    runRibbonAction(event, () => PCDT.insertDocumentTemplate(activeProfile(), "Tờ trình"));
+    openSingleTemplateDialog(event, "BM3");
   }
   function cmdInsertTemplateBC(event) {
-    runRibbonAction(event, () => PCDT.insertDocumentTemplate(activeProfile(), "Báo cáo"));
+    openSingleTemplateDialog(event, "BM4");
+  }
+  function cmdInsertTemplateTB(event) {
+    openSingleTemplateDialog(event, "BM17");
+  }
+  function cmdInsertTemplateGM(event) {
+    openSingleTemplateDialog(event, "BM8");
+  }
+  function cmdInsertTemplateBB(event) {
+    openSingleTemplateDialog(event, "BM12");
+  }
+  function openGalleryModeDialog(event, mode) {
+    openRibbonDialog(event, `template-gallery.html?mode=${mode}&v=35`, { height: 84, width: 82 }, async (msg) => {
+      if (msg.type === "INSERT_QD739" && msg.code) {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
+      } else if (msg.type === "INSERT_APPROVAL" && Array.isArray(msg.approvers)) {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        await PCDT.insertMultiLeadershipApprovalBlocks(activeProfile(), msg.approvers, msg.blankLines || 11);
+      }
+    });
+  }
+  function cmdOpenInternalProposal(event) {
+    openGalleryModeDialog(event, "internal");
+  }
+  function cmdOpenTemplateGallery(event) {
+    openGalleryModeDialog(event, "gallery");
+  }
+  function cmdAddLandscapePage(event) {
+    runRibbonAction(event, () => PCDT.insertOrientationBreak("landscape"));
+  }
+  function cmdAddPortraitPage(event) {
+    runRibbonAction(event, () => PCDT.insertOrientationBreak("portrait"));
+  }
+  function cmdOpenSettingsStudio(event) {
+    openRibbonDialog(event, "settings-studio.html?v=30", { height: 85, width: 85 }, async (msg) => {
+      if (msg.type === "STUDIO_SAVED" && PCDT.loadOrgCatalog) {
+        await PCDT.loadOrgCatalog(true);
+      }
+    });
   }
 
-  // --- Nhóm 4: Tiện ích Tham mưu ---
+  // =========================================================================
+  // NHÓM 6: HỆ THỐNG — CÀI ĐẶT CHUNG, AI/API & QUY ĐỊNH NỘI BỘ (v2.5)
+  // =========================================================================
+  function openSystemSettingsAtTab(event, tabName) {
+    openRibbonDialog(event, `system-settings.html?tab=${tabName}&v=35`, { height: 84, width: 82 }, async (msg) => {
+      if (msg.type === "SYSTEM_SETTINGS_SAVED") {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        if (PCDT.applyUserDeptDefaultsForSession) PCDT.applyUserDeptDefaultsForSession();
+      }
+    });
+  }
+  function cmdOpenSysGeneral(event) {
+    openSystemSettingsAtTab(event, "general");
+  }
+  function cmdOpenSysAi(event) {
+    openSystemSettingsAtTab(event, "ai");
+  }
+  function cmdOpenSysRules(event) {
+    openSystemSettingsAtTab(event, "rules");
+  }
+
+  // =========================================================================
+  // NHÓM 4: KIỂM TRA & AI TRỰC TIẾP TRÊN WORD (CÁCH A - HIGHLIGHT + COMMENT)
+  // =========================================================================
+  function cmdRibbonQuickSpellCheck(event) {
+    runRibbonAction(event, async () => {
+      const rawText = await Word.run(async (context) => {
+        return await PCDT.extractCleanDocumentText(context);
+      });
+      if (!rawText || !rawText.trim()) return;
+
+      const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
+      const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "offline" };
+      const canCallAi =
+        aiCfg.provider === "ollama" ||
+        (aiCfg.provider === "gemini" && navigator.onLine && !!apiKey);
+
+      let issues = [];
+      let label = "Chính tả Offline";
+
+      if (aiCfg.provider !== "offline" && canCallAi && PCDT.runStep2Spelling) {
+        try {
+          const [aiSpell, localRules] = await Promise.all([
+            PCDT.runStep2Spelling(apiKey, rawText),
+            PCDT.runStep2OfflineSpelling(rawText, { rulesOnly: true })
+          ]);
+          const seen = new Set(aiSpell.map((it) => PCDT.normalizeText(it.quote || "")));
+          issues = [...aiSpell];
+          for (const r of localRules) {
+            const nq = PCDT.normalizeText(r.quote || "");
+            if (nq && !seen.has(nq)) {
+              seen.add(nq);
+              issues.push(r);
+            }
+          }
+          label = aiCfg.provider === "ollama" ? `Chính tả AI (${aiCfg.ollamaModel || "Ollama"})` : "Chính tả Gemini AI";
+        } catch (_err) {
+          issues = await PCDT.runStep2OfflineSpelling(rawText);
+          label = "Chính tả Offline (dự phòng)";
+        }
+      } else {
+        issues = await PCDT.runStep2OfflineSpelling(rawText);
+      }
+
+      const filtered = PCDT.isIssueIgnored ? issues.filter((it) => !PCDT.isIssueIgnored(it)) : issues;
+      await PCDT.highlightAndCommentIssuesInWord(filtered, label);
+    });
+  }
+
+  function cmdRibbonQuickStep1Check(event) {
+    runRibbonAction(event, async () => {
+      const rawText = await Word.run(async (context) => {
+        return await PCDT.extractCleanDocumentText(context);
+      });
+      if (!rawText || !rawText.trim()) return;
+
+      const detected = PCDT.detectProfileFromDocument
+        ? PCDT.detectProfileFromDocument(rawText)
+        : { profileId: activeProfile() };
+      const pid = detected.profileId || activeProfile();
+      const docType = PCDT.detectDocTypeFromCatalog
+        ? PCDT.detectDocTypeFromCatalog(rawText) || "Công văn"
+        : "Công văn";
+
+      const res1 = await PCDT.runStep1TechnicalAndHardRules(docType, pid);
+      const issues = res1 && res1.step1Issues ? res1.step1Issues : [];
+      const filtered = PCDT.isIssueIgnored ? issues.filter((it) => !PCDT.isIssueIgnored(it)) : issues;
+      const def = PCDT.getProfileDefinition ? PCDT.getProfileDefinition(pid) : { shortName: pid };
+      await PCDT.highlightAndCommentIssuesInWord(filtered, `Thể thức Bước 1 (${def.shortName})`);
+    });
+  }
+
+  function cmdRibbonClearHighlights(event) {
+    runRibbonAction(event, () => PCDT.clearAllIssueHighlightsInWord());
+  }
+
+  // =========================================================================
+  // NHÓM 5: TIỆN ÍCH THAM MƯU
+  // =========================================================================
   function cmdReadVndAppend(event) {
     runRibbonAction(event, () => PCDT.convertSelectedVndToWords("append"));
+  }
+  function cmdPageNumbers(event) {
+    runRibbonAction(event, () => PCDT.applyPageNumbersND30());
+  }
+  function cmdCleanMarkdown(event) {
+    runRibbonAction(event, () => PCDT.cleanMarkdownAndBlankLines());
   }
   function cmdDeleteAddinComments(event) {
     runRibbonAction(event, () => PCDT.deleteCommentsInWord(true));
@@ -75,19 +354,38 @@ window.PCDT = window.PCDT || {};
   }
 
   const actionsMap = {
+    cmdFormatAllDefault,
     cmdFormatSelection,
-    cmdCleanMarkdown,
-    cmdPageNumbers,
+    cmdFormatPunctuationFont,
     cmdConvertLegacyFonts,
     cmdCondenseLine,
+    cmdQuickMarginsA4,
+    cmdOpenPageSetupDialog,
     cmdInsertHeader,
     cmdInsertThreeCanCu,
     cmdInsertSignature,
+    cmdOpenApprovalPicker,
     cmdInsertTemplateQD,
     cmdInsertTemplateCV,
     cmdInsertTemplateTTr,
     cmdInsertTemplateBC,
+    cmdInsertTemplateTB,
+    cmdInsertTemplateGM,
+    cmdInsertTemplateBB,
+    cmdOpenInternalProposal,
+    cmdOpenTemplateGallery,
+    cmdAddLandscapePage,
+    cmdAddPortraitPage,
+    cmdOpenSettingsStudio,
+    cmdOpenSysGeneral,
+    cmdOpenSysAi,
+    cmdOpenSysRules,
+    cmdRibbonQuickSpellCheck,
+    cmdRibbonQuickStep1Check,
+    cmdRibbonClearHighlights,
     cmdReadVndAppend,
+    cmdPageNumbers,
+    cmdCleanMarkdown,
     cmdDeleteAddinComments,
     cmdDeleteAllComments,
     cmdQuickQrFromSelection

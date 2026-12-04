@@ -365,6 +365,83 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  /**
+   * Cách A cho nút Kiểm tra AI trực tiếp từ Ribbon:
+   * Tô vàng/xanh ngọc các vị trí lỗi + tự động gắn Comment [PCĐT] ngay trên văn bản Word
+   */
+  async function highlightAndCommentIssuesInWord(issues, labelPrefix = "Kiểm tra nhanh") {
+    const list = Array.isArray(issues) ? issues : [];
+    if (list.length === 0) {
+      setStatus(`✅ ${labelPrefix}: Không phát hiện lỗi nào!`);
+      return { highlighted: 0, commented: 0 };
+    }
+    let highlighted = 0;
+    let commented = 0;
+    try {
+      await Word.run(async (context) => {
+        const supportsComment = Office.context.requirements.isSetSupported("WordApi", "1.4");
+        const firstPara = context.document.body.paragraphs.getFirst();
+        const capped = list.slice(0, 40);
+
+        for (const item of capped) {
+          const textMsg = `[PCĐT] [${item.category || labelPrefix}] ${item.issue || ""}${item.suggestion ? "\n👉 Đề xuất: " + item.suggestion : ""}`;
+          let target = null;
+          if (item.quote) {
+            const { searchQuote } = narrowDiffSpan(item.quote.trim(), (item.replacement || "").trim());
+            const q = (searchQuote || item.quote).trim();
+            if (q) {
+              try {
+                target = await findTargetInWord(context, q);
+              } catch (_e) {}
+            }
+          }
+          if (target) {
+            if (target.font) {
+              target.font.highlightColor = item.category === "Chính tả" ? "Yellow" : "Turquoise";
+              highlighted++;
+            }
+            if (supportsComment && typeof target.insertComment === "function") {
+              try {
+                target.insertComment(textMsg);
+                commented++;
+              } catch (_e) {}
+            }
+          } else if (supportsComment && typeof firstPara.insertComment === "function") {
+            try {
+              firstPara.insertComment(textMsg);
+              commented++;
+            } catch (_e) {}
+          }
+        }
+        await context.sync();
+      });
+      setStatus(`✅ ${labelPrefix}: Đã đánh dấu ${highlighted} vị trí & gắn ${commented} Comment [PCĐT].`);
+    } catch (err) {
+      setStatus(`Lỗi khi gắn đánh dấu/Comment: ${err.message}`);
+    }
+    return { highlighted, commented };
+  }
+
+  async function clearAllIssueHighlightsInWord() {
+    try {
+      await Word.run(async (context) => {
+        const paras = context.document.body.paragraphs;
+        paras.load("items");
+        await context.sync();
+        paras.items.forEach((p) => {
+          try {
+            p.font.highlightColor = null;
+          } catch (_e) {}
+        });
+        await context.sync();
+        activeHighlightQuotes = [];
+        setStatus("✅ Đã xóa toàn bộ màu đánh dấu lỗi trên tài liệu Word.");
+      });
+    } catch (err) {
+      setStatus("Lỗi khi xóa đánh dấu màu: " + err.message);
+    }
+  }
+
   PCDT.setStatus = setStatus;
   PCDT.setStepState = setStepState;
   PCDT.resetStepsUI = resetStepsUI;
@@ -379,4 +456,6 @@ window.PCDT = window.PCDT || {};
   PCDT.insertWordComment = insertWordComment;
   PCDT.applyAutoFix = applyAutoFix;
   PCDT.toggleHighlightIssuesInWord = toggleHighlightIssuesInWord;
+  PCDT.highlightAndCommentIssuesInWord = highlightAndCommentIssuesInWord;
+  PCDT.clearAllIssueHighlightsInWord = clearAllIssueHighlightsInWord;
 })(window.PCDT);

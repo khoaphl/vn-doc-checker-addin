@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiết lập Căn lề &amp; Khổ giấy - PC Đồng Tháp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1d5bd6;
+      --primary-hover: #1648ad;
+      --primary-soft: #eff6ff;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      overflow: hidden;
+    }
+    .dialog-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .dlg-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .dlg-brand { display: flex; align-items: center; gap: 11px; }
+    .dlg-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .dlg-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--primary); letter-spacing: 0.2px; }
+    .dlg-sub { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
+
+    .dlg-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      padding: 14px 18px;
+      overflow: hidden;
+    }
+    .col-left { overflow-y: auto; padding-right: 4px; }
+    .col-right { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .col-right .card { margin-bottom: 0; }
+    .card-hdr {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.35px;
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 36px;
+    }
+    .radio-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0;
+    }
+    .radio-opt input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .chk-row input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    /* Live SVG Preview */
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    #pagePreviewSvg {
+      width: 168px;
+      height: 176px;
+      display: block;
+    }
+    .preview-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      text-align: center;
+    }
+
+    /* Quick Regulation Preset Buttons */
+    .preset-list { display: flex; flex-direction: column; gap: 7px; }
+    .preset-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      background: #f8fbff;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 140ms ease;
+    }
+    .preset-btn:hover { background: #dbeafe; border-color: var(--primary); }
+
+    /* Footer */
+    .dlg-footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .footer-right { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      padding: 8px 20px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+  </style>
+</head>
+<body>
+  <div class="dialog-shell">
+    <header class="dlg-header">
+      <div class="dlg-brand">
+        <div class="dlg-icon">📐</div>
+        <div>
+          <h1 class="dlg-title">THIẾT LẬP CĂN LỀ &amp; KHỔ GIẤY</h1>
+          <p class="dlg-sub" id="activeStdSub">PC Đồng Tháp • Quy chuẩn thể thức NĐ 30, Đảng, Đoàn &amp; Công đoàn</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="dlg-body">
+      <!-- CỘT TRÁI: THÔNG SỐ CĂN LỀ -->
+      <div class="col-left">
+        <div class="card">
+          <div class="card-hdr">Khổ giấy &amp; Hướng in</div>
+          <div class="grid-2">
+            <div>
+              <label for="psPaperSize">Khổ giấy:</label>
+              <select id="psPaperSize">
+                <option value="A4">A4 (210 × 297 mm) - Tiêu chuẩn</option>
+                <option value="A5">A5 (148 × 210 mm)</option>
+                <option value="A3">A3 (297 × 420 mm)</option>
+                <option value="Letter">Letter (215,9 × 279,4 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label>Hướng in:</label>
+              <div class="radio-row">
+                <label class="radio-opt"><input type="radio" name="psOrientation" value="portrait" checked /> Đứng</label>
+                <label class="radio-opt"><input type="radio" name="psOrientation" value="landscape" /> Ngang</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">4 Thông số căn lề chính (mm)</div>
+          <div class="grid-2">
+            <div>
+              <label for="psTop">Lề trên (Top mm):</label>
+              <input type="number" id="psTop" min="5" max="60" step="1" value="20" />
+            </div>
+            <div>
+              <label for="psBottom">Lề dưới (Bottom mm):</label>
+              <input type="number" id="psBottom" min="5" max="60" step="1" value="20" />
+            </div>
+            <div>
+              <label for="psLeft">Lề trái (Left mm - Gáy):</label>
+              <input type="number" id="psLeft" min="5" max="60" step="1" value="30" />
+            </div>
+            <div>
+              <label for="psRight">Lề phải (Right mm):</label>
+              <input type="number" id="psRight" min="5" max="60" step="1" value="15" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">Lề gáy (Gutter) &amp; Khoảng cách mép</div>
+          <div class="grid-2">
+            <div>
+              <label for="psGutter">Lề gáy (Gutter mm):</label>
+              <input type="number" id="psGutter" min="0" max="30" step="1" value="0" />
+            </div>
+            <div>
+              <label for="psGutterPos">Vị trí lề gáy:</label>
+              <select id="psGutterPos">
+                <option value="left">Lề trái (Left) - Đóng gáy</option>
+                <option value="top">Lề trên (Top)</option>
+              </select>
+            </div>
+            <div>
+              <label for="psHeaderDist">Đầu trang (Header mm):</label>
+              <input type="number" id="psHeaderDist" min="5" max="40" step="1" value="10" />
+            </div>
+            <div>
+              <label for="psFooterDist">Chân trang (Footer mm):</label>
+              <input type="number" id="psFooterDist" min="5" max="40" step="1" value="10" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">Bố cục xuất bản &amp; Phạm vi áp dụng</div>
+          <label class="chk-row">
+            <input type="checkbox" id="psMirror" />
+            <span>In 2 mặt đối xứng (Mirror Margins gáy so le)</span>
+          </label>
+          <div>
+            <label for="psScope">Áp dụng cho:</label>
+            <select id="psScope">
+              <option value="whole">Toàn bộ văn bản (Whole Document)</option>
+              <option value="section">Phần hiện tại (Section đang đặt con trỏ)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: TRỰC QUAN HÓA SVG & MỨC CHUẨN -->
+      <div class="col-right">
+        <div class="card">
+          <div class="card-hdr">📄 Trực quan hóa trang in</div>
+          <div class="preview-stage">
+            <svg id="pagePreviewSvg" viewBox="0 0 180 180" aria-label="Xem trước căn lề trang in"></svg>
+            <div class="preview-caption" id="previewCaption">A4 Đứng · 20-20-30-15 mm</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">⚡ Mức chuẩn quy định</div>
+          <div class="preset-list">
+            <button type="button" class="preset-btn" data-preset="20,20,30,15">⚡ NĐ 30 Chuẩn PCĐT (20-20-30-15)</button>
+            <button type="button" class="preset-btn" data-preset="20,20,30,20">⚡ NĐ 30 Đều / Đoàn HD 29 (20-20-30-20)</button>
+            <button type="button" class="preset-btn" data-preset="25,25,35,20">⚡ NĐ 30 Rộng (25-25-35-20)</button>
+            <button type="button" class="preset-btn" data-preset="20,20,30,15">⚡ Đảng HD 05 (20-20-30-15)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="dlg-footer">
+      <button type="button" class="btn" id="btnResetStd">↺ Mặc định QC</button>
+      <div class="footer-right">
+        <button type="button" class="btn btn-primary" id="btnApplyMargins">✓ Áp Dụng Căn Lề</button>
+        <button type="button" class="btn" id="btnCloseDlg">Đóng</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/profiles-config.js?v=30"></script>
+  <script src="js/page-setup-dialog.js?v=30"></script>
+</body>
+</html>

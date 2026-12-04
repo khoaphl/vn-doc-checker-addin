@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt Hệ thống, AI &amp; Quy định nội bộ - PC Đồng Tháp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1d5bd6;
+      --primary-hover: #1749b3;
+      --primary-soft: #eff6ff;
+      --border: #e2e8f0;
+      --bg: #f4f7fb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .hdr {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .hdr-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d5bd6, #0b46b5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .hdr-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .hdr-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .body-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 225px;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      padding: 12px 10px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sb-group-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 6px 8px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+    .nav-btn:hover { background: #eef2f7; }
+    .nav-btn.active {
+      background: #fff;
+      border-color: #bfdbfe;
+      box-shadow: 0 1px 3px rgba(29, 91, 214, 0.12);
+    }
+    .nav-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .nav-btn.active .nav-title { color: var(--primary); }
+    .nav-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+    }
+    .tab-sec { display: none; }
+    .tab-sec.active { display: block; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-title::before {
+      content: "";
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], input[type="url"], select, textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .preview-box {
+      background: #f8fbff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .preview-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .preview-code {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+      margin: 0;
+    }
+    .chk-row input { width: auto; margin: 0; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .btn {
+      padding: 7px 12px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn-ord { padding: 3px 6px; font-size: 11px; min-width: 24px; justify-content: center; }
+    .sys-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .sys-modal-backdrop.open { display: flex; }
+    .sys-modal-box {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25);
+      max-width: 440px;
+      width: 100%;
+      padding: 18px 20px;
+      border: 1px solid #cbd5e1;
+    }
+    .sys-modal-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 8px 0;
+    }
+    .sys-modal-msg {
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.5;
+      margin: 0 0 14px 0;
+      white-space: pre-line;
+    }
+    .sys-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+    .chip-del {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .ignore-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #f8fafc;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .subtabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .subtab-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .subtab-btn:hover { background: #f8fafc; border-color: #93c5fd; }
+    .subtab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .ftr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #sysStatus {
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f766e;
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="hdr">
+      <div class="hdr-icon">⚙️</div>
+      <div>
+        <h1 class="hdr-title">CÀI ĐẶT HỆ THỐNG, AI &amp; QUY ĐỊNH NỘI BỘ</h1>
+        <div class="hdr-sub">Thiết lập phòng ban công tác mặc định, động cơ AI / API Key và bộ quy định nội bộ PC Đồng Tháp</div>
+      </div>
+    </header>
+
+    <div class="body-wrap">
+      <!-- SIDEBAR (5 MỤC TÁCH RIÊNG GỌN GÀNG) -->
+      <aside class="sidebar">
+        <div class="sb-group-lbl">HỆ THỐNG &amp; DANH MỤC</div>
+        <button type="button" class="nav-btn active" data-sec="secGeneral" id="navGeneral">
+          <span class="nav-title">🏢 Cài đặt chung</span>
+          <span class="nav-sub" id="sbGeneralSub">Phòng ban mặc định</span>
+        </button>
+        <button type="button" class="nav-btn" data-sec="secOrg" id="navOrg">
+          <span class="nav-title">🏛️ Phân cấp &amp; Phòng ban</span>
+          <span class="nav-sub" id="sbOrgSub">5 khối tổ chức &amp; Tổ</span>
+        </button>
+        <button type="button" class="nav-btn" data-sec="secSigners" id="navSigners">
+          <span class="nav-title">👤 Danh bạ người ký</span>
+          <span class="nav-sub" id="sbSignersSub">Lãnh đạo, Phòng &amp; Tổ</span>
+        </button>
+        <div class="sb-group-lbl" style="margin-top: 10px;">AI &amp; RÀ SOÁT</div>
+        <button type="button" class="nav-btn" data-sec="secAi" id="navAi">
+          <span class="nav-title">🤖 Động cơ AI &amp; API Key</span>
+          <span class="nav-sub" id="sbAiSub">Gemini Online</span>
+        </button>
+        <button type="button" class="nav-btn" data-sec="secRules" id="navRules">
+          <span class="nav-title">📋 Quy định &amp; Từ điển</span>
+          <span class="nav-sub" id="sbRulesSub">Đang tải...</span>
+        </button>
+      </aside>
+
+      <!-- MAIN WORKSPACE -->
+      <main class="content">
+        <!-- ======================================================= -->
+        <!-- TAB 1: CÀI ĐẶT CHUNG (PHÒNG BAN MẶC ĐỊNH)               -->
+        <!-- ======================================================= -->
+        <section id="secGeneral" class="tab-sec active">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">Phòng ban &amp; Đơn vị công tác mặc định</h2>
+            </div>
+            <div class="hint" style="margin-top: 0; margin-bottom: 10px;">
+              Khi khai báo phòng ban đang làm việc, các hộp thoại <strong>Chèn thể thức / Tạo Mẫu VB</strong> sẽ tự ghim <strong>⭐ Phòng của tôi</strong> lên đầu và tự chọn sẵn mã phòng của anh mỗi khi mở Word.
+            </div>
+            <div class="grid-2 field">
+              <div>
+                <label for="sysDefProfile">Khối văn bản mặc định:</label>
+                <select id="sysDefProfile"></select>
+              </div>
+              <div>
+                <label for="sysDefLevel">Cấp ban hành hay soạn mặc định:</label>
+                <select id="sysDefLevel"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sysDefUnit">Phòng/Ban hoặc Đơn vị đang công tác:</label>
+              <select id="sysDefUnit"></select>
+            </div>
+            <div class="preview-box" id="sysDeptPreviewBox">
+              <div class="preview-title">Xem trước chế độ mặc định khi mở Word</div>
+              <div class="preview-grid">
+                <div>
+                  <div style="color:var(--muted);font-size:11px;">Cơ quan ban hành &amp; Số ký hiệu:</div>
+                  <div class="preview-code" id="sysPreviewAgency">—</div>
+                  <div style="font-size:11.5px;color:var(--primary);margin-top:2px;" id="sysPreviewCode">—</div>
+                </div>
+                <div>
+                  <div style="color:var(--muted);font-size:11px;">Đồng bộ sang Văn bản nội bộ:</div>
+                  <div style="font-size:12px;font-weight:600;" id="sysPreviewInternal">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: PHÂN CẤP CƠ QUAN & PHÒNG BAN (5 TAB CON, N CẤP ĐỘNG) -->
+        <!-- ======================================================= -->
+        <section id="secOrg" class="tab-sec">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">Phân cấp cơ quan &amp; Đơn vị trực thuộc (5 nhóm tổ chức)</h2>
+            </div>
+            <div class="subtabs-bar" id="orgSubtabsBar">
+              <button type="button" class="subtab-btn active" data-org="pcdt">⚡ Chuyên môn</button>
+              <button type="button" class="subtab-btn" data-org="dang">🚩 Đảng</button>
+              <button type="button" class="subtab-btn" data-org="congdoan">🤝 Công đoàn</button>
+              <button type="button" class="subtab-btn" data-org="doan">🔵 Đoàn Thanh niên</button>
+              <button type="button" class="subtab-btn" data-org="team">👥 Các Tổ trực thuộc Công ty</button>
+            </div>
+
+            <!-- Form 4 khối: Chuyên môn, Đảng, Công đoàn, Đoàn Thanh niên (số cấp linh động N cấp) -->
+            <div id="orgHierarchyPane">
+              <div class="hint" style="margin-top:0;margin-bottom:8px;">
+                Tự do thêm, sửa hoặc xóa <strong>số cấp cơ quan</strong> theo thực tế từng khối (không giới hạn 4 cấp). Đơn vị thuộc <strong>Cấp N</strong> sẽ tự động lấy tên <strong>Cấp N−1</strong> làm Cơ quan cấp trên.
+              </div>
+
+              <!-- 2A. Danh sách các cấp cơ quan động -->
+              <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;">
+                A. Danh sách các cấp cơ quan (Thêm / Sửa / Xóa tự do)
+              </div>
+              <div class="grid-3 field">
+                <div>
+                  <label for="sysLvlNum">Thứ tự cấp (1, 2, 3...):</label>
+                  <input type="number" id="sysLvlNum" min="1" max="10" value="1" />
+                </div>
+                <div>
+                  <label for="sysLvlLabel">Tên gọi cấp (VD: Tập đoàn, Công ty, Phòng):</label>
+                  <input type="text" id="sysLvlLabel" placeholder="VD: Cấp Tổng công ty" />
+                </div>
+                <div>
+                  <label for="sysLvlAgency">Tên cơ quan của cấp này:</label>
+                  <input type="text" id="sysLvlAgency" placeholder="VD: TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM" />
+                </div>
+              </div>
+              <div class="btn-row" style="margin-bottom: 8px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveLevel">+ Thêm cấp</button>
+                <button type="button" class="btn btn-sm" id="btnSysCancelLevel" style="display:none;">Hủy sửa</button>
+              </div>
+              <div id="sysLevelsList" style="max-height: 170px; overflow-y: auto; margin-bottom: 12px;"></div>
+
+              <!-- 2B. Danh sách đơn vị trực thuộc gắn theo cấp -->
+              <div style="padding-top: 10px; border-top: 1px dashed var(--border);">
+                <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;" id="sysChildUnitsHeading">
+                  B. Danh sách Phòng/Ban &amp; Đơn vị trực thuộc
+                </div>
+                <div class="grid-2 field">
+                  <div>
+                    <label for="sysChildUnitLevelSel">Thuộc cấp (tự suy diễn Cơ quan cấp trên):</label>
+                    <select id="sysChildUnitLevelSel"></select>
+                  </div>
+                  <div id="sysChildUnitCapWrap">
+                    <label for="sysChildUnitCap">Phân loại đơn vị:</label>
+                    <select id="sysChildUnitCap">
+                      <option value="dept">Phòng/Ban nội bộ</option>
+                      <option value="unit">Đơn vị trực thuộc (ĐL/XN)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2 field">
+                  <div>
+                    <label for="sysChildUnitName">Tên đơn vị ban hành:</label>
+                    <input type="text" id="sysChildUnitName" placeholder="VD: PHÒNG QUẢN LÝ ĐẦU TƯ, CHI BỘ..." />
+                  </div>
+                  <div>
+                    <label for="sysChildUnitCode">Ký hiệu văn bản (VD: ĐT, CB, CĐBP):</label>
+                    <input type="text" id="sysChildUnitCode" placeholder="VD: ĐT, CB, CĐ" />
+                  </div>
+                </div>
+                <div class="btn-row" style="margin-bottom: 8px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveChildUnit">+ Thêm đơn vị trực thuộc</button>
+                  <button type="button" class="btn btn-sm" id="btnSysCancelChildUnit" style="display:none;">Hủy sửa</button>
+                </div>
+                <div id="sysChildUnitsList" style="max-height: 185px; overflow-y: auto;"></div>
+              </div>
+            </div>
+
+            <!-- Form nhóm 5: Các Tổ trực thuộc Công ty + Ghi chú + Gán thành viên từ các Phòng/Ban -->
+            <div id="orgTeamsPane" style="display: none;">
+              <div class="hint" style="margin-top:0;margin-bottom:8px;">
+                Khai báo <strong>Các Tổ trực thuộc Công ty</strong> (có <strong>Ghi chú</strong> &amp; <strong>Kiểu chữ ký mặc định</strong>). Chọn 1 Tổ để gán thành viên, tùy chỉnh <strong>đề mục viết tắt</strong> (VD: <em>TP. QLĐT, TP. KỸ THUẬT, PTP. KTTTPC, KẾ TOÁN TRƯỞNG, THIẾT LẬP</em>) và sắp xếp vị trí ký bằng nút <strong>▲ / ▼</strong>.
+              </div>
+              <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;">
+                A. Danh sách Các Tổ trực thuộc Công ty
+              </div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="sysTeamName">Tên Tổ trực thuộc:</label>
+                  <input type="text" id="sysTeamName" placeholder="VD: TỔ THẨM ĐỊNH, TỔ CHUYÊN GIA" />
+                </div>
+                <div>
+                  <label for="sysTeamDeptSel">Phòng/Ban chủ trì (lấy ký hiệu):</label>
+                  <select id="sysTeamDeptSel"></select>
+                </div>
+              </div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="sysTeamLayoutSel">Kiểu bố cục chữ ký mặc định của Tổ:</label>
+                  <select id="sysTeamLayoutSel">
+                    <option value="grid2">📊 Kiểu 1: Lưới 2 cột (Tổ Thẩm định — đề mục ngắn trên tên)</option>
+                    <option value="split2">📋 Kiểu 2: Trái liệt kê Thành viên / Phải Tổ trưởng (Tổ Chuyên gia)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sysTeamNote">Ghi chú (phân biệt các Tổ cùng tên):</label>
+                  <input type="text" id="sysTeamNote" placeholder="VD: Gói thầu xây lắp 2026..." />
+                </div>
+              </div>
+              <div class="btn-row" style="margin-bottom: 8px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveTeam">+ Thêm Tổ trực thuộc</button>
+                <button type="button" class="btn btn-sm" id="btnSysCancelTeam" style="display:none;">Hủy sửa</button>
+              </div>
+              <div id="sysTeamsList" style="max-height: 155px; overflow-y: auto; margin-bottom: 12px;"></div>
+
+              <!-- Khối B: Gán thành viên thuộc các Phòng/Ban & Kế toán trưởng cho Tổ đang chọn -->
+              <div id="sysTeamMembersCard" style="padding-top: 10px; border-top: 1px dashed var(--border);">
+                <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;" id="sysTeamMembersHeading">
+                  B. Thành viên của Tổ đang chọn
+                </div>
+                <div class="grid-3 field">
+                  <div>
+                    <label for="sysTmRoleInput">1. Chức danh trong Tổ:</label>
+                    <input type="text" id="sysTmRoleInput" list="sysTmRoleDatalist" placeholder="VD: Tổ trưởng, Thành viên..." />
+                    <datalist id="sysTmRoleDatalist">
+                      <option value="Tổ trưởng"></option>
+                      <option value="Tổ phó"></option>
+                      <option value="Thành viên"></option>
+                      <option value="Thư ký"></option>
+                    </datalist>
+                  </div>
+                  <div>
+                    <label for="sysTmDeptSel">2. Phòng/Ban / Kế toán trưởng:</label>
+                    <select id="sysTmDeptSel"></select>
+                  </div>
+                  <div>
+                    <label for="sysTmHonorificSel">Danh xưng (Kiểu Tổ CG):</label>
+                    <select id="sysTmHonorificSel">
+                      <option value="Ông">Ông</option>
+                      <option value="Bà">Bà</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2 field">
+                  <div>
+                    <label for="sysTmDeptRoleInput">3. Chức danh tại Phòng/Ban:</label>
+                    <input type="text" id="sysTmDeptRoleInput" list="sysTmDeptRoleDatalist" placeholder="VD: Trưởng phòng, Phó Trưởng phòng, Chuyên viên..." />
+                    <datalist id="sysTmDeptRoleDatalist"></datalist>
+                  </div>
+                  <div>
+                    <label for="sysTmMemberNameSel">4. Họ và tên (lọc theo Phòng/KTT):</label>
+                    <select id="sysTmMemberNameSel"></select>
+                    <input type="text" id="sysTmMemberManualName" placeholder="VD: Nguyễn Văn A" style="display:none;margin-top:6px;" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="sysTmWordLabelInput">5. Đề mục in phía trên tên khi ký Tổ (tự viết tắt — sửa/chọn tự do, dùng dấu <code>/</code> để xuống 2 dòng):</label>
+                  <input type="text" id="sysTmWordLabelInput" list="sysTmWordLabelDatalist" placeholder="VD: TP. QLĐT, TP. KỸ THUẬT, PTP. KTTTPC, THIẾT LẬP, TỔ TRƯỞNG / TP. QLĐT" />
+                  <datalist id="sysTmWordLabelDatalist"></datalist>
+                </div>
+                <div class="hint" id="sysTmWordPreview" style="margin-top:0;margin-bottom:8px;color:#1e40af;font-weight:600;">
+                  Đề mục chữ ký trên Word: —
+                </div>
+                <div class="btn-row" style="margin-bottom: 8px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveTeamMember">+ Gán thành viên vào Tổ</button>
+                  <button type="button" class="btn btn-sm" id="btnSysCancelTeamMember" style="display:none;">Hủy sửa</button>
+                </div>
+                <div id="sysTeamMembersList" style="max-height: 195px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: DANH BẠ NGƯỜI KÝ (CHỌN NHÓM + TỰ NHẬP CHỨC DANH) -->
+        <!-- ======================================================= -->
+        <section id="secSigners" class="tab-sec">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">Danh bạ Người ký — Tự nhập Chức danh &amp; Họ tên theo Nhóm</h2>
+              <span id="sysSignersFilterBadge" style="font-size:11.5px;color:#1d5bd6;font-weight:700;"></span>
+            </div>
+            <div class="hint" style="margin-top:0;margin-bottom:8px;">
+              Chọn <strong>Nhóm / Tổ chức</strong> (danh sách phía dưới tự lọc đúng theo Nhóm / Phòng đang chọn), tự nhập <strong>Chức danh</strong> (lưu gợi ý lần sau, tự suy diễn <code>KT.</code> / <code>TM.</code>) và nhập <strong>Họ và tên</strong>.
+            </div>
+            <div class="grid-2 field">
+              <div>
+                <label for="sysSigOrgGroup">Nhóm / Tổ chức (lọc danh sách phía dưới):</label>
+                <select id="sysSigOrgGroup">
+                  <option value="bgd">⭐ Ban Giám đốc</option>
+                  <option value="ktt">💼 Kế toán trưởng</option>
+                  <option value="dang">🚩 Đảng ủy</option>
+                  <option value="congdoan">🤝 Công đoàn</option>
+                  <option value="doan">🔵 Đoàn Thanh niên</option>
+                  <option value="unit">🏢 Đơn vị trực thuộc (Phòng / Ban / Điện lực / Xí nghiệp)</option>
+                </select>
+              </div>
+              <div id="sysSigUnitWrap" style="display: none;">
+                <label for="sysSigUnitSel">Chọn Phòng / Ban / Đơn vị trực thuộc (lọc theo phòng):</label>
+                <select id="sysSigUnitSel"></select>
+              </div>
+            </div>
+            <div class="grid-2 field">
+              <div>
+                <label for="sysSigRoleInput">Chức danh (tự nhập — lưu gợi ý cho lần sau):</label>
+                <input type="text" id="sysSigRoleInput" list="sysSigRoleDatalist" placeholder="VD: Giám đốc, Phó Giám đốc, Trưởng phòng..." />
+                <datalist id="sysSigRoleDatalist"></datalist>
+                <div class="hint" id="sysSigIssuingPreview" style="margin-top:3px;color:#1e40af;">Khi ký ban hành: —</div>
+              </div>
+              <div>
+                <label for="sysSigName">Họ và tên:</label>
+                <input type="text" id="sysSigName" placeholder="VD: Nguyễn Văn A" />
+              </div>
+            </div>
+            <div class="btn-row" style="margin-bottom: 10px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveSigner">+ Thêm vào danh bạ</button>
+              <button type="button" class="btn btn-sm" id="btnSysCancelSigner" style="display:none;">Hủy sửa</button>
+            </div>
+            <div id="sysSignersList" style="max-height: 290px; overflow-y: auto;"></div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: ĐỘNG CƠ AI & API KEY                              -->
+        <!-- ======================================================= -->
+        <section id="secAi" class="tab-sec">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">1. Chế độ xử lý AI (Bước 2 Chính tả &amp; Bước 3 Hợp lệ)</h2>
+            </div>
+            <div class="field">
+              <label for="sysAiProvider">Chọn động cơ AI:</label>
+              <select id="sysAiProvider">
+                <option value="gemini">☁️ Gemini AI (Online — dùng API Key cá nhân)</option>
+                <option value="ollama">🖥️ AI Cục bộ Offline (Ollama — bảo mật dữ liệu nội bộ 100%)</option>
+                <option value="offline">📴 Chỉ Offline (Từ điển tiếng Việt 3 lớp + tusai, không gọi AI)</option>
+              </select>
+            </div>
+            <div class="hint">
+              Bước 1 (Kỹ thuật &amp; Thể thức NĐ 30 / CSV) luôn chạy <strong>100% Offline</strong> tức thì trong mọi chế độ.
+            </div>
+          </div>
+
+          <div class="card" id="sysGeminiCard">
+            <div class="card-hdr">
+              <h2 class="card-title">2. Cấu hình Google Gemini API Key (Online)</h2>
+            </div>
+            <div class="field">
+              <label for="sysApiKey">Google Gemini API Key (BYOK):</label>
+              <div style="display:flex;gap:6px;">
+                <input type="password" id="sysApiKey" placeholder="Dán API Key (AIza...) vào đây..." style="flex:1;" />
+                <button type="button" class="btn" id="btnToggleKeyVis">👁️ Hiện</button>
+              </div>
+              <div class="hint">API Key chỉ lưu cục bộ trong trình duyệt máy này, không gửi qua bất kỳ máy chủ trung gian nào.</div>
+            </div>
+          </div>
+
+          <div class="card" id="sysOllamaCard">
+            <div class="card-hdr">
+              <h2 class="card-title">3. Cấu hình AI Cục bộ Offline (Ollama)</h2>
+            </div>
+            <div class="field">
+              <label for="sysOllamaUrl">Địa chỉ máy chủ Ollama nội bộ:</label>
+              <input type="url" id="sysOllamaUrl" value="http://127.0.0.1:11434" />
+            </div>
+            <div class="field">
+              <label for="sysOllamaModel">Model AI cục bộ (tối ưu cho máy 4GB VRAM):</label>
+              <div style="display:flex;gap:6px;">
+                <select id="sysOllamaModel" style="flex:1;">
+                  <option value="qwen3:4b">qwen3:4b (Khuyên dùng — Chuẩn tiếng Việt)</option>
+                  <option value="gemma4:e4b">gemma4:e4b (Google Gemma 4 — 128K)</option>
+                  <option value="qwen2.5:3b">qwen2.5:3b (Siêu nhẹ ~1.9 GB)</option>
+                </select>
+                <button type="button" class="btn" id="btnSysFetchOllama">🔄 Quét model</button>
+              </div>
+              <div class="hint">Tải model bằng lệnh Terminal: <code>ollama pull qwen3:4b</code> hoặc <code>ollama pull gemma4:e4b</code>.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: QUY ĐỊNH NỘI BỘ, TỪ ĐIỂN & DANH SÁCH BỎ QUA      -->
+        <!-- ======================================================= -->
+        <section id="secRules" class="tab-sec">
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">1. Quy định nội bộ gửi kèm AI Bước 3 (config/quy-dinh-noi-bo.txt)</h2>
+              <span id="sysRulesMeta" style="font-size:11px;color:var(--muted);">0 ký tự</span>
+            </div>
+            <div class="field">
+              <textarea id="sysRulesTextarea" rows="8" placeholder="Nhập các quy định riêng của PC Đồng Tháp hoặc của Phòng/Ban để AI ưu tiên đối chiếu ở Bước 3..."></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="btnSysLoadRulesFile">📥 Nạp từ file .txt</button>
+              <button type="button" class="btn btn-sm" id="btnSysReloadServerRules">🔄 Nạp từ config/quy-dinh-noi-bo.txt</button>
+              <button type="button" class="btn btn-sm" id="btnSysExportRules">📤 Xuất file .txt</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnSysClearRules">🗑️ Xóa trống</button>
+              <input type="file" id="sysRulesFileInput" accept=".txt" style="display:none;" />
+            </div>
+            <div class="hint">Bấm <strong>💾 Lưu cài đặt</strong> bên dưới sẽ tự động ghi đồng bộ nội dung này xuống <code>config\quy-dinh-noi-bo.txt</code> qua offline-server để dùng chung toàn đơn vị.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">2. Từ điển riêng Offline (Từ Đúng &amp; Từ Sai cố định)</h2>
+            </div>
+            <div class="field">
+              <label for="sysTudungInput">📖 Từ điển Từ Đúng — tudung (<span id="sysTudungCount">0</span>) — bỏ qua không báo lỗi chính tả:</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="sysTudungInput" placeholder="VD: PCĐT, EVNSPC, D-Office, Mỹ Trà..." style="flex:1;" />
+                <button type="button" class="btn btn-primary btn-sm" id="btnSysAddTudung">+ Thêm</button>
+              </div>
+              <div class="chips-wrap" id="sysTudungList"></div>
+            </div>
+            <div class="field" style="padding-top: 10px; border-top: 1px dashed var(--border);">
+              <label>🚫 Từ điển Từ Sai cố định — tusai (<span id="sysTusaiCount">0</span>) — tự động bắt lỗi &amp; gợi ý sửa:</label>
+              <div class="grid-3">
+                <input type="text" id="sysTusaiWrong" placeholder="Từ sai / tên cũ..." />
+                <input type="text" id="sysTusaiRight" placeholder="Từ chuẩn / tên mới..." />
+                <button type="button" class="btn btn-primary btn-sm" id="btnSysAddTusai">+ Thêm</button>
+              </div>
+              <div class="chips-wrap" id="sysTusaiList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">3. Danh sách bỏ qua chung (<span id="sysIgnoreCount">0</span> mục)</h2>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btnSysExportIgnore">📤 Xuất .txt</button>
+                <button type="button" class="btn btn-sm" id="btnSysImportIgnore">📥 Nhập .txt</button>
+                <input type="file" id="sysImportIgnoreInput" accept=".txt" style="display:none;" />
+              </div>
+            </div>
+            <div id="sysIgnoreList" style="max-height: 170px; overflow-y: auto;"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- STICKY FOOTER -->
+    <footer class="ftr">
+      <span id="sysStatus">Sẵn sàng cấu hình hệ thống &amp; phòng ban mặc định.</span>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnSysSave">💾 Lưu cài đặt</button>
+        <button type="button" class="btn" id="btnSysClose">Đóng</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL XÁC NHẬN XÓA & CẢNH BÁO CHƯA LƯU (CHẠY 100% TRONG WORD DIALOG) -->
+  <div id="sysModalBackdrop" class="sys-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sys-modal-box">
+      <h3 id="sysModalTitle" class="sys-modal-title">Xác nhận</h3>
+      <p id="sysModalMsg" class="sys-modal-msg"></p>
+      <div id="sysModalActions" class="sys-modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="js/word-utils.js?v=30"></script>
+  <script src="js/storage-manager.js?v=30"></script>
+  <script src="js/catalog-loader.js?v=35"></script>
+  <script src="js/profiles-config.js?v=35"></script>
+  <script src="js/checker-ai.js?v=30"></script>
+  <script src="js/system-settings.js?v=35"></script>
+</body>
+</html>

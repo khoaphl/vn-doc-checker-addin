@@ -1,0 +1,36 @@
+HƯỚNG DẪN CẬP NHẬT DANH MỤC ĐƠN VỊ & LOẠI VĂN BẢN (PC ĐỒNG THÁP v2.3)
+======================================================================
+
+Thư mục config\ gồm 2 tệp CSV (định dạng UTF-8 BOM, mở trực tiếp bằng Microsoft Excel không bị lỗi font tiếng Việt):
+
+1. config\danh-muc-don-vi.csv — Khai báo toàn bộ 4 khối, cấp ban hành, cơ quan cấp trên, địa danh, ký hiệu & quyền hạn ký
+   Ý nghĩa các cột:
+   - khoi                : Mã khối (chỉ dùng 1 trong 4 giá trị: pcdt | doan | dang | congdoan)
+   - cap                 : Cấp ban hành (pcdt: company | dept | unit ; dang/doan/congdoan: company | branch)
+   - ma_don_vi           : Mã duy nhất không dấu, không khoảng trắng (VD: dt, unit_dcl, doan_cty, chi_bo_1...)
+   - co_quan_cap_tren    : Tên cơ quan cấp trên trực tiếp (VD: ĐOÀN PHƯỜNG MỸ TRÀ, TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM)
+   - don_vi_ban_hanh     : Tên đơn vị ban hành (dùng "..." ở cuối nếu là mẫu chung như "CHI BỘ ..." hoặc "BCH CHI ĐOÀN ...")
+   - dia_danh            : Địa danh chuẩn ghi ở góc phải ngày tháng (VD: Mỹ Trà, Đồng Tháp, Cao Lãnh...)
+   - dau_phan_cach       : Dấu phân cách dưới tên cơ quan:
+                           + line : đường kẻ ngang nét liền chuẩn NĐ 30 (Chuyên môn PCĐT, Công đoàn)
+                           + *    : 1 dấu sao chuẩn Đảng (HD 05-HD/VPTW)
+                           + ***  : 3 dấu sao chuẩn Đoàn TNCS Hồ Chí Minh (HD 29-HD/TWĐTN)
+   - ky_hieu_cong_van    : Ký hiệu khi ban hành Công văn (VD: PCĐT-ĐT, ĐT, CV/ĐTN, CV/ĐU, CĐPCĐT)
+   - ky_hieu_co_ten_loai : Phần đuôi ký hiệu khi ban hành văn bản có tên loại như KH/QĐ/BC/TTr (VD: PCĐT, ĐT, ĐTN, ĐU, CĐPCĐT)
+   - tham_quyen_ban_hanh : Tiêu đề thẩm quyền ban hành Quyết định (dùng dấu "|" để xuống dòng)
+   - chuc_vu_ky_mac_dinh : Chức vụ người ký mặc định khi chèn mẫu (dùng dấu "|" để xuống dòng)
+   - quyen_han_ky_hop_le : Các chức danh ký hợp lệ dùng để Bước 1 kiểm tra tự động (ngăn cách bằng dấu "|")
+   - noi_nhan_mac_dinh   : Các dòng Nơi nhận mặc định (ngăn cách từng dòng bằng dấu "|")
+   - ghi_chu             : Ghi chú tự do
+
+2. config\danh-muc-loai-van-ban.csv — Khai báo các loại văn bản & mã viết tắt ký hiệu
+   - ten_loai            : Tên hiển thị của loại văn bản (VD: Kế hoạch, Hướng dẫn, Chương trình...)
+   - ma_viet_tat         : Mã viết tắt trong số ký hiệu (VD: KH, HD, CTr; nếu nhiều mã hợp lệ ngăn bằng "|", VD: QĐ|QC)
+   - khoi_ap_dung        : Các khối áp dụng (pcdt|dang|doan|congdoan)
+   - co_ten_loai_tren_vb : 1 = có tên loại in hoa giữa trang; 0 = không ghi tên loại (Công văn)
+   - tu_khoa_nhan_dien   : Từ khóa đầu dòng để tự nhận diện loại văn bản (ngăn cách bằng "|")
+
+CÁCH CẬP NHẬT & ÁP DỤNG NGAY:
+- Mở file .csv bằng Microsoft Excel -> chỉnh sửa/thêm dòng -> bấm Save (Ctrl+S, giữ nguyên định dạng CSV UTF-8).
+- Trong Word Add-in, bấm nút "🔄 Nạp lại danh mục CSV" ở Tab "Cài đặt & AI" hoặc trong mục "Quản lý mẫu & Thông số..." (hoặc bấm trực tiếp nút Kiểm tra, Add-in sẽ tự tải mới nhất).
+- Lưu ý: Nếu anh đang mở file CSV trên GitHub Pages (bản Online), có thể nạp nhanh bằng nút "📥 Nạp file CSV từ máy".

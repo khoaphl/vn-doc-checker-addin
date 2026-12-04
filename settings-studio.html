@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt Hệ thống &amp; Mẫu Thể thức - PC Đồng Tháp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1d5bd6;
+      --primary-hover: #1648ad;
+      --primary-soft: #eff6ff;
+      --bg: #f4f7fb;
+      --sidebar: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .studio-shell { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Top Header */
+    .studio-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand-row { display: flex; align-items: center; gap: 11px; }
+    .brand-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+    .brand-title { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--text); }
+    .brand-sub { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
+
+    /* 3-Column Body */
+    .studio-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 196px 1fr;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 12px 10px;
+      overflow-y: auto;
+    }
+    .nav-group-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+      margin: 12px 8px 6px;
+      text-transform: uppercase;
+    }
+    .nav-group-label:first-child { margin-top: 2px; }
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: all 140ms ease;
+    }
+    .nav-item:hover { background: #eef2f7; }
+    .nav-item.active {
+      background: #ffffff;
+      border-color: #93c5fd;
+      box-shadow: 0 1px 3px rgba(29, 91, 214, 0.1);
+    }
+    .nav-item-title { font-size: 12.5px; font-weight: 700; color: var(--text); display: block; }
+    .nav-item.active .nav-item-title { color: var(--primary); }
+    .nav-item-count { font-size: 11px; color: var(--primary); font-weight: 600; display: block; margin-top: 1px; }
+
+    /* Workspace Container */
+    .workspace {
+      display: flex;
+      overflow: hidden;
+      height: 100%;
+    }
+    .section-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .section-view.active { display: grid; grid-template-columns: 235px 1fr; }
+    .section-view.single-col.active { display: block; overflow-y: auto; padding: 14px 18px; }
+
+    /* Middle List Column */
+    .list-col {
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 12px 10px;
+    }
+    .list-top-actions { display: flex; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
+    .list-filter { margin-bottom: 8px; flex-shrink: 0; display: flex; flex-direction: column; gap: 5px; }
+    .list-items { flex: 1; overflow-y: auto; padding-right: 2px; }
+    .list-card {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      cursor: pointer;
+      margin-bottom: 5px;
+      transition: all 120ms ease;
+    }
+    .list-card:hover { background: #f8fafc; border-color: #e2e8f0; }
+    .list-card.active {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+    }
+    .list-card-title { font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-card.active .list-card-title { color: var(--primary); }
+    .list-card-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    /* Right Detail Editor Column */
+    .editor-col {
+      overflow-y: auto;
+      padding: 14px 18px;
+      background: var(--bg);
+    }
+    .ed-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .ed-card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .ed-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+    .ed-title::before {
+      content: "";
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    .summary-banner {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #1e3a8a;
+    }
+    .summary-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .summary-actions { display: inline-flex; gap: 10px; }
+    .link-action {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .link-action:hover { text-decoration: underline; }
+
+    /* Form Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
+    .field { margin-bottom: 9px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="color"], select, textarea {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    input[type="color"] { padding: 2px 4px; height: 32px; cursor: pointer; }
+    textarea { resize: vertical; min-height: 58px; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+
+    .inline-style-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .chk-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      margin: 0;
+    }
+    .chk-inline input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+    .sub-box-title { font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+
+    /* Buttons */
+    .btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger-icon { background: #fef2f2; border-color: #fecaca; color: var(--danger); padding: 7px 10px; }
+    .btn-danger-icon:hover { background: #fee2e2; }
+    .btn-flex { flex: 1; }
+
+    /* Simple Table List for Signers / Urgency Marks */
+    .row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 7px;
+    }
+    .stamp-preview {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 2px solid #dc2626;
+      color: #dc2626;
+      font-family: 'Times New Roman', serif;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Sticky Bottom Footer */
+    .studio-footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .footer-left, .footer-right { display: flex; align-items: center; gap: 8px; }
+    #studioStatus { font-size: 12px; font-weight: 600; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- HEADER -->
+    <header class="studio-header">
+      <div class="brand-row">
+        <div class="brand-ico">⚙️</div>
+        <div>
+          <h1 class="brand-title">CÀI ĐẶT HỆ THỐNG &amp; MẪU THỂ THỨC</h1>
+          <p class="brand-sub">Cấu hình quy chuẩn từng khối văn bản (PCĐT / Đảng / Đoàn / Công đoàn) &amp; quản lý trực quan danh mục mẫu CSV</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN STUDIO -->
+    <div class="studio-main">
+      <!-- SIDEBAR (5 MỤC — ĐÃ BỎ NHẮC NGHỈ NGƠI) -->
+      <aside class="sidebar">
+        <div class="nav-group-label">Cấu hình thể thức</div>
+        <button type="button" class="nav-item active" data-sec="secStandards">
+          <span class="nav-item-title">Cấu hình quy chuẩn</span>
+          <span class="nav-item-count" id="cntStandards">4 quy chuẩn</span>
+        </button>
+
+        <div class="nav-group-label">Quản lý mẫu thể thức</div>
+        <button type="button" class="nav-item" data-sec="secUnits">
+          <span class="nav-item-title">Quốc hiệu &amp; Cơ quan</span>
+          <span class="nav-item-count" id="cntUnits">35 mẫu</span>
+        </button>
+        <button type="button" class="nav-item" data-sec="secDocTypes">
+          <span class="nav-item-title">Tên loại &amp; Trích yếu</span>
+          <span class="nav-item-count" id="cntDocTypes">17 mẫu</span>
+        </button>
+        <button type="button" class="nav-item" data-sec="secSigners">
+          <span class="nav-item-title">Chữ ký &amp; Nơi nhận</span>
+          <span class="nav-item-count" id="cntSigners">8 mẫu</span>
+        </button>
+        <button type="button" class="nav-item" data-sec="secUrgency">
+          <span class="nav-item-title">Ký hiệu Mật &amp; Khẩn cấp</span>
+          <span class="nav-item-count" id="cntUrgency">6 mẫu</span>
+        </button>
+      </aside>
+
+      <!-- WORKSPACE -->
+      <div class="workspace">
+        <!-- ======================================================= -->
+        <!-- MỤC 1: CẤU HÌNH QUY CHUẨN CHI TIẾT TỪNG THÀNH PHẦN       -->
+        <!-- ======================================================= -->
+        <section id="secStandards" class="section-view active">
+          <div class="list-col">
+            <div class="list-top-actions">
+              <button type="button" class="btn btn-primary btn-flex" id="btnAddStandard">+ Thêm quy chuẩn</button>
+              <button type="button" class="btn btn-danger-icon" id="btnDelStandard" title="Xóa quy chuẩn tự tạo">🗑️</button>
+            </div>
+            <div class="list-items" id="standardsList"></div>
+          </div>
+
+          <div class="editor-col">
+            <!-- 1. Thông tin quy chuẩn -->
+            <div class="ed-card">
+              <div class="ed-card-hdr">
+                <h2 class="ed-title">1. Thông tin quy chuẩn thể thức</h2>
+                <button type="button" class="link-action" id="btnResetOneStd">↺ Khôi phục thông số chuẩn</button>
+              </div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="stdName">Tên quy chuẩn:</label>
+                  <input type="text" id="stdName" />
+                </div>
+                <div>
+                  <label for="stdBaseType">Loại hình thể thức gốc:</label>
+                  <select id="stdBaseType">
+                    <option value="pcdt">PC Đồng Tháp / NĐ 30 (Hành chính)</option>
+                    <option value="dang">Văn bản Đảng (HD 05-HD/VPTW)</option>
+                    <option value="doan">Đoàn TNCS Hồ Chí Minh (HD 29)</option>
+                    <option value="congdoan">Công đoàn Việt Nam (QĐ 933)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="stdRegulation">Mô tả / Căn cứ pháp lý:</label>
+                <input type="text" id="stdRegulation" />
+              </div>
+              <div class="summary-banner">
+                <div class="summary-banner-top">
+                  <span>✓ Tóm tắt thông số hợp chuẩn đang cấu hình</span>
+                  <span class="summary-actions">
+                    <button type="button" class="link-action" id="btnCloneStandard">Nhân bản</button>
+                  </span>
+                </div>
+                <div id="stdSummaryLine">...</div>
+              </div>
+            </div>
+
+            <!-- 2. Quốc hiệu / Tiêu đề tổ chức & Tiêu ngữ (Ô phải) -->
+            <div class="ed-card">
+              <div class="ed-card-hdr"><h2 class="ed-title">2. Quốc hiệu / Tiêu đề tổ chức &amp; Tiêu ngữ (Ô phải)</h2></div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="stdMottoTop">Nội dung Quốc hiệu / Tiêu đề tổ chức:</label>
+                  <input type="text" id="stdMottoTop" />
+                </div>
+                <div>
+                  <label for="stdMottoTopSize">Cỡ chữ (pt) &amp; Kiểu chữ:</label>
+                  <div class="inline-style-bar" style="margin-top: 0;">
+                    <input type="number" id="stdMottoTopSize" min="10" max="18" step="0.5" style="width: 68px;" />
+                    <label class="chk-inline"><input type="checkbox" id="stdMottoTopBold" /> Đậm</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdMottoTopItalic" /> Nghiêng</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdMottoTopUnderline" /> Gạch chân</label>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="chk-inline"><input type="checkbox" id="stdShowMottoSub" /> Hiển thị dòng Tiêu ngữ bên dưới Quốc hiệu (VD: Độc lập - Tự do - Hạnh phúc)</label>
+              </div>
+              <div class="grid-2 field" id="stdMottoSubRow">
+                <div>
+                  <label for="stdMottoSub">Nội dung Tiêu ngữ:</label>
+                  <input type="text" id="stdMottoSub" />
+                </div>
+                <div>
+                  <label for="stdMottoSubSize">Cỡ chữ Tiêu ngữ (pt):</label>
+                  <div class="inline-style-bar" style="margin-top: 0;">
+                    <input type="number" id="stdMottoSubSize" min="10" max="18" step="0.5" style="width: 68px;" />
+                    <label class="chk-inline"><input type="checkbox" id="stdMottoSubBold" /> Đậm</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdMottoSubItalic" /> Nghiêng</label>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="stdMottoRuleStyle">Kiểu đường kẻ / gạch chân dưới Quốc hiệu – Tiêu ngữ:</label>
+                <select id="stdMottoRuleStyle">
+                  <option value="line">Nét gạch liền bằng độ dài chữ (Chuẩn NĐ 30 / Công đoàn)</option>
+                  <option value="underline">Gạch chân trực tiếp dòng tiêu đề (Chuẩn Đoàn HD 29)</option>
+                  <option value="none">Không kẻ đường ngang (Chuẩn Đảng HD 05)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 3. Đơn vị ban hành, Dấu phân cách & Số ký hiệu (Ô trái) -->
+            <div class="ed-card">
+              <div class="ed-card-hdr"><h2 class="ed-title">3. Đơn vị ban hành, Nét gạch / Dấu * &amp; Số ký hiệu</h2></div>
+              <div class="grid-2 field">
+                <div class="sub-box">
+                  <div class="sub-box-title">Cơ quan chủ quản cấp trên:</div>
+                  <div class="inline-style-bar">
+                    <span style="font-size: 11.5px;">Cỡ:</span>
+                    <input type="number" id="stdParentSize" min="10" max="16" step="0.5" style="width: 62px;" />
+                    <label class="chk-inline"><input type="checkbox" id="stdParentBold" /> Đậm</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdParentItalic" /> Nghiêng</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdParentUpper" /> IN HOA</label>
+                  </div>
+                </div>
+                <div class="sub-box">
+                  <div class="sub-box-title">Cơ quan / Đơn vị ban hành:</div>
+                  <div class="inline-style-bar">
+                    <span style="font-size: 11.5px;">Cỡ:</span>
+                    <input type="number" id="stdAgencySize" min="10" max="16" step="0.5" style="width: 62px;" />
+                    <label class="chk-inline"><input type="checkbox" id="stdAgencyBold" /> Đậm</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdAgencyItalic" /> Nghiêng</label>
+                    <label class="chk-inline"><input type="checkbox" id="stdAgencyUpper" /> IN HOA</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-3 field">
+                <div>
+                  <label for="stdSeparatorType">Dấu phân cách dưới tên CQ:</label>
+                  <select id="stdSeparatorType">
+                    <option value="line">Đường kẻ nét liền (1/3–1/2)</option>
+                    <option value="*">1 dấu sao (*) — Đảng</option>
+                    <option value="***">3 dấu sao (***) — Đoàn</option>
+                    <option value="none">Không dùng</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="stdSoSize">Cỡ chữ Số ký hiệu (pt):</label>
+                  <input type="number" id="stdSoSize" min="11" max="16" step="0.5" />
+                </div>
+                <div>
+                  <label for="stdDateSize">Cỡ chữ Địa danh (pt):</label>
+                  <input type="number" id="stdDateSize" min="11" max="16" step="0.5" />
+                </div>
+              </div>
+              <div class="inline-style-bar">
+                <label class="chk-inline"><input type="checkbox" id="stdSoHasColon" /> Có dấu hai chấm (:) sau chữ "Số" (tắt đối với văn bản Đảng)</label>
+                <label class="chk-inline"><input type="checkbox" id="stdDateItalic" /> Địa danh in nghiêng</label>
+                <span style="font-size: 11.5px; margin-left: auto;">Tỉ lệ cột trái (%):</span>
+                <input type="number" id="stdHeaderLeftRatio" min="36" max="48" step="0.5" style="width: 66px;" />
+              </div>
+            </div>
+
+            <!-- 4. Lề trang A4, Nội dung, Tên loại & Trích yếu -->
+            <div class="ed-card">
+              <div class="ed-card-hdr"><h2 class="ed-title">4. Lề trang A4, Phông nội dung &amp; Tên loại</h2></div>
+              <div class="grid-4 field">
+                <div><label for="stdMarginTop">Lề trên (mm):</label><input type="number" id="stdMarginTop" min="10" max="45" /></div>
+                <div><label for="stdMarginBottom">Lề dưới (mm):</label><input type="number" id="stdMarginBottom" min="10" max="45" /></div>
+                <div><label for="stdMarginLeft">Lề trái (mm):</label><input type="number" id="stdMarginLeft" min="15" max="45" /></div>
+                <div><label for="stdMarginRight">Lề phải (mm):</label><input type="number" id="stdMarginRight" min="10" max="35" /></div>
+              </div>
+              <div class="grid-4 field">
+                <div><label for="stdBodySize">Cỡ nội dung (pt):</label><input type="number" id="stdBodySize" min="11" max="16" step="0.5" /></div>
+                <div><label for="stdDocTypeTitleSize">Cỡ Tên loại (pt):</label><input type="number" id="stdDocTypeTitleSize" min="12" max="18" step="0.5" /></div>
+                <div><label for="stdIndentCm">Thụt đầu dòng (cm):</label><input type="number" id="stdIndentCm" min="0.5" max="2.0" step="0.01" /></div>
+                <div><label for="stdLineSpacing">Giãn dòng (lines):</label><input type="number" id="stdLineSpacing" min="1.0" max="2.0" step="0.05" /></div>
+              </div>
+            </div>
+
+            <!-- 5. Chữ ký & Nơi nhận -->
+            <div class="ed-card">
+              <div class="ed-card-hdr"><h2 class="ed-title">5. Chữ ký &amp; Nơi nhận</h2></div>
+              <div class="grid-4 field">
+                <div><label for="stdRecTitleSize">Cỡ "Nơi nhận:" (pt):</label><input type="number" id="stdRecTitleSize" min="10" max="16" step="0.5" /></div>
+                <div><label for="stdRecItemSize">Cỡ mục nhận (pt):</label><input type="number" id="stdRecItemSize" min="9" max="14" step="0.5" /></div>
+                <div><label for="stdSignerTitleSize">Cỡ Chức vụ ký (pt):</label><input type="number" id="stdSignerTitleSize" min="11" max="16" step="0.5" /></div>
+                <div><label for="stdSignBlanks">Số dòng trống ký:</label><input type="number" id="stdSignBlanks" min="2" max="6" /></div>
+              </div>
+              <div class="inline-style-bar">
+                <label class="chk-inline"><input type="checkbox" id="stdRecTitleBold" /> "Nơi nhận:" Đậm</label>
+                <label class="chk-inline"><input type="checkbox" id="stdRecTitleItalic" /> "Nơi nhận:" Nghiêng</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MỤC 2: QUỐC HIỆU & CƠ QUAN (danh-muc-don-vi.csv)         -->
+        <!-- ======================================================= -->
+        <section id="secUnits" class="section-view">
+          <div class="list-col">
+            <div class="list-top-actions">
+              <button type="button" class="btn btn-primary btn-flex" id="btnAddUnit">+ Thêm đơn vị</button>
+              <button type="button" class="btn btn-danger-icon" id="btnDelUnit" title="Xóa đơn vị đang chọn">🗑️</button>
+            </div>
+            <div class="list-filter">
+              <select id="unitFilterProfile">
+                <option value="all">Tất cả 4 khối</option>
+                <option value="pcdt">⚡ PC Đồng Tháp</option>
+                <option value="doan">🔵 Đoàn TN</option>
+                <option value="dang">🚩 Đảng</option>
+                <option value="congdoan">🤝 Công đoàn</option>
+              </select>
+              <input type="text" id="unitSearchInput" placeholder="Tìm tên đơn vị / mã..." />
+            </div>
+            <div class="list-items" id="unitsList"></div>
+          </div>
+
+          <div class="editor-col">
+            <div class="ed-card">
+              <div class="ed-card-hdr">
+                <h2 class="ed-title">Chi tiết Cơ quan / Đơn vị ban hành (Đồng bộ danh-muc-don-vi.csv)</h2>
+                <button type="button" class="link-action" id="btnCloneUnit">Nhân bản đơn vị này</button>
+              </div>
+              <div class="grid-3 field">
+                <div>
+                  <label for="uKhoi">Khối văn bản:</label>
+                  <select id="uKhoi">
+                    <option value="pcdt">pcdt (PC Đồng Tháp)</option>
+                    <option value="doan">doan (Đoàn TN)</option>
+                    <option value="dang">dang (Đảng)</option>
+                    <option value="congdoan">congdoan (Công đoàn)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="uCap">Cấp ban hành:</label>
+                  <select id="uCap">
+                    <option value="company">company (Văn bản Công ty / Đi ra ngoài — GĐ, PGĐ ký)</option>
+                    <option value="dept">dept (Văn bản nội bộ Phòng/Ban — Trưởng/Phó phòng ký)</option>
+                    <option value="unit">unit (Đơn vị trực thuộc — Điện lực / Xí nghiệp)</option>
+                    <option value="branch">branch (Chi bộ / Chi đoàn / CĐBP)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="uMa">Mã định danh duy nhất:</label>
+                  <input type="text" id="uMa" placeholder="VD: dt, unit_dcl, doan_cty" />
+                </div>
+              </div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="uParent">Cơ quan cấp trên trực tiếp:</label>
+                  <input type="text" id="uParent" />
+                </div>
+                <div>
+                  <label for="uAgency">Đơn vị ban hành:</label>
+                  <input type="text" id="uAgency" />
+                </div>
+              </div>
+              <div class="grid-4 field">
+                <div><label for="uDiaDanh">Địa danh chuẩn:</label><input type="text" id="uDiaDanh" /></div>
+                <div>
+                  <label for="uSep">Dấu phân cách:</label>
+                  <select id="uSep">
+                    <option value="line">line (Gạch liền)</option>
+                    <option value="*">* (1 sao — Đảng)</option>
+                    <option value="***">*** (3 sao — Đoàn)</option>
+                  </select>
+                </div>
+                <div><label for="uCodeCv">Ký hiệu Công văn:</label><input type="text" id="uCodeCv" /></div>
+                <div><label for="uCodeLoai">Đuôi ký hiệu có tên loại:</label><input type="text" id="uCodeLoai" /></div>
+              </div>
+              <div class="grid-2 field">
+                <div>
+                  <label for="uAuthority">Thẩm quyền ban hành QĐ (xuống dòng tự nhiên):</label>
+                  <textarea id="uAuthority" rows="2"></textarea>
+                </div>
+                <div>
+                  <label for="uSignerDefault">Chức vụ ký mặc định (xuống dòng tự nhiên):</label>
+                  <textarea id="uSignerDefault" rows="2"></textarea>
+                </div>
+              </div>
+              <div class="field">
+                <label for="uValidSigners">Quyền hạn ký hợp lệ để Bước 1 kiểm tra (ngăn bằng dấu |):</label>
+                <input type="text" id="uValidSigners" placeholder="VD: GIÁM ĐỐC|KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC" />
+              </div>
+              <div class="field">
+                <label for="uRecipients">Nơi nhận mặc định (mỗi dòng 1 mục):</label>
+                <textarea id="uRecipients" rows="3"></textarea>
+              </div>
+              <div class="field">
+                <label for="uNote">Ghi chú:</label>
+                <input type="text" id="uNote" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MỤC 3: TÊN LOẠI & TRÍCH YẾU (danh-muc-loai-van-ban.csv)  -->
+        <!-- ======================================================= -->
+        <section id="secDocTypes" class="section-view">
+          <div class="list-col">
+            <div class="list-top-actions">
+              <button type="button" class="btn btn-primary btn-flex" id="btnAddDocType">+ Thêm loại VB</button>
+              <button type="button" class="btn btn-danger-icon" id="btnDelDocType" title="Xóa loại văn bản">🗑️</button>
+            </div>
+            <div class="list-items" id="docTypesList"></div>
+          </div>
+
+          <div class="editor-col">
+            <div class="ed-card">
+              <div class="ed-card-hdr"><h2 class="ed-title">Chi tiết Loại văn bản &amp; Mã viết tắt (Đồng bộ danh-muc-loai-van-ban.csv)</h2></div>
+              <div class="grid-2 field">
+                <div><label for="dtName">Tên loại văn bản:</label><input type="text" id="dtName" placeholder="VD: Kế hoạch, Hướng dẫn..." /></div>
+                <div><label for="dtAbbr">Mã viết tắt ký hiệu (ngăn bằng | nếu nhiều mã):</label><input type="text" id="dtAbbr" placeholder="VD: KH, HD, QĐ|QC" /></div>
+              </div>
+              <div class="field">
+                <label class="chk-inline"><input type="checkbox" id="dtHasTitle" /> Có dòng tên loại in hoa giữa trang (tắt với Công văn)</label>
+              </div>
+              <div class="grid-2 field">
+                <div><label for="dtKeywords">Từ khóa đầu dòng để tự nhận diện (ngăn bằng |):</label><input type="text" id="dtKeywords" placeholder="VD: KẾ HOẠCH hoặc QUY ĐỊNH|QUY CHẾ" /></div>
+                <div><label for="dtProfiles">Khối áp dụng (ngăn bằng |):</label><input type="text" id="dtProfiles" placeholder="pcdt|dang|doan|congdoan" /></div>
+              </div>
+              <div class="field">
+                <label for="dtNote">Ghi chú:</label>
+                <input type="text" id="dtNote" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MỤC 4: CHỮ KÝ & NƠI NHẬN (DANH BẠ LÃNH ĐẠO KÝ)           -->
+        <!-- ======================================================= -->
+        <section id="secSigners" class="section-view single-col">
+          <div class="ed-card">
+            <div class="ed-card-hdr"><h2 class="ed-title">Danh bạ Người ký &amp; Quyền hạn ký nhanh</h2></div>
+            <div class="grid-3 field">
+              <div><label for="stNewSigTitle">Chức vụ ký (dùng | để xuống dòng):</label><input type="text" id="stNewSigTitle" placeholder="KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC" /></div>
+              <div><label for="stNewSigName">Họ và tên người ký:</label><input type="text" id="stNewSigName" placeholder="Nguyễn Văn A" /></div>
+              <div style="display: flex; align-items: flex-end; gap: 6px;">
+                <button type="button" class="btn btn-primary btn-flex" id="btnStAddSigner">+ Thêm vào danh bạ</button>
+                <button type="button" class="btn" id="btnStCancelEditSigner" style="display:none;">Hủy</button>
+              </div>
+            </div>
+            <div id="stSignersList"></div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MỤC 5: KÝ HIỆU MẬT & KHẨN CẤP                            -->
+        <!-- ======================================================= -->
+        <section id="secUrgency" class="section-view single-col">
+          <div class="ed-card">
+            <div class="ed-card-hdr"><h2 class="ed-title">Quản lý Ký hiệu Độ khẩn &amp; Độ mật</h2></div>
+            <div class="grid-4 field">
+              <div><label for="urgNewLabel">Nội dung dấu (IN HOA):</label><input type="text" id="urgNewLabel" placeholder="VD: HỎA TỐC HẸN GIỜ" /></div>
+              <div><label for="urgNewColor">Màu viền &amp; chữ:</label><input type="color" id="urgNewColor" value="#dc2626" /></div>
+              <div><label for="urgNewNote">Ghi chú:</label><input type="text" id="urgNewNote" placeholder="Mô tả ngắn..." /></div>
+              <div style="display: flex; align-items: flex-end;"><button type="button" class="btn btn-primary btn-flex" id="btnUrgAdd">+ Thêm dấu mới</button></div>
+            </div>
+            <div id="stUrgencyList"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- STICKY FOOTER -->
+    <footer class="studio-footer">
+      <div class="footer-left">
+        <button type="button" class="btn" id="btnStudioResetAll">Khôi phục mặc định</button>
+        <button type="button" class="btn" id="btnStudioExport">Xuất cài đặt (.json)</button>
+        <button type="button" class="btn" id="btnStudioImport">Nhập cài đặt (.json)</button>
+        <input type="file" id="studioImportInput" accept=".json" style="display: none;" />
+      </div>
+      <span id="studioStatus">Sẵn sàng quản lý &amp; tùy biến mẫu thể thức.</span>
+      <div class="footer-right">
+        <button type="button" class="btn btn-primary" id="btnStudioSave">💾 Lưu cài đặt</button>
+        <button type="button" class="btn" id="btnStudioClose">Đóng</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/catalog-loader.js?v=30"></script>
+  <script src="js/profiles-config.js?v=30"></script>
+  <script src="js/settings-studio.js?v=30"></script>
+</body>
+</html>

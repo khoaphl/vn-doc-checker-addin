@@ -25,7 +25,14 @@ window.PCDT = window.PCDT || {};
 
       const issues = [];
 
-      // 1. Căn lề trang (NĐ 30)
+      const std = PCDT.getStandardConfig ? PCDT.getStandardConfig(activeProfile) : null;
+      const targetFont = (std && std.fontName) || "Times New Roman";
+      const targetBodySize = (std && Number(std.bodySize)) || 13;
+      const expRightMin = std && Number(std.marginRight) >= 20 ? 19.5 : 15;
+      const expRightMax = std && Number(std.marginRight) >= 20 ? 25 : 20;
+      const stdShort = (std && std.shortName) || "NĐ 30";
+
+      // 1. Căn lề trang theo Quy chuẩn khối đang áp dụng
       if (supportsPageSetup) {
         sections.items.forEach((sec, idx) => {
           const ps = sec.pageSetup;
@@ -35,10 +42,12 @@ window.PCDT = window.PCDT || {};
           const right = PCDT.ptToMm(ps.rightMargin);
 
           const marginErrors = [];
-          if (top < 20 || top > 25) marginErrors.push(`Lề trên ${top}mm (chuẩn 20–25mm)`);
-          if (bottom < 20 || bottom > 25) marginErrors.push(`Lề dưới ${bottom}mm (chuẩn 20–25mm)`);
-          if (left < 30 || left > 35) marginErrors.push(`Lề trái ${left}mm (chuẩn 30–35mm)`);
-          if (right < 15 || right > 20) marginErrors.push(`Lề phải ${right}mm (chuẩn 15–20mm)`);
+          if (top < 19.5 || top > 25.5) marginErrors.push(`Lề trên ${top}mm (chuẩn ${std ? std.marginTop : 20}–25mm)`);
+          if (bottom < 19.5 || bottom > 25.5) marginErrors.push(`Lề dưới ${bottom}mm (chuẩn ${std ? std.marginBottom : 20}–25mm)`);
+          if (left < 29.5 || left > 35.5) marginErrors.push(`Lề trái ${left}mm (chuẩn ${std ? std.marginLeft : 30}–35mm)`);
+          if (right < expRightMin || right > expRightMax) {
+            marginErrors.push(`Lề phải ${right}mm (chuẩn ${std ? std.marginRight : 15}mm theo ${stdShort})`);
+          }
 
           if (marginErrors.length > 0) {
             issues.push({
@@ -46,8 +55,8 @@ window.PCDT = window.PCDT || {};
               checkType: "margin",
               sectionIndex: idx,
               quote: "",
-              issue: `Phần (Section) ${idx + 1} sai căn lề NĐ 30: ${marginErrors.join("; ")}.`,
-              suggestion: "Bấm nút 'Kiểm tra & Chuẩn hóa (NĐ 30)' hoặc chỉnh thủ công (Trên/Dưới 20–25mm, Trái 30–35mm, Phải 15–20mm).",
+              issue: `Phần (Section) ${idx + 1} sai căn lề (${stdShort}): ${marginErrors.join("; ")}.`,
+              suggestion: `Bấm 'Căn lề A4' hoặc chuẩn hóa theo ${stdShort} (${std ? `${std.marginTop}-${std.marginBottom}-${std.marginLeft}-${std.marginRight}mm` : "20-20-30-15mm"}).`,
               replacement: ""
             });
           }
@@ -59,24 +68,26 @@ window.PCDT = window.PCDT || {};
         const text = (p.text || "").replace(/[\v\u000b\r]/g, " ").trim();
         if (!text) return;
 
-        if (p.font.name && p.font.name !== "Times New Roman") {
+        if (p.font.name && p.font.name !== targetFont) {
           issues.push({
             category: "Kỹ thuật",
             checkType: "font",
             quote: text.slice(0, 60),
-            issue: `Đoạn ${idx + 1} đang dùng font "${p.font.name}" thay vì "Times New Roman".`,
-            suggestion: "Chuyển sang font Times New Roman (hoặc dùng nút Kiểm tra & Chuẩn hóa NĐ 30).",
+            issue: `Đoạn ${idx + 1} đang dùng font "${p.font.name}" thay vì "${targetFont}".`,
+            suggestion: `Chuyển sang font ${targetFont}.`,
             replacement: ""
           });
         }
 
-        if (p.font.size && (p.font.size < 12 || p.font.size > 14) && text.length > 40) {
+        const minBody = activeProfile === "dang" || activeProfile === "doan" ? targetBodySize - 0.5 : 12.5;
+        const maxBody = Math.max(14, targetBodySize);
+        if (p.font.size && (p.font.size < minBody || p.font.size > maxBody) && text.length > 40) {
           issues.push({
             category: "Kỹ thuật",
             checkType: "fontSize",
             quote: text.slice(0, 60),
-            issue: `Đoạn nội dung ${idx + 1} có cỡ chữ ${p.font.size}pt (chuẩn nội dung là 13pt hoặc 14pt).`,
-            suggestion: "Chỉnh cỡ chữ về 13pt hoặc 14pt.",
+            issue: `Đoạn nội dung ${idx + 1} có cỡ chữ ${p.font.size}pt (chuẩn ${stdShort} là ${targetBodySize}pt).`,
+            suggestion: `Chỉnh cỡ chữ nội dung về ${targetBodySize}pt theo ${stdShort}.`,
             replacement: ""
           });
         }
@@ -104,16 +115,9 @@ window.PCDT = window.PCDT || {};
         }
       });
 
-      // 3. Quy tắc cứng D-Office EVN & PCĐT (và tiêu đề riêng cho Đảng / Đoàn / Công đoàn)
-      if (!/Số\s*:/i.test(fullText)) {
-        issues.push({
-          category: "Kỹ thuật",
-          checkType: "missingSo",
-          quote: "",
-          issue: "Thiếu cụm từ 'Số:' ở phần đầu văn bản.",
-          suggestion: "Bổ sung dòng 'Số: .../...' đúng vị trí thể thức.",
-          replacement: ""
-        });
+      // 3. Quy tắc cứng D-Office EVN & 5 mục kiểm tra Thể thức từ danh mục CSV (4 khối)
+      if (PCDT.loadOrgCatalog) {
+        await PCDT.loadOrgCatalog(true);
       }
 
       if (activeProfile === "pcdt" && !fullText.includes("./.")) {
@@ -127,37 +131,9 @@ window.PCDT = window.PCDT || {};
         });
       }
 
-      const topBlock = fullText.split(/\r?\n/).slice(0, 14).join(" ").replace(/\s+/g, " ");
-      if (activeProfile === "dang" && !/ĐẢNG\s+CỘNG\s+SẢN\s+VIỆT\s+NAM/i.test(topBlock)) {
-        issues.push({
-          category: "Thể thức",
-          checkType: "text",
-          quote: "",
-          issue: "Văn bản khối Đảng (HD 05-HD/VPTW) thiếu tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' ở đầu trang.",
-          suggestion: "Bổ sung tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' (in hoa, đậm, 14–15pt) ở góc trên bên phải.",
-          replacement: ""
-        });
-      }
-      if (activeProfile === "doan" && !/ĐOÀN\s+TNCS\s+HỒ\s+CHÍ\s+MINH/i.test(topBlock)) {
-        issues.push({
-          category: "Thể thức",
-          checkType: "text",
-          quote: "",
-          issue: "Văn bản khối Đoàn (HD 29-HD/TWĐTN) thiếu tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' ở đầu trang.",
-          suggestion: "Bổ sung tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' (in hoa, đậm) ở góc trên bên phải.",
-          replacement: ""
-        });
-      }
-      if (activeProfile === "congdoan" && !/CÔNG\s+ĐOÀN/i.test(topBlock)) {
-        issues.push({
-          category: "Thể thức",
-          checkType: "text",
-          quote: "",
-          issue: "Văn bản khối Công đoàn (QĐ 933/QĐ-TLĐ) chưa ghi rõ tên tổ chức 'CÔNG ĐOÀN...' ở đầu trang.",
-          suggestion: "Bổ sung tên cơ quan ban hành Công đoàn ở góc trên bên trái.",
-          replacement: ""
-        });
-      }
+      // Chạy đủ 5 mục kiểm tra chuẩn từ danh-muc-don-vi.csv & danh-muc-loai-van-ban.csv
+      const catalogIssues = runCatalogFormatChecks(fullText, docType, activeProfile);
+      issues.push(...catalogIssues);
 
       // Bắt lỗi viết tắt viện dẫn văn bản (CV1041, TB134, VB294...)
       const badCitationMatches = fullText.match(/\b(CV|TB|VB)\s*\d+\b/g);
@@ -175,164 +151,8 @@ window.PCDT = window.PCDT || {};
         });
       }
 
-      // Bổ sung từ QĐ 3738/QĐ-PCĐT, 981/QĐ-PCĐT, 3219/QĐ-PCĐT: Kiểm tra Cơ quan chủ quản - Đơn vị ban hành - Số hiệu (Cấp Công ty vs Phòng/Ban & Đơn vị trực thuộc)
-      const pcdtDepts = [
-        { pattern: /Phòng\s+Tổ\s+chức\s+và\s+Nhân\s+sự/i, name: "Phòng Tổ chức và Nhân sự", code: "TCNS" },
-        { pattern: /Phòng\s+Kế\s+hoạch\s+và\s+Vật\s+tư/i, name: "Phòng Kế hoạch và Vật tư", code: "KHVT" },
-        { pattern: /Phòng\s+Tài\s+chính\s+Kế\s+toán/i, name: "Phòng Tài chính Kế toán", code: "TCKT" },
-        { pattern: /Phòng\s+Quản\s+lý\s+đầu\s+tư/i, name: "Phòng Quản lý đầu tư", code: "ĐT" },
-        { pattern: /Phòng\s+Kỹ\s+thuật/i, name: "Phòng Kỹ thuật", code: "KT" },
-        { pattern: /Phòng\s+Kinh\s+doanh/i, name: "Phòng Kinh doanh", code: "KD" },
-        { pattern: /Phòng\s+An\s+toàn/i, name: "Phòng An toàn", code: "AT" },
-        { pattern: /Phòng\s+Điều\s+độ/i, name: "Phòng Điều độ", code: "ĐĐ" },
-        { pattern: /Phòng\s+Kiểm\s+tra,?\s+thanh\s+tra\s+và\s+Pháp\s+chế/i, name: "Phòng Kiểm tra, thanh tra và Pháp chế", code: "KTTT" },
-        { pattern: /Phòng\s+Khoa\s+học\s+công\s+nghệ\s+và\s+Chuyển\s+đổi\s+số/i, name: "Phòng Khoa học công nghệ và Chuyển đổi số", code: "VTCNTT" },
-        { pattern: /Phòng\s+Viễn\s+thông\s+và\s+Công\s+nghệ\s+thông\s+tin/i, name: "Phòng Viễn thông và CNTT", code: "VTCNTT" },
-        { pattern: /Ban\s+Quản\s+lý\s+dự\s+án/i, name: "Ban Quản lý dự án", code: "QLDA" },
-        { pattern: /^Văn\s+phòng$/i, name: "Văn phòng", code: "VP", lineMatchOnly: true }
-      ];
-
-      const pcdtUnits = [
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Cao\s+Lãnh/i, name: "Đội QLĐ/Điện lực Cao Lãnh", codes: ["ĐCL"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Mỹ\s+Thọ/i, name: "Đội QLĐ/Điện lực Mỹ Thọ", codes: ["ĐMT", "ĐMTh"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Tháp\s+Mười/i, name: "Đội QLĐ/Điện lực Tháp Mười", codes: ["ĐTM"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Thanh\s+Bình/i, name: "Đội QLĐ/Điện lực Thanh Bình", codes: ["ĐTB"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Tam\s+Nông/i, name: "Đội QLĐ/Điện lực Tam Nông", codes: ["ĐTN"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Hồng\s+Ngự/i, name: "Đội QLĐ/Điện lực Hồng Ngự", codes: ["ĐHN"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Tân\s+Hồng/i, name: "Đội QLĐ/Điện lực Tân Hồng", codes: ["ĐTH"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Thường\s+Thới\s+Tiền/i, name: "Đội QLĐ/Điện lực Thường Thới Tiền", codes: ["ĐTTT"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Sa\s+Đéc/i, name: "Đội QLĐ/Điện lực Sa Đéc", codes: ["ĐSĐ"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Nha\s+Mân/i, name: "Đội QLĐ/Điện lực Nha Mân", codes: ["ĐNM"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Lai\s+Vung/i, name: "Đội QLĐ/Điện lực Lai Vung", codes: ["ĐLV"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Lấp\s+Vò/i, name: "Đội QLĐ/Điện lực Lấp Vò", codes: ["ĐLVO"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Tân\s+Phú\s+Đông/i, name: "Đội QLĐ/Điện lực Tân Phú Đông", codes: ["ĐTPĐ"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Cái\s+Bè/i, name: "Đội QLĐ/Điện lực Cái Bè", codes: ["ĐCB"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Cai\s+Lậy/i, name: "Đội QLĐ/Điện lực Cai Lậy", codes: ["ĐCLa"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Tân\s+Phước/i, name: "Đội QLĐ/Điện lực Tân Phước", codes: ["ĐTP"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Châu\s+Thành/i, name: "Đội QLĐ/Điện lực Châu Thành", codes: ["ĐCT"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Chợ\s+Gạo/i, name: "Đội QLĐ/Điện lực Chợ Gạo", codes: ["ĐCG"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Vĩnh\s+Bình/i, name: "Đội QLĐ/Điện lực Vĩnh Bình", codes: ["ĐVB"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Gò\s+Công\s+Đông/i, name: "Đội QLĐ/Điện lực Gò Công Đông", codes: ["ĐGCĐ"] },
-        { pattern: /(?:Điện\s+lực|Đội\s+Quản\s+lý\s+điện)\s+Gò\s+Công/i, name: "Đội QLĐ/Điện lực Gò Công", codes: ["ĐGC"] },
-        { pattern: /Xí\s+nghiệp\s+Lưới\s+điện\s+cao\s+thế\s+Đồng\s+Tháp/i, name: "Xí nghiệp Lưới điện cao thế Đồng Tháp", codes: ["XNCT"] },
-        { pattern: /Xí\s+nghiệp\s+Dịch\s+vụ\s+Điện\s+lực\s+Đồng\s+Tháp/i, name: "Xí nghiệp Dịch vụ Điện lực Đồng Tháp", codes: ["XNDV"] },
-        { pattern: /Điện\s+lực\s+Bình\s+Phú/i, name: "Điện lực Bình Phú", codes: ["ĐLBP", "BPH"] }
-      ];
-
-      const allLines = fullText.split(/\r?\n/);
-      const headerEndIdx = allLines.findIndex((l) =>
-        /^(Số\s*:|V\/v\b|Kính\s+gửi\b|Căn\s+cứ\b|QUYẾT\s+ĐỊNH\b|TỜ\s+TRÌNH\b|BÁO\s+CÁO\b|THÔNG\s+BÁO\b|KẾ\s+HOẠCH\b|BIÊN\s+BẢN\b)/i.test(l.trim())
-      );
-      const headerLines = allLines.slice(0, headerEndIdx > 0 ? Math.min(headerEndIdx, 14) : 10);
-      const headerFlat = headerLines.join(" ").replace(/\s+/g, " ").trim();
-      const hasTct = /TỔNG\s+CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+MIỀN\s+NAM/i.test(headerFlat);
-      const hasPcdt = /CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+ĐỒNG\s+THÁP/i.test(headerFlat);
-
-      const matchedDept = activeProfile === "pcdt"
-        ? pcdtDepts.find((d) => (d.lineMatchOnly ? headerLines.some((l) => d.pattern.test(l.trim())) : d.pattern.test(headerFlat)))
-        : null;
-      const matchedUnit = activeProfile === "pcdt" && !matchedDept ? pcdtUnits.find((u) => u.pattern.test(headerFlat)) : null;
-
-      const soLine = allLines.slice(0, 20).find((l) => /Số\s*:/i.test(l)) || "";
-      const soCodeMatch = soLine.match(/Số\s*:\s*[^\r\n\/]*\/([A-ZĐÂÊÔƠƯĂa-zđ0-9+-]+)/i);
-      const soSuffix = soCodeMatch ? soCodeMatch[1].trim() : "";
-
-      if (matchedDept) {
-        if (!hasPcdt || hasTct) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: (headerLines.find((l) => matchedDept.pattern.test(l)) || headerLines[0] || "").slice(0, 70),
-            issue: `Văn bản cấp Phòng (${matchedDept.name}) phải ghi cơ quan cấp trên là 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP' (không ghi 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM').`,
-            suggestion: `Đổi phần cơ quan chủ quản phía trên thành 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP' và đơn vị ban hành là '${matchedDept.name.toUpperCase()}'.`,
-            replacement: ""
-          });
-        }
-        if (soSuffix) {
-          if (/^PCĐT-/i.test(soSuffix)) {
-            issues.push({
-              category: "Thể thức",
-              checkType: "text",
-              quote: soLine.trim().slice(0, 70),
-              issue: `Văn bản cấp Phòng (${matchedDept.name}) không dùng ký hiệu '/PCĐT-...' của cấp Công ty.`,
-              suggestion: `Đổi số, ký hiệu sang cấp Phòng: Số: .../${matchedDept.code} (hoặc .../<Loại VB>-${matchedDept.code} nếu là văn bản có tên loại).`,
-              replacement: ""
-            });
-          } else {
-            const deptCodesPattern = new RegExp(`(^|-)${matchedDept.code}$`, "i");
-            if (!deptCodesPattern.test(soSuffix)) {
-              issues.push({
-                category: "Thể thức",
-                checkType: "text",
-                quote: soLine.trim().slice(0, 70),
-                issue: `Ký hiệu văn bản '${soSuffix}' chưa khớp với '${matchedDept.name}' (ký hiệu chuẩn là '${matchedDept.code}').`,
-                suggestion: `Sửa ký hiệu thành Số: .../${matchedDept.code}.`,
-                replacement: ""
-              });
-            }
-          }
-        }
-      } else if (matchedUnit) {
-        if (!hasPcdt || hasTct) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: (headerLines.find((l) => matchedUnit.pattern.test(l)) || headerLines[0] || "").slice(0, 70),
-            issue: `Văn bản của đơn vị trực thuộc (${matchedUnit.name}) phải ghi cơ quan cấp trên là 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP'.`,
-            suggestion: `Đổi cơ quan chủ quản phía trên thành 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP'.`,
-            replacement: ""
-          });
-        }
-        if (soSuffix && /^PCĐT-/i.test(soSuffix)) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: soLine.trim().slice(0, 70),
-            issue: `Văn bản của ${matchedUnit.name} không dùng ký hiệu '/PCĐT-...' của cấp Công ty.`,
-            suggestion: `Dùng ký hiệu của đơn vị (${matchedUnit.codes.join(" hoặc ")}) theo QĐ 3738/QĐ-PCĐT & QĐ 3219/QĐ-PCĐT.`,
-            replacement: ""
-          });
-        }
-      } else if (hasPcdt) {
-        if (!hasTct) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: (headerLines.find((l) => /CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+ĐỒNG\s+THÁP/i.test(l)) || "").slice(0, 70),
-            issue: "Văn bản cấp Công ty ('CÔNG TY ĐIỆN LỰC ĐỒNG THÁP') thiếu cơ quan cấp trên 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM'.",
-            suggestion: "Bổ sung dòng 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM' phía trên 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP'.",
-            replacement: ""
-          });
-        }
-        if (docType === "Công văn" && soSuffix && !/^PCĐT-/i.test(soSuffix)) {
-          const isDeptOnlyCode = pcdtDepts.some((d) => d.code.toUpperCase() === soSuffix.toUpperCase());
-          if (isDeptOnlyCode) {
-            issues.push({
-              category: "Thể thức",
-              checkType: "text",
-              quote: soLine.trim().slice(0, 70),
-              issue: `Công văn cấp Công ty đang dùng ký hiệu cấp Phòng '/${soSuffix}' (thiếu 'PCĐT-').`,
-              suggestion: `Nếu do Công ty ban hành thì ghi 'Số: .../PCĐT-${soSuffix}'; nếu là văn bản nội bộ cấp Phòng thì đổi đơn vị ban hành thành tên Phòng và cấp trên là 'CÔNG TY ĐIỆN LỰC ĐỒNG THÁP'.`,
-              replacement: ""
-            });
-          }
-        }
-      }
-
-      // Bổ sung từ NĐ 30 (vietnamese-docs-style): Công văn không có chữ "CV" trong số/ký hiệu
-      if (docType === "Công văn") {
-        const badCvCode = fullText.match(/Số\s*:\s*[^\r\n]*\/CV-/i);
-        if (badCvCode) {
-          issues.push({
-            category: "Kỹ thuật",
-            checkType: "text",
-            quote: badCvCode[0].slice(0, 60),
-            issue: "Số, ký hiệu Công văn có chứa '/CV-' (sai theo Phụ lục I NĐ 30).",
-            suggestion: "Công văn không ghi chữ 'CV' trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP).",
-            replacement: ""
-          });
-        }
-
+      // Bổ sung từ NĐ 30 (chỉ áp dụng cho khối hành chính PCĐT / Công đoàn): Trích yếu Công văn không lồng "thông báo"/"báo cáo"
+      if (docType === "Công văn" && (activeProfile === "pcdt" || activeProfile === "congdoan")) {
         const badSubject = fullText.match(/V\/v\s+(thông báo|báo cáo)[^\r\n]{0,50}/i);
         if (badSubject) {
           issues.push({
@@ -581,9 +401,9 @@ window.PCDT = window.PCDT || {};
 
       if (item.checkType === "missingSo") {
         const cleanText = await PCDT.extractCleanDocumentText(context);
-        return /Số\s*:/i.test(cleanText)
-          ? { fixed: true, message: "Đã bổ sung cụm từ 'Số:'." }
-          : { fixed: false, message: "Vẫn chưa tìm thấy cụm từ 'Số:' trong văn bản." };
+        return /\bSố\s*[:\s]\s*\S+\/\S+/i.test(cleanText) || /Số\s*:/i.test(cleanText)
+          ? { fixed: true, message: "Đã bổ sung dòng Số, ký hiệu văn bản." }
+          : { fixed: false, message: "Vẫn chưa tìm thấy dòng Số, ký hiệu trong văn bản." };
       }
 
       if (item.checkType === "missingEnd") {
@@ -611,6 +431,447 @@ window.PCDT = window.PCDT || {};
     });
   }
 
+  function normUpper(str) {
+    return String(str || "")
+      .normalize("NFC")
+      .replace(/[\s\u00A0]+/g, " ")
+      .trim()
+      .toUpperCase();
+  }
+
+  /**
+   * Bộ kiểm tra 5 mục Thể thức từ 2 file CSV (danh-muc-don-vi.csv & danh-muc-loai-van-ban.csv):
+   * 1. Đúng cặp Cơ quan cấp trên – Đơn vị ban hành
+   * 2. Đúng Tiêu đề góc phải & Dấu phân cách (*, ***, đường kẻ)
+   * 3. Đúng cú pháp Số, ký hiệu từng khối & đúng mã loại văn bản
+   * 4. Đúng Địa danh theo đơn vị/khối
+   * 5. Đúng Quyền hạn ký tương ứng cấp ban hành
+   */
+  function runCatalogFormatChecks(fullText, docType, activeProfile = "pcdt") {
+    const issues = [];
+    const allLines = String(fullText || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (allLines.length === 0) return issues;
+
+    const topLines = allLines.slice(0, 20);
+    const headerEndIdx = topLines.findIndex((l) =>
+      /^(Số\b|V\/v\b|Kính\s+gửi\b|Căn\s+cứ\b|QUYẾT\s+ĐỊNH\b|TỜ\s+TRÌNH\b|BÁO\s+CÁO\b|THÔNG\s+BÁO\b|KẾ\s+HOẠCH\b|BIÊN\s+BẢN\b|NGHỊ\s+QUYẾT\b|HƯỚNG\s+DẪN\b|CHƯƠNG\s+TRÌNH\b|GIẤY\s+MỜI\b|KẾT\s+LUẬN\b)/i.test(
+        l
+      )
+    );
+    const headerLines = topLines.slice(0, headerEndIdx > 0 ? Math.min(headerEndIdx, 14) : Math.min(10, topLines.length));
+    const headerFlat = headerLines.join(" ").replace(/\s+/g, " ").trim();
+    const headerFlatUp = normUpper(headerFlat);
+    const topBlockUp = normUpper(topLines.slice(0, 14).join(" "));
+
+    // Tìm dòng Số, ký hiệu
+    const soLine = topLines.find((l) => /^Số\b/i.test(l)) || topLines.find((l) => /\bSố\s*[:\s]\s*[^\s]*\//i.test(l)) || "";
+    const soFullMatch = soLine.match(/\bSố(\s*:)?\s*([^\s,;\t]*\/[A-ZĐÂÊÔƠƯĂa-zđ0-9+\-]+)/i);
+    const hasColonInSo = /\bSố\s*:/i.test(soLine);
+    const soCodeToken = soFullMatch ? soFullMatch[2].trim() : ""; // VD: "06-KH/ĐTN", "123/PCĐT-VP", "12-CV/ĐU"
+    const slashParts = soCodeToken ? soCodeToken.split("/") : [];
+    const beforeSlash = slashParts[0] || "";
+    const afterSlash = slashParts[1] || "";
+
+    // Đối khớp đơn vị từ danh-muc-don-vi.csv
+    const matchedUnit = PCDT.matchCatalogUnitFromHeader
+      ? PCDT.matchCatalogUnitFromHeader(activeProfile, headerLines, headerFlat, afterSlash)
+      : null;
+
+    // -----------------------------------------------------------------------
+    // MỤC 2: TIÊU ĐỀ GÓC PHẢI & DẤU PHÂN CÁCH (*, ***, QUỐC HIỆU)
+    // -----------------------------------------------------------------------
+    if (activeProfile === "dang") {
+      if (!/ĐẢNG\s+CỘNG\s+SẢN\s+VIỆT\s+NAM/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Đảng (HD 05-HD/VPTW) thiếu tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' ở góc trên bên phải.",
+          suggestion: "Bổ sung 'ĐẢNG CỘNG SẢN VIỆT NAM' (in hoa, đậm, 14–15pt) ở góc trên bên phải.",
+          replacement: ""
+        });
+      }
+      if (/CỘNG\s+HÒA\s+XÃ\s+HỘI\s+CHỦ\s+NGHĨA\s+VIỆT\s+NAM/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+          issue: "Văn bản của Đảng không ghi Quốc hiệu 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM'.",
+          suggestion: "Thay bằng tiêu đề 'ĐẢNG CỘNG SẢN VIỆT NAM' theo HD 05-HD/VPTW.",
+          replacement: ""
+        });
+      }
+    } else if (activeProfile === "doan") {
+      if (!/ĐOÀN\s+TNCS\s+HỒ\s+CHÍ\s+MINH|ĐOÀN\s+THANH\s+NIÊN\s+CỘNG\s+SẢN\s+HỒ\s+CHÍ\s+MINH/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Đoàn (HD 29-HD/TWĐTN) thiếu tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' ở góc trên bên phải.",
+          suggestion: "Bổ sung tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' (in hoa, đậm, có gạch chân) ở góc trên bên phải.",
+          replacement: ""
+        });
+      }
+      if (/CỘNG\s+HÒA\s+XÃ\s+HỘI\s+CHỦ\s+NGHĨA\s+VIỆT\s+NAM/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+          issue: "Văn bản của Đoàn TNCS Hồ Chí Minh không ghi Quốc hiệu 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM'.",
+          suggestion: "Thay bằng tiêu đề 'ĐOÀN TNCS HỒ CHÍ MINH' theo HD 29-HD/TWĐTN.",
+          replacement: ""
+        });
+      }
+    } else {
+      // pcdt & congdoan
+      if (!/CỘNG\s+HÒA\s+XÃ\s+HỘI\s+CHỦ\s+NGHĨA\s+VIỆT\s+NAM/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Thiếu Quốc hiệu 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM' ở góc trên bên phải.",
+          suggestion: "Bổ sung Quốc hiệu và Tiêu ngữ 'Độc lập - Tự do - Hạnh phúc' chuẩn NĐ 30.",
+          replacement: ""
+        });
+      }
+      if (activeProfile === "congdoan" && !/CÔNG\s+ĐOÀN/i.test(topBlockUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: "",
+          issue: "Văn bản khối Công đoàn (QĐ 933/QĐ-TLĐ) chưa ghi tên tổ chức 'CÔNG ĐOÀN...' ở đầu trang.",
+          suggestion: "Bổ sung tên tổ chức Công đoàn ban hành ở góc trên bên trái.",
+          replacement: ""
+        });
+      }
+    }
+
+    // Kiểm tra dấu phân cách (* cho Đảng, *** cho Đoàn) nếu có khai báo trong CSV
+    const expectedSep = matchedUnit ? matchedUnit.dau_phan_cach : activeProfile === "dang" ? "*" : activeProfile === "doan" ? "***" : "line";
+    const starLines = topLines.slice(0, 14).filter((l) => /^\*+$/.test(l.replace(/\s+/g, "")));
+    if (expectedSep === "***") {
+      const hasThreeStars = starLines.some((l) => l.replace(/\s+/g, "") === "***");
+      if (!hasThreeStars) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: starLines[0] || "",
+          issue: "Văn bản khối Đoàn thiếu dấu phân cách '***' (3 dấu sao) dưới tên cơ quan ban hành.",
+          suggestion: "Đặt dấu '***' căn giữa phía dưới tên đơn vị ban hành theo danh mục Đoàn (HD 29-HD/TWĐTN).",
+          replacement: ""
+        });
+      }
+    } else if (expectedSep === "*") {
+      const hasOneStar = starLines.some((l) => l.replace(/\s+/g, "") === "*");
+      if (!hasOneStar) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: starLines[0] || "",
+          issue: "Văn bản khối Đảng thiếu dấu '*' (1 dấu sao) chuẩn HD 05-HD/VPTW.",
+          suggestion: "Đặt 1 dấu '*' căn giữa phía dưới tên cấp ủy/chi bộ (hoặc dưới tiêu đề Đảng).",
+          replacement: ""
+        });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MỤC 1: ĐÚNG CẶP CƠ QUAN CẤP TRÊN – ĐƠN VỊ BAN HÀNH (TỪ CSV)
+    // -----------------------------------------------------------------------
+    if (matchedUnit && matchedUnit.co_quan_cap_tren) {
+      const expectedParentUp = normUpper(matchedUnit.co_quan_cap_tren);
+      const quoteAgency =
+        headerLines.find((l) => {
+          const prefix = normUpper(matchedUnit.don_vi_ban_hanh.replace(/\.{2,}/g, ""));
+          return prefix && normUpper(l).includes(prefix);
+        }) ||
+        headerLines[0] ||
+        "";
+
+      if (!headerFlatUp.includes(expectedParentUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: quoteAgency.slice(0, 70),
+          issue: `Đơn vị '${matchedUnit.don_vi_ban_hanh}' chưa ghi đúng cơ quan cấp trên trực tiếp ('${matchedUnit.co_quan_cap_tren}') theo danh mục.`,
+          suggestion: `Cập nhật dòng cơ quan cấp trên thành '${matchedUnit.co_quan_cap_tren}' (hoặc sửa lại trong file config/danh-muc-don-vi.csv nếu cơ cấu tổ chức thay đổi).`,
+          replacement: ""
+        });
+      }
+
+      // Chuyên môn PCĐT: cấp Phòng/Đơn vị trực thuộc tuyệt đối không ghi TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM
+      if (activeProfile === "pcdt" && matchedUnit.cap !== "company" && /TỔNG\s+CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+MIỀN\s+NAM/i.test(headerFlatUp)) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: quoteAgency.slice(0, 70),
+          issue: `Văn bản cấp Phòng/Đơn vị trực thuộc (${matchedUnit.don_vi_ban_hanh}) không được ghi cơ quan chủ quản là 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM'.`,
+          suggestion: `Đổi cơ quan cấp trên thành '${matchedUnit.co_quan_cap_tren}'.`,
+          replacement: ""
+        });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MỤC 3: ĐÚNG CÚ PHÁP SỐ, KÝ HIỆU TỪNG KHỐI & MÃ LOẠI VĂN BẢN (TỪ 2 CSV)
+    // -----------------------------------------------------------------------
+    const docTypeSpec = PCDT.getDocTypeSpec ? PCDT.getDocTypeSpec(docType) : null;
+    const validTypeCodes = docTypeSpec && docTypeSpec.ma_viet_tat ? docTypeSpec.ma_viet_tat : [];
+    const isTitledDoc = docTypeSpec ? docTypeSpec.co_ten_loai_tren_vb : docType !== "Công văn" && docType !== "Văn bản hành chính khác";
+
+    if (!soLine) {
+      issues.push({
+        category: "Kỹ thuật",
+        checkType: "missingSo",
+        quote: "",
+        issue: activeProfile === "dang" ? "Thiếu dòng 'Số ...-...' ở phần đầu văn bản Đảng." : "Thiếu dòng 'Số: .../...' ở phần đầu văn bản.",
+        suggestion:
+          activeProfile === "dang"
+            ? "Bổ sung dòng số, ký hiệu (VD: Số 12-CV/ĐU — lưu ý không có dấu ':' sau chữ Số)."
+            : "Bổ sung dòng 'Số: .../...' đúng thể thức.",
+        replacement: ""
+      });
+    } else if (activeProfile === "dang") {
+      // Văn bản Đảng: KHÔNG có dấu hai chấm sau chữ "Số"
+      if (hasColonInSo) {
+        const badSo = soLine.match(/Số\s*:\s*\S+/i)?.[0] || soLine.slice(0, 40);
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: badSo,
+          issue: "Văn bản khối Đảng (HD 05-HD/VPTW) không dùng dấu hai chấm (:) sau chữ 'Số'.",
+          suggestion: `Bỏ dấu hai chấm sau chữ 'Số' (VD: ${badSo.replace(/Số\s*:\s*/i, "Số ")}).`,
+          replacement: badSo.replace(/Số\s*:\s*/i, "Số ")
+        });
+      }
+      if (soCodeToken && matchedUnit && matchedUnit.ky_hieu_co_ten_loai) {
+        const expOrg = normUpper(matchedUnit.ky_hieu_co_ten_loai);
+        if (afterSlash && normUpper(afterSlash) !== expOrg) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: soLine.slice(0, 70),
+            issue: `Ký hiệu cơ quan '/${afterSlash}' chưa khớp danh mục khối Đảng (chuẩn là '/${matchedUnit.ky_hieu_co_ten_loai}').`,
+            suggestion: `Đổi phần sau dấu '/' thành '/${matchedUnit.ky_hieu_co_ten_loai}'.`,
+            replacement: ""
+          });
+        }
+      }
+      if (soCodeToken && validTypeCodes.length > 0) {
+        const typeMatch = beforeSlash.match(/-([A-ZĐÂÊÔƠƯĂa-zđ]+)$/i);
+        const foundType = typeMatch ? normUpper(typeMatch[1]) : "";
+        if (foundType && !validTypeCodes.some((c) => normUpper(c) === foundType)) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: soLine.slice(0, 70),
+            issue: `Mã loại văn bản '-${foundType}' trong số ký hiệu chưa khớp loại '${docType}' (chuẩn: '${validTypeCodes.join("/")}') theo danh mục.`,
+            suggestion: `Đổi mã loại thành '-${validTypeCodes[0]}/...' hoặc chọn lại đúng loại văn bản.`,
+            replacement: ""
+          });
+        }
+      }
+    } else if (activeProfile === "doan") {
+      // Văn bản Đoàn: Số: 06-KH/ĐTN (có dấu ":", mã loại trước dấu "/", ký hiệu tổ chức sau "/")
+      if (!hasColonInSo) {
+        issues.push({
+          category: "Thể thức",
+          checkType: "text",
+          quote: soLine.slice(0, 50),
+          issue: "Văn bản khối Đoàn (HD 29-HD/TWĐTN) cần có dấu hai chấm (:) sau chữ 'Số' (VD: Số: 06-KH/ĐTN).",
+          suggestion: "Bổ sung dấu ':' sau chữ 'Số' (Số: ...).",
+          replacement: ""
+        });
+      }
+      if (soCodeToken && matchedUnit && matchedUnit.ky_hieu_co_ten_loai) {
+        const expOrg = normUpper(matchedUnit.ky_hieu_co_ten_loai);
+        if (afterSlash && normUpper(afterSlash) !== expOrg) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: soLine.slice(0, 70),
+            issue: `Ký hiệu tổ chức '/${afterSlash}' chưa khớp danh mục khối Đoàn (chuẩn là '/${matchedUnit.ky_hieu_co_ten_loai}').`,
+            suggestion: `Đổi phần ký hiệu sau dấu '/' thành '/${matchedUnit.ky_hieu_co_ten_loai}'.`,
+            replacement: ""
+          });
+        }
+      }
+      if (soCodeToken && validTypeCodes.length > 0) {
+        const typeMatch = beforeSlash.match(/-([A-ZĐÂÊÔƠƯĂa-zđ]+)$/i);
+        const foundType = typeMatch ? normUpper(typeMatch[1]) : "";
+        if (!foundType) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: soLine.slice(0, 70),
+            issue: `Số, ký hiệu khối Đoàn thiếu mã loại văn bản '-${validTypeCodes[0]}/' (VD chuẩn: Số: 06-${validTypeCodes[0]}/${matchedUnit?.ky_hieu_co_ten_loai || "ĐTN"}).`,
+            suggestion: `Ghi đúng cấu trúc Số: <số>-${validTypeCodes[0]}/${matchedUnit?.ky_hieu_co_ten_loai || "ĐTN"}.`,
+            replacement: ""
+          });
+        } else if (!validTypeCodes.some((c) => normUpper(c) === foundType)) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: soLine.slice(0, 70),
+            issue: `Mã loại '-${foundType}' trong số ký hiệu chưa khớp loại văn bản '${docType}' (chuẩn: '${validTypeCodes.join("/")}') theo danh mục.`,
+            suggestion: `Đổi mã loại thành '-${validTypeCodes[0]}/' hoặc kiểm tra lại tên loại văn bản.`,
+            replacement: ""
+          });
+        }
+      }
+    } else {
+      // pcdt & congdoan (chuẩn NĐ 30)
+      if (!hasColonInSo) {
+        issues.push({
+          category: "Kỹ thuật",
+          checkType: "missingSo",
+          quote: soLine.slice(0, 50),
+          issue: "Thiếu dấu hai chấm ':' sau chữ 'Số' theo NĐ 30.",
+          suggestion: "Sửa thành 'Số: .../...' đúng chuẩn NĐ 30.",
+          replacement: ""
+        });
+      }
+      if (docType === "Công văn") {
+        if (/\/CV-/i.test(soLine)) {
+          issues.push({
+            category: "Kỹ thuật",
+            checkType: "text",
+            quote: soLine.slice(0, 65),
+            issue: "Số, ký hiệu Công văn hành chính có chứa '/CV-' (sai theo Phụ lục I NĐ 30).",
+            suggestion: "Công văn không ghi chữ 'CV' trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP hoặc Số: 15/CĐPCĐT).",
+            replacement: ""
+          });
+        }
+        if (afterSlash && matchedUnit && matchedUnit.ky_hieu_cong_van) {
+          const expCv = normUpper(matchedUnit.ky_hieu_cong_van);
+          const curUp = normUpper(afterSlash);
+          if (activeProfile === "pcdt" && matchedUnit.cap === "company") {
+            if (!curUp.startsWith("PCĐT-")) {
+              issues.push({
+                category: "Thể thức",
+                checkType: "text",
+                quote: soLine.slice(0, 70),
+                issue: `Công văn cấp Công ty đang dùng ký hiệu '/${afterSlash}' thiếu tiền tố 'PCĐT-'.`,
+                suggestion: `Ghi đúng cấp Công ty: 'Số: .../PCĐT-<Mã Phòng>' (hoặc đổi cơ quan ban hành sang cấp Phòng/Đơn vị).`,
+                replacement: ""
+              });
+            }
+          } else if (activeProfile === "pcdt" && matchedUnit.cap !== "company" && curUp.startsWith("PCĐT-")) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: soLine.slice(0, 70),
+              issue: `Văn bản cấp Phòng/Đơn vị (${matchedUnit.don_vi_ban_hanh}) không dùng ký hiệu '/PCĐT-...' của cấp Công ty.`,
+              suggestion: `Đổi sang ký hiệu của đơn vị: 'Số: .../${matchedUnit.ky_hieu_cong_van}'.`,
+              replacement: ""
+            });
+          } else if (curUp !== expCv && !curUp.endsWith("-" + normUpper(matchedUnit.ky_hieu_co_ten_loai || ""))) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: soLine.slice(0, 70),
+              issue: `Ký hiệu Công văn '/${afterSlash}' chưa khớp '${matchedUnit.don_vi_ban_hanh}' trong danh mục (chuẩn: '/${matchedUnit.ky_hieu_cong_van}').`,
+              suggestion: `Sửa ký hiệu thành 'Số: .../${matchedUnit.ky_hieu_cong_van}'.`,
+              replacement: ""
+            });
+          }
+        }
+      } else if (isTitledDoc && afterSlash) {
+        // Văn bản nội bộ cấp Phòng (PCĐT): mọi loại văn bản nội bộ (Tờ trình, Báo cáo, Thông báo, Kế hoạch...) dùng ký hiệu Số: .../<Mã phòng> (VD: .../VP, .../KT)
+        if (activeProfile === "pcdt" && matchedUnit && matchedUnit.cap === "dept") {
+          const curUp = normUpper(afterSlash);
+          const expDept = normUpper(matchedUnit.ky_hieu_cong_van || matchedUnit.ky_hieu_co_ten_loai || "");
+          if (curUp.startsWith("PCĐT-")) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: soLine.slice(0, 70),
+              issue: `Văn bản nội bộ cấp Phòng (${matchedUnit.don_vi_ban_hanh}) không dùng ký hiệu '/PCĐT-...' của cấp Công ty.`,
+              suggestion: `Đổi sang ký hiệu nội bộ của phòng: 'Số: .../${matchedUnit.ky_hieu_cong_van}'.`,
+              replacement: ""
+            });
+          } else if (expDept && curUp !== expDept && !curUp.endsWith("-" + expDept)) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: soLine.slice(0, 70),
+              issue: `Ký hiệu văn bản nội bộ '/${afterSlash}' chưa khớp '${matchedUnit.don_vi_ban_hanh}' (chuẩn nội bộ: '/${matchedUnit.ky_hieu_cong_van}').`,
+              suggestion: `Sửa ký hiệu thành 'Số: .../${matchedUnit.ky_hieu_cong_van}'.`,
+              replacement: ""
+            });
+          }
+        } else if (validTypeCodes.length > 0 && afterSlash.includes("-")) {
+          // Văn bản đi ra ngoài / cấp Công ty / Đơn vị có tên loại NĐ 30: Số: 123/QĐ-PCĐT, 45/KH-PCĐT, 08/QĐ-CĐPCĐT
+          const prefixCode = normUpper(afterSlash.split("-")[0]);
+          if (prefixCode !== "PCĐT" && !validTypeCodes.some((c) => normUpper(c) === prefixCode)) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: soLine.slice(0, 70),
+              issue: `Mã loại '${prefixCode}-' trong số ký hiệu chưa khớp loại văn bản '${docType}' (chuẩn: '${validTypeCodes.join("/")}-').`,
+              suggestion: `Đổi mã loại thành '${validTypeCodes[0]}-${matchedUnit?.ky_hieu_co_ten_loai || "PCĐT"}'.`,
+              replacement: ""
+            });
+          }
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MỤC 4: ĐÚNG ĐỊA DANH THEO ĐƠN VỊ / KHỐI TRONG CSV
+    // -----------------------------------------------------------------------
+    if (matchedUnit && matchedUnit.dia_danh) {
+      const dateLine = topLines.find((l) => /,\s*ngày\b/i.test(l)) || "";
+      if (dateLine) {
+        const locMatch = dateLine.match(/(?:^|\t|\s{2,}|\/[A-ZĐ0-9\-]+\s+)([A-ZĐÂÊÔƠƯĂa-zđà-ỹ\s]{2,35}),\s*ngày\b/i) ||
+          dateLine.match(/^([^,\r\n]{2,35}),\s*ngày\b/i);
+        if (locMatch) {
+          const foundLoc = locMatch[1].trim();
+          const expectedLoc = matchedUnit.dia_danh.trim();
+          if (normUpper(foundLoc) !== normUpper(expectedLoc)) {
+            issues.push({
+              category: "Thể thức",
+              checkType: "text",
+              quote: `${foundLoc}, ngày`.slice(0, 60),
+              issue: `Địa danh '${foundLoc}' chưa khớp quy định của đơn vị '${matchedUnit.don_vi_ban_hanh}' trong danh mục (chuẩn là '${expectedLoc}').`,
+              suggestion: `Sửa địa danh thành '${expectedLoc}, ngày ...' (hoặc cập nhật cột dia_danh trong config/danh-muc-don-vi.csv).`,
+              replacement: `${expectedLoc}, ngày`
+            });
+          }
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // MỤC 5: ĐÚNG QUYỀN HẠN KÝ TƯƠNG ỨNG CẤP BAN HÀNH (TỪ CSV)
+    // -----------------------------------------------------------------------
+    if (matchedUnit && Array.isArray(matchedUnit.quyen_han_ky_hop_le) && matchedUnit.quyen_han_ky_hop_le.length > 0) {
+      const hasNoiNhan = /Nơi\s+nhận\s*:/i.test(fullText);
+      if (hasNoiNhan) {
+        const noiNhanIdx = allLines.findIndex((l) => /Nơi\s+nhận\s*:/i.test(l));
+        const bottomLines = noiNhanIdx >= 0 ? allLines.slice(Math.max(0, noiNhanIdx - 2)) : allLines.slice(-16);
+        const bottomUp = normUpper(bottomLines.join(" "));
+        const hasValidAuthority = matchedUnit.quyen_han_ky_hop_le.some((auth) => bottomUp.includes(normUpper(auth)));
+        if (!hasValidAuthority) {
+          issues.push({
+            category: "Thể thức",
+            checkType: "text",
+            quote: bottomLines[0] ? bottomLines[0].slice(0, 65) : "",
+            issue: `Khối chữ ký cuối văn bản chưa thấy quyền hạn/chức vụ ký hợp lệ của '${matchedUnit.don_vi_ban_hanh}'.`,
+            suggestion: `Quyền hạn ký hợp lệ theo danh mục gồm: ${matchedUnit.quyen_han_ky_hop_le.join(", ")}.`,
+            replacement: ""
+          });
+        }
+      }
+    }
+
+    return issues;
+  }
+
+  PCDT.runCatalogFormatChecks = runCatalogFormatChecks;
   PCDT.runStep1TechnicalAndHardRules = runStep1TechnicalAndHardRules;
   PCDT.recheckSingleIssue = recheckSingleIssue;
 })(window.PCDT);

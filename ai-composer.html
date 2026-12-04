@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ lý Soạn thảo AI &amp; Điền biểu mẫu - PC Đồng Tháp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1d5bd6;
+      --primary-hover: #1749b3;
+      --primary-soft: #eff6ff;
+      --border: #e2e8f0;
+      --bg: #f4f7fb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --success: #059669;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 12.5px;
+    }
+    button { font-family: inherit; }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+
+    /* HEADER */
+    .hdr {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .hdr-icon {
+      width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1d5bd6, #7c3aed); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .hdr-title { font-size: 14px; font-weight: 800; margin: 0; white-space: nowrap; }
+    .hdr-spacer { flex: 1; }
+    .hdr select { width: auto; min-width: 190px; }
+
+    .btn {
+      padding: 6px 11px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff;
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-dark { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-soft { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-bottom: 3px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 7px;
+      font-size: 12.5px; font-family: inherit; color: var(--text); background: #fff;
+    }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(29, 91, 214, 0.14); }
+
+    /* BODY 2 CỘT */
+    .body-wrap { flex: 1; display: flex; min-height: 0; padding: 10px; gap: 0; }
+    .col { background: #fff; border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .col-left { width: 44%; min-width: 340px; }
+    .col-right { flex: 1; min-width: 380px; }
+    .splitter { width: 10px; cursor: col-resize; flex-shrink: 0; position: relative; }
+    .splitter::after { content: ""; position: absolute; left: 4px; top: 45%; width: 2px; height: 40px; border-radius: 2px; background: #cbd5e1; }
+    .col-scroll { flex: 1; overflow-y: auto; padding: 10px 12px; min-height: 0; }
+
+    .seg { display: flex; background: #f1f5f9; border-radius: 9px; padding: 3px; gap: 3px; }
+    .seg-btn {
+      flex: 1; border: none; background: transparent; padding: 6px 6px; border-radius: 7px;
+      font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer;
+    }
+    .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+
+    .row { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+    .row > .grow { flex: 1; min-width: 0; }
+    .sec-title { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin: 10px 0 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+
+    .dropzone {
+      border: 1.5px dashed #93c5fd; background: #f8fbff; border-radius: 9px; padding: 9px 10px;
+      text-align: center; color: #475569; font-size: 11.5px; cursor: pointer; transition: all 0.12s;
+    }
+    .dropzone.drag { background: #dbeafe; border-color: var(--primary); }
+    .attach-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .attach-item { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 7px; padding: 4px 7px; font-size: 11.5px; background: #fff; }
+    .attach-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .attach-item .meta { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+    .attach-item .warn { color: var(--warn); font-weight: 700; }
+    .icon-btn { border: none; background: transparent; cursor: pointer; color: #94a3b8; font-size: 13px; padding: 0 3px; }
+    .icon-btn:hover { color: var(--danger); }
+
+    .src-tabs { display: flex; gap: 4px; margin-top: 8px; align-items: center; }
+    .tab-pill { border: 1px solid #cbd5e1; background: #fff; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #475569; cursor: pointer; }
+    .tab-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    #srcTextArea { min-height: 150px; height: 190px; font-size: 12px; margin-top: 6px; }
+    #pdfPagesView { display: none; margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; height: 260px; overflow: auto; background: #e2e8f0; padding: 8px; text-align: center; }
+    #pdfPagesView img { display: block; margin: 0 auto 8px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2); background: #fff; }
+    .ocr-banner { display: none; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 11.5px; line-height: 1.45; }
+
+    .word-ctx { margin-top: 8px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 8px; padding: 7px 9px; font-size: 11.5px; color: #166534; }
+    .word-ctx.empty { border-color: var(--border); background: #f8fafc; color: var(--muted); }
+    .word-ctx pre { margin: 4px 0 0; max-height: 80px; overflow: auto; white-space: pre-wrap; font-family: inherit; font-size: 11px; color: #334155; }
+
+    .left-foot { border-top: 1px solid var(--border); padding: 9px 12px; background: #fafcff; flex-shrink: 0; }
+    #directiveInput { height: 64px; min-height: 48px; }
+    .mask-tools { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .mask-tools select { width: auto; font-size: 11.5px; padding: 3px 6px; }
+    .privacy-note { margin-top: 6px; font-size: 10.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 4px 7px; }
+
+    /* RIGHT */
+    .right-hdr { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .right-hdr .seg { flex: 1; max-width: 460px; }
+    .view { display: none; flex: 1; min-height: 0; overflow: auto; }
+    .view.active { display: block; }
+    #viewEdit.active { display: flex; }
+    #draftEditor { flex: 1; border: none; border-radius: 0; resize: none; padding: 12px 14px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+    #draftEditor:focus { box-shadow: none; }
+
+    .paper-wrap { padding: 14px; background: #eef2f7; min-height: 100%; }
+    .paper {
+      background: #fff; max-width: 760px; margin: 0 auto; padding: 28px 30px 36px 48px; box-shadow: 0 3px 14px rgba(15, 23, 42, 0.12);
+      font-family: "Times New Roman", Times, serif; font-size: 14.5px; line-height: 1.45; color: #000;
+    }
+    .pp-hdr { display: grid; grid-template-columns: 42% 58%; text-align: center; font-size: 13px; }
+    .pp-hdr .parent { text-transform: uppercase; }
+    .pp-hdr .agency { font-weight: 700; text-transform: uppercase; }
+    .pp-hdr .motto1 { font-weight: 700; }
+    .pp-hdr .motto2 { font-weight: 700; display: inline-block; border-bottom: 1px solid #000; padding-bottom: 1px; }
+    .pp-hdr .rule { width: 34%; margin: 2px auto; border-top: 1px solid #000; }
+    .pp-hdr .code { margin-top: 6px; }
+    .pp-hdr .date { margin-top: 6px; font-style: italic; }
+    .pp-title { text-align: center; font-weight: 700; font-size: 15px; margin-top: 14px; text-transform: uppercase; }
+    .pp-sub { text-align: center; font-weight: 700; }
+    .pp-rule { width: 26%; margin: 3px auto 10px; border-top: 1px solid #000; }
+    .pp-p { text-align: justify; text-indent: 1.27cm; margin: 4px 0; }
+    .pp-h { font-weight: 700; text-indent: 1.27cm; margin: 7px 0 3px; }
+    .pp-cc { font-style: italic; text-align: justify; text-indent: 1.27cm; margin: 3px 0; }
+    .pp-kg { font-weight: 700; text-align: center; margin: 6px 0; }
+    .pp-tbl { border-collapse: collapse; width: 100%; margin: 6px 0 8px; font-size: 13px; }
+    .pp-tbl td, .pp-tbl th { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+    .pp-tbl th { font-weight: 700; text-align: center; }
+    .pp-sig { display: grid; grid-template-columns: 50% 50%; margin-top: 16px; }
+    .pp-rec { font-size: 12px; }
+    .pp-rec .t { font-weight: 700; font-style: italic; font-size: 13px; }
+    .pp-signer { text-align: center; font-weight: 700; font-size: 13.5px; }
+    .pp-signer .nm { margin-top: 58px; }
+    .pp-team { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-top: 16px; text-align: center; font-weight: 700; font-size: 13px; }
+    .pp-team .nm { margin-top: 44px; }
+    .pp-approval { margin-top: 18px; border-top: 1px dashed #94a3b8; padding-top: 8px; font-size: 13px; }
+    .empty-state { text-align: center; color: var(--muted); padding: 60px 20px; font-family: "Segoe UI", sans-serif; }
+    .empty-state .ico { font-size: 34px; margin-bottom: 8px; }
+    .stream-caret::after { content: "▌"; color: var(--primary); animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .panel-pad { padding: 12px 14px; }
+    .md-box { white-space: pre-wrap; font-size: 12.5px; line-height: 1.5; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .token-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    .token-tbl td, .token-tbl th { border: 1px solid var(--border); padding: 4px 7px; text-align: left; }
+    .token-tbl th { background: #f1f5f9; }
+    .plan-tbl { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+    .plan-tbl td, .plan-tbl th { border: 1px solid #cbd5e1; padding: 3px 6px; }
+    .plan-tbl td.patched { background: #dcfce7; font-weight: 700; }
+    .plan-tbl tr.appended td { background: #dbeafe; }
+    .warn-list { margin: 6px 0 0; padding-left: 18px; color: var(--warn); }
+
+    .fmt-bar { border-top: 1px solid var(--border); background: #fafcff; flex-shrink: 0; }
+    .fmt-hdr { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; cursor: pointer; font-size: 11.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; }
+    .fmt-body { padding: 0 12px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
+    .fmt-body.collapsed { display: none; }
+    .fmt-body .span2 { grid-column: span 2; }
+    .fmt-body .span3 { grid-column: span 3; }
+    #fmtRecipients { height: 46px; min-height: 36px; font-size: 11.5px; }
+    .chk-line { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #334155; margin: 0; cursor: pointer; }
+    .chk-line input { width: auto; margin: 0; }
+
+    .action-bar { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); flex-shrink: 0; align-items: center; flex-wrap: wrap; }
+    .action-bar .grow { flex: 1; min-width: 160px; }
+
+    /* FOOTER */
+    .ftr { display: flex; align-items: center; gap: 10px; padding: 6px 14px; background: #fff; border-top: 1px solid var(--border); flex-shrink: 0; font-size: 11.5px; }
+    #stageText { flex: 1; color: #334155; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stageText.err { color: var(--danger); font-weight: 600; }
+    .badge { padding: 3px 9px; border-radius: 999px; border: 1px solid #bfdbfe; background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .shield-on { border-color: #bbf7d0; background: #f0fdf4; color: #166534; cursor: pointer; }
+    .shield-off { border-color: #fecaca; background: #fef2f2; color: #991b1b; cursor: pointer; }
+    .shield-na { border-color: #e2e8f0; background: #f8fafc; color: #64748b; cursor: pointer; }
+    .spinner { display: inline-block; width: 11px; height: 11px; border: 2px solid #bfdbfe; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; margin-right: 5px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MODALS */
+    .modal-bd { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+    .modal-bd.show { display: flex; }
+    .modal { background: #fff; border-radius: 12px; box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25); width: 100%; border: 1px solid #cbd5e1; display: flex; flex-direction: column; max-height: 92vh; }
+    .modal-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+    .modal-ftr { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .his-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; display: flex; gap: 8px; align-items: flex-start; }
+    .his-item:hover { border-color: #93c5fd; background: #f8fbff; }
+    .his-item .info { flex: 1; min-width: 0; cursor: pointer; }
+    .his-item .t { font-weight: 700; font-size: 12.5px; }
+    .his-item .m { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .his-item .p { color: #475569; font-size: 11.5px; margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="hdr">
+      <div class="hdr-icon">✨</div>
+      <h1 class="hdr-title">Trợ lý Soạn thảo AI &amp; Điền biểu mẫu</h1>
+      <select id="cmpBlocSel" title="Khối tổ chức soạn thảo">
+        <option value="pcdt">⚡ Chuyên môn (Công ty / Phòng ban)</option>
+        <option value="dang">🚩 Đảng ủy / Chi bộ</option>
+        <option value="congdoan">🤝 Công đoàn</option>
+        <option value="doan">🔵 Đoàn Thanh niên</option>
+        <option value="team">👥 Các Tổ trực thuộc Công ty</option>
+      </select>
+      <div class="hdr-spacer"></div>
+      <button type="button" class="btn btn-primary btn-sm" id="btnNewSession" title="Phiên mới (Ctrl+N)">＋ Phiên mới</button>
+      <button type="button" class="btn btn-sm" id="btnSample" title="Nạp dữ liệu mẫu để thử nhanh">🧪 Mẫu thử</button>
+      <button type="button" class="btn btn-sm" id="btnHistory">🕘 Lịch sử</button>
+      <button type="button" class="btn btn-sm" id="btnPromptMgr">📚 Quản lý Mẫu Prompt</button>
+      <button type="button" class="btn btn-sm" id="btnAiSettings">⚙️ Cài đặt AI</button>
+    </header>
+
+    <div class="body-wrap" id="bodyWrap">
+      <!-- CỘT TRÁI: ĐẦU VÀO -->
+      <section class="col col-left" id="colLeft">
+        <div class="col-scroll">
+          <div class="seg" id="modeTabs">
+            <button type="button" class="seg-btn active" data-mode="standard">📄 Soạn theo mẫu (NĐ 30 / QĐ 739)</button>
+            <button type="button" class="seg-btn" data-mode="selection">✨ Sửa vùng chọn / Điền bảng Word</button>
+            <button type="button" class="seg-btn" data-mode="freeform">💬 Hỏi đáp &amp; Phân tích</button>
+          </div>
+
+          <div id="promptRow" class="row">
+            <div class="grow">
+              <label for="promptSel">Mẫu Prompt / Loại văn bản
+                <span style="float:right;font-weight:600;"><input type="checkbox" id="promptShowAll" style="width:auto;vertical-align:-2px;" /> Tất cả khối</span>
+              </label>
+              <select id="promptSel"></select>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" id="btnEditPrompt" title="Sửa Prompt hệ thống của mẫu đang chọn">✏️ Sửa Prompt</button>
+          </div>
+
+          <div id="styleRow" class="row">
+            <div class="grow">
+              <label>Văn bản mẫu văn phong (tùy chọn .docx / .txt / .pdf)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="text" id="styleFileName" readonly placeholder="Chưa chọn — AI dùng văn phong chuẩn hành chính" />
+                <button type="button" class="btn btn-sm" id="btnPickStyle">📎 Chọn</button>
+                <button type="button" class="icon-btn" id="btnClearStyle" title="Bỏ văn bản mẫu">✕</button>
+              </div>
+              <input type="file" id="styleFileInput" accept=".docx,.doc,.txt,.md,.pdf,.odt,.rtf" style="display:none" />
+            </div>
+          </div>
+
+          <div id="wordCtxBox" class="word-ctx empty">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong id="wordCtxTitle">Chưa có vùng chọn / bảng từ Word</strong>
+              <button type="button" class="btn btn-sm" id="btnRefreshWordCtx" title="Đọc lại vùng đang bôi đen / bảng đang đặt con trỏ trong Word">🔄 Đọc lại từ Word</button>
+            </div>
+            <pre id="wordCtxPreview"></pre>
+          </div>
+
+          <div class="sec-title">
+            <span>Tài liệu nguồn đính kèm (văn bản cấp trên, số liệu...)</span>
+            <span id="attachCount" style="color:var(--muted);text-transform:none;font-weight:600;"></span>
+          </div>
+          <div class="dropzone" id="dropZone">
+            📥 Kéo-thả hoặc <strong>bấm để chọn nhiều tệp</strong>: PDF (cả bản scan), Word, Excel, PowerPoint, CSV, TXT, HTML, ảnh chụp...
+            <div class="hint">Trích xuất 100% cục bộ trên máy (offline-server) — không gửi tệp gốc ra Internet.</div>
+          </div>
+          <input type="file" id="attachInput" multiple style="display:none"
+            accept=".pdf,.docx,.doc,.docm,.xlsx,.xls,.xlsm,.pptx,.ppt,.odt,.ods,.odp,.csv,.tsv,.txt,.md,.json,.xml,.rtf,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" />
+          <div class="attach-list" id="attachList"></div>
+
+          <div class="src-tabs">
+            <button type="button" class="tab-pill active" id="srcTabText">Văn bản trích xuất</button>
+            <button type="button" class="tab-pill" id="srcTabPdf">Xem trang PDF / ảnh</button>
+            <span style="flex:1"></span>
+            <button type="button" class="btn btn-sm" id="pdfZoomOut" title="Thu nhỏ">－</button>
+            <button type="button" class="btn btn-sm" id="pdfZoomIn" title="Phóng to">＋</button>
+            <button type="button" class="btn btn-sm" id="btnForceOcr" title="Ép kết xuất trang & OCR lại các tệp PDF / ảnh">🔄 Ép OCR</button>
+          </div>
+          <div class="ocr-banner" id="ocrBanner">
+            <div id="ocrBannerText"></div>
+            <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-soft" id="btnVisionOcr">👁️ Nhận diện bằng AI Vision</button>
+            </div>
+          </div>
+          <textarea id="srcTextArea" placeholder="Nội dung trích xuất từ các tệp đính kèm sẽ hiện ở đây (có thể sửa / dán thêm trực tiếp)..."></textarea>
+          <div id="pdfPagesView"><div class="hint">Chưa có trang PDF / ảnh nào được kết xuất.</div></div>
+        </div>
+
+        <div class="left-foot">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <label for="directiveInput" style="margin:0;">Yêu cầu bổ sung / Ý chỉ đạo</label>
+            <div class="mask-tools">
+              <select id="maskCatSel" title="Loại thông tin cần mã hóa"></select>
+              <button type="button" class="btn btn-sm" id="btnMaskSelection" title="Bôi đen 1 cụm từ trong ô Yêu cầu hoặc Văn bản trích xuất, rồi bấm để luôn mã hóa cụm từ đó">🛡️ Đánh dấu mã hóa</button>
+              <button type="button" class="btn btn-sm btn-soft" id="btnOptimizePrompt">✨ Tối ưu Prompt</button>
+            </div>
+          </div>
+          <textarea id="directiveInput" placeholder="VD: Bám sát mục tiêu và thời hạn của văn bản cấp trên; phân công rõ Phòng/Ban chủ trì, phối hợp..."></textarea>
+          <div class="row" style="margin-top:6px;">
+            <div class="grow">
+              <select id="thinkTierSel" title="Mức độ tư duy">
+                <option value="fast">⚡ Nhanh (1 lượt soạn)</option>
+                <option value="pro" selected>🧠 Suy nghĩ kỹ (Pro High — phân tích 5 bước)</option>
+                <option value="ultra">🔬 Cực sâu (Ultra — thẩm định phản biện)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-danger" id="btnStop" style="display:none;">⏹ Dừng</button>
+            <button type="button" class="btn btn-dark" id="btnRun">🚀 Thực hiện AI</button>
+          </div>
+          <div class="privacy-note">Lưu ý: Lớp bảo mật chỉ giảm thiểu rủi ro lộ thông tin nhạy cảm — tuyệt đối không xử lý văn bản MẬT bằng AI Cloud.</div>
+        </div>
+      </section>
+
+      <div class="splitter" id="splitter" title="Kéo để đổi độ rộng 2 cột"></div>
+
+      <!-- CỘT PHẢI: KẾT QUẢ -->
+      <section class="col col-right">
+        <div class="right-hdr">
+          <div class="seg" id="viewTabs">
+            <button type="button" class="seg-btn active" data-view="pretty">Xem đẹp</button>
+            <button type="button" class="seg-btn" data-view="edit">Chỉnh sửa</button>
+            <button type="button" class="seg-btn" data-view="form">Biểu mẫu</button>
+            <button type="button" class="seg-btn" data-view="analysis">Phân tích &amp; Bảo mật</button>
+          </div>
+          <span style="flex:1"></span>
+          <button type="button" class="btn btn-sm" id="btnCopy">📋 Sao chép</button>
+        </div>
+
+        <div class="view active" id="viewPretty">
+          <div class="paper-wrap"><div class="paper" id="prettyPaper"></div></div>
+        </div>
+        <div class="view" id="viewEdit">
+          <textarea id="draftEditor" placeholder="Bản dự thảo Markdown (có thể chỉnh sửa trực tiếp trước khi chèn vào Word)..."></textarea>
+        </div>
+        <div class="view" id="viewForm">
+          <div class="panel-pad">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <strong style="color:var(--primary);">Kế hoạch điền bảng Word đang chọn</strong>
+              <span style="flex:1"></span>
+              <button type="button" class="btn btn-sm btn-primary" id="btnGenTablePlan">🧮 Lập kế hoạch điền bảng</button>
+            </div>
+            <div class="hint">Đặt con trỏ vào bảng trong Word → bấm "Đọc lại từ Word" → đính kèm tệp số liệu → "Lập kế hoạch điền bảng". AI chỉ điền ô / nối dòng, giữ nguyên định dạng bảng gốc.</div>
+            <div id="tablePlanView" style="margin-top:10px;"></div>
+          </div>
+        </div>
+        <div class="view" id="viewAnalysis">
+          <div class="panel-pad">
+            <div class="sec-title" style="margin-top:0;">Nhật ký phân tích tham mưu &amp; thẩm định</div>
+            <div class="md-box" id="analysisView">Chưa có phân tích. Chọn mức "Suy nghĩ kỹ" hoặc "Cực sâu" để AI lập phân tích 5 bước trước khi soạn.</div>
+            <div class="sec-title">Bảng mã hóa ẩn danh của phiên (chỉ lưu trên máy này)</div>
+            <div id="maskedTokensView" class="hint">Chưa có thông tin nào được mã hóa.</div>
+          </div>
+        </div>
+
+        <div class="fmt-bar">
+          <div class="fmt-hdr" id="fmtToggle"><span>Thể thức &amp; Cấu trúc khi chèn Word</span><span id="fmtToggleIcon">Thu gọn ▾</span></div>
+          <div class="fmt-body" id="fmtBody">
+            <div>
+              <label for="fmtLevelSel">Cấp ban hành</label>
+              <select id="fmtLevelSel"></select>
+            </div>
+            <div class="span2">
+              <label for="fmtUnitSel" id="fmtUnitLabel">Đơn vị ban hành</label>
+              <select id="fmtUnitSel"></select>
+            </div>
+            <div>
+              <label for="fmtDocTypeSel">Loại văn bản</label>
+              <select id="fmtDocTypeSel"></select>
+            </div>
+            <div>
+              <label for="fmtSignerRoleSel">Chức vụ ký</label>
+              <select id="fmtSignerRoleSel"></select>
+            </div>
+            <div>
+              <label for="fmtSignerNameSel">Người ký</label>
+              <select id="fmtSignerNameSel"></select>
+              <input type="text" id="fmtSignerManual" placeholder="Nhập họ và tên..." style="display:none;margin-top:4px;" />
+            </div>
+            <div class="span2">
+              <label for="fmtRecipients">Nơi nhận</label>
+              <textarea id="fmtRecipients"></textarea>
+            </div>
+            <div>
+              <label class="chk-line" style="margin-top:16px;"><input type="checkbox" id="fmtApprovalChk" /> Kèm ô Ý kiến phê duyệt (D-Office)</label>
+              <select id="fmtApprovalRoleSel" style="margin-top:4px;">
+                <option value="Giám đốc">Giám đốc</option>
+                <option value="Phó Giám đốc" selected>Phó Giám đốc</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <input type="text" class="grow" id="refineInput" placeholder="Tinh chỉnh cùng AI (Enter để gửi) — VD: bổ sung mục kinh phí, rút gọn phần căn cứ..." />
+          <button type="button" class="btn btn-soft" id="btnRefine">✨ Tinh chỉnh</button>
+        </div>
+        <div class="action-bar" style="border-top:none;padding-top:0;">
+          <button type="button" class="btn btn-success" id="btnInsertDoc">📥 Chèn văn bản chuẩn vào Word</button>
+          <button type="button" class="btn btn-primary" id="btnReplaceSel">🔄 Thay thế vùng đang chọn</button>
+          <button type="button" class="btn" id="btnApplyTable">📊 Điền vào bảng đang chọn</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="ftr">
+      <span id="stageText">Sẵn sàng. Chọn mẫu, đính kèm tài liệu nguồn và bấm "Thực hiện AI".</span>
+      <span id="elapsedText" style="color:var(--muted);"></span>
+      <span class="badge" id="providerBadge">AI</span>
+      <span class="badge shield-on" id="shieldToggleBtn" title="Bấm để BẬT / TẮT Bảo mật ẩn danh 7 lớp">🛡️ Bảo mật 7 lớp: BẬT</span>
+      <button type="button" class="btn btn-sm" id="btnClose">Đóng</button>
+    </footer>
+  </div>
+
+  <!-- MODAL XÁC NHẬN CHUNG -->
+  <div class="modal-bd" id="cmpModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-hdr" id="cmpModalTitle">Xác nhận</div>
+      <div class="modal-body"><p id="cmpModalMsg" style="margin:0;line-height:1.5;white-space:pre-line;"></p></div>
+      <div class="modal-ftr" id="cmpModalActions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL LỊCH SỬ -->
+  <div class="modal-bd" id="historyModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:640px;height:80vh;">
+      <div class="modal-hdr"><span>🕘 Kho lịch sử soạn thảo (tối đa 40 phiên)</span><button type="button" class="icon-btn" id="btnHistoryClose" style="font-size:16px;">✕</button></div>
+      <div class="modal-body">
+        <input type="text" id="historySearch" placeholder="Tìm theo trích yếu, loại văn bản, nội dung..." />
+        <div id="historyList" style="margin-top:8px;"></div>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" class="btn btn-danger" id="btnHistoryClearAll">🗑️ Xóa toàn bộ lịch sử</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SỬA PROMPT -->
+  <div class="modal-bd" id="promptEditModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:760px;height:86vh;">
+      <div class="modal-hdr"><span>✏️ Sửa Mẫu Prompt</span><button type="button" class="icon-btn" id="btnPeClose" style="font-size:16px;">✕</button></div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+          <div><label for="peTitle">Tên mẫu</label><input type="text" id="peTitle" /></div>
+          <div><label for="peDocType">Loại văn bản</label><input type="text" id="peDocType" /></div>
+          <div><label for="peCodeSuffix">Hậu tố Số/Ký hiệu</label><input type="text" id="peCodeSuffix" /></div>
+        </div>
+        <div><label for="peDirective">Yêu cầu bổ sung mặc định</label><textarea id="peDirective" style="height:54px;"></textarea></div>
+        <div style="flex:1;display:flex;flex-direction:column;min-height:200px;">
+          <label for="peSystem">Nội dung chỉ dẫn hệ thống (System Prompt)</label>
+          <textarea id="peSystem" style="flex:1;font-size:12px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" class="btn" id="btnPeCancel">Hủy</button>
+        <button type="button" class="btn btn-primary" id="btnPeSave">💾 Lưu mẫu Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/word-utils.js?v=36"></script>
+  <script src="js/storage-manager.js?v=36"></script>
+  <script src="js/catalog-loader.js?v=36"></script>
+  <script src="js/profiles-config.js?v=36"></script>
+  <script src="js/template-builder.js?v=36"></script>
+  <script src="js/privacy-shield.js?v=36"></script>
+  <script src="js/ai-composer-engine.js?v=36"></script>
+  <script src="js/ai-composer.js?v=36"></script>
+</body>
+</html>

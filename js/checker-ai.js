@@ -139,10 +139,54 @@ window.PCDT = window.PCDT || {};
     return parseLooseJson(rawText, expectArray);
   }
 
+  async function callOpenAiCompatJson(prompt, stepLabel, aiCfg, expectArray = false) {
+    const cfg = aiCfg || (PCDT.getAiSettings ? PCDT.getAiSettings() : {});
+    const model = (cfg.openaiModel || "gpt-4o-mini").trim();
+    const gatewayUrl = (cfg.openaiUrl || "https://api.openai.com/v1").trim();
+    const apiKey = (cfg.openaiKey || "").trim();
+
+    PCDT.setStatus(`${stepLabel} (${model})...`);
+    const response = await fetch("/api/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "openai_compat",
+        gatewayUrl,
+        apiKey,
+        model,
+        stream: false,
+        temperature: 0,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Bạn là chuyên gia rà soát văn bản hành chính tiếng Việt. Luôn trả về duy nhất JSON hợp lệ theo đúng cấu trúc được yêu cầu, không giải thích thêm."
+          },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      let errMsg = `Lỗi máy chủ AI (${response.status})`;
+      try {
+        const errJson = await response.json();
+        if (errJson.error) errMsg = typeof errJson.error === "string" ? errJson.error : JSON.stringify(errJson.error);
+      } catch (_e) {}
+      throw new Error(errMsg);
+    }
+    const data = await response.json();
+    const rawText = data.choices?.[0]?.message?.content || (expectArray ? "[]" : "{}");
+    return parseLooseJson(rawText, expectArray);
+  }
+
   async function callActiveAiJson(apiKey, prompt, stepLabel, expectArray = false) {
     const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
     if (aiCfg.provider === "ollama") {
       return await callOllamaJson(prompt, stepLabel, aiCfg, expectArray);
+    }
+    if (aiCfg.provider === "openai_compat") {
+      return await callOpenAiCompatJson(prompt, stepLabel, aiCfg, expectArray);
     }
     return await callGeminiJson(apiKey, prompt, stepLabel, expectArray);
   }
@@ -165,18 +209,32 @@ window.PCDT = window.PCDT || {};
   }
 
   async function detectDocumentType(apiKey, fullText) {
-    const validTypes = [
-      "Công văn",
-      "Quyết định",
-      "Tờ trình",
-      "Báo cáo",
-      "Thông báo",
-      "Kế hoạch",
-      "Biên bản",
-      "Nghị quyết",
-      "Quy định / Quy chế",
-      "Văn bản hành chính khác"
-    ];
+    // 1. Ưu tiên nhận diện tức thời từ danh-muc-loai-van-ban.csv (hỗ trợ cả các loại mở rộng HD, CTr, GM, KL...)
+    if (PCDT.detectDocTypeFromCatalog) {
+      const catMatch = PCDT.detectDocTypeFromCatalog(fullText);
+      if (catMatch) return catMatch;
+    }
+
+    const csvTypes = (PCDT.CATALOG_DOC_TYPES || []).map((d) => d.ten_loai).filter(Boolean);
+    const validTypes =
+      csvTypes.length > 0
+        ? csvTypes
+        : [
+            "Công văn",
+            "Quyết định",
+            "Tờ trình",
+            "Báo cáo",
+            "Thông báo",
+            "Kế hoạch",
+            "Biên bản",
+            "Nghị quyết",
+            "Quy định / Quy chế",
+            "Hướng dẫn",
+            "Chương trình",
+            "Giấy mời",
+            "Kết luận",
+            "Văn bản hành chính khác"
+          ];
 
     const headerLines = fullText
       .split(/\r?\n/)
@@ -223,13 +281,24 @@ ${fullText.slice(0, 1200)}
     return "Văn bản hành chính khác";
   }
 
-  // BƯỚC 2 (AI ONLINE / OLLAMA LOCAL): KIỂM TRA CHÍNH TẢ & NGÔN NGỮ
+  // BƯỚC 2 (AI ONLINE / OLLAMA LOCAL): KIỂM TRA CHÍNH TẢ & NGÔN NGỮ (TỰ BẢO VỆ QUA PRIVACY SHIELD)
   async function runStep2Spelling(apiKey, documentText) {
     const globalIgnoreSection = PCDT.buildGlobalIgnorePromptSection();
     const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
     const isOllama = aiCfg.provider === "ollama";
 
-    const chunks = isOllama ? splitTextIntoChunks(documentText, 3800) : [documentText];
+    const useShield = PCDT.PrivacyShield && PCDT.PrivacyShield.isShieldActiveForAiConfig(aiCfg);
+    const shieldSession = useShield ? PCDT.PrivacyShield.createSession() : null;
+    let workingText = documentText;
+    let shieldRuleNote = "";
+    if (useShield) {
+      const mRes = PCDT.PrivacyShield.maskText(documentText, shieldSession);
+      const audited = PCDT.PrivacyShield.auditAndSanitizeOutbound(mRes.maskedText, shieldSession);
+      workingText = audited.sanitizedText;
+      shieldRuleNote = PCDT.PrivacyShield.buildMaskingSystemInstruction(shieldSession);
+    }
+
+    const chunks = isOllama ? splitTextIntoChunks(workingText, 3800) : [workingText];
     const allIssues = [];
     const seenQuotes = new Set();
 
@@ -245,7 +314,7 @@ NHIỆM VỤ DUY NHẤT: Chỉ kiểm tra lỗi CHÍNH TẢ, lỗi ĐÁNH MÁY, 
 KHÔNG kiểm tra thể thức, KHÔNG kiểm tra lề/font, KHÔNG kiểm tra pháp lý hay nơi nhận.
 KHÔNG báo lỗi thiếu dấu cách giữa hai dòng khác nhau (vì văn bản đã được tách dòng theo bố cục trình bày).
 Chỉ báo lỗi khi CHẮC CHẮN SAI (không bắt lỗi danh từ riêng, tên viết tắt ngành điện như EVN, EVNSPC, PCĐT, TBA, kV, MW...).
-${globalIgnoreSection}
+${shieldRuleNote}${globalIgnoreSection}
 CHỈ TRẢ VỀ JSON dạng {"issues": [...]} hoặc mảng JSON hợp lệ với mỗi phần tử theo cấu trúc:
 {
   "category": "Chính tả",
@@ -262,7 +331,8 @@ Nội dung văn bản:
 ${chunks[i]}
 """
 `;
-      const res = await callActiveAiJson(apiKey, prompt, chunkLabel, true);
+      const rawRes = await callActiveAiJson(apiKey, prompt, chunkLabel, true);
+      const res = useShield ? PCDT.PrivacyShield.unmaskIssuesArray(rawRes, shieldSession) : rawRes;
       if (Array.isArray(res)) {
         for (const it of res) {
           if (!it || !it.issue) continue;
@@ -375,6 +445,19 @@ QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
 
   async function runStep3FormatAndValidity(apiKey, documentText, docType, profileId = "pcdt") {
     const activeProfile = profileId || (PCDT.getActiveProfileId ? PCDT.getActiveProfileId() : "pcdt");
+    const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
+    const useShield = PCDT.PrivacyShield && PCDT.PrivacyShield.isShieldActiveForAiConfig(aiCfg);
+    const shieldSession = useShield ? PCDT.PrivacyShield.createSession() : null;
+
+    let safeDocText = documentText;
+    let shieldNote = "";
+    if (useShield) {
+      const mRes = PCDT.PrivacyShield.maskText(documentText, shieldSession);
+      const audited = PCDT.PrivacyShield.auditAndSanitizeOutbound(mRes.maskedText, shieldSession);
+      safeDocText = audited.sanitizedText;
+      shieldNote = PCDT.PrivacyShield.buildMaskingSystemInstruction(shieldSession);
+    }
+
     const customRules = localStorage.getItem("custom_rules_text") || "";
     const customRulesSection = customRules
       ? `\nQUY ĐỊNH NỘI BỘ BẮT BUỘC ƯU TIÊN ÁP DỤNG (nếu khác chuẩn chung thì ưu tiên theo quy định này):\n"""\n${customRules}\n"""\n`
@@ -391,7 +474,7 @@ ${profileMeta.rules}
 NHIỆM VỤ: Chỉ kiểm tra CẤU TRÚC THỂ THỨC, VĂN PHONG CÔNG VỤ và TÍNH HỢP LỆ/LOGIC của văn bản theo đúng loại "${docType}".
 TUYỆT ĐỐI KHÔNG lặp lại các lỗi đã kiểm tra ở bước trước: KHÔNG báo lỗi chính tả/đánh máy, KHÔNG báo lỗi font chữ/cỡ chữ/căn lề, KHÔNG báo lỗi thiếu "Số:" hay thiếu "./.".
 KHÔNG tự bịa số liệu hoặc căn cứ thay thế khi đề xuất; nếu thiếu thông tin thì ghi rõ cần bổ sung.
-
+${shieldNote}
 Hãy rà soát tuần tự theo danh mục kiểm tra cố định sau:
 1. Tên cơ quan ban hành, Địa danh và ngày tháng năm (viết đầy đủ ngày tháng, số < 10 và tháng 1, 2 thêm số 0).
 2. Tiêu chí riêng cho loại "${docType}":
@@ -416,10 +499,11 @@ Nếu không phát hiện lỗi nào, trả về {"issues": []}.
 
 Nội dung văn bản:
 """
-${documentText}
+${safeDocText}
 """
 `;
-    const res = await callActiveAiJson(apiKey, prompt, `Bước 3/3: Kiểm tra thể thức & hợp lệ (${docType})`, true);
+    const rawRes = await callActiveAiJson(apiKey, prompt, `Bước 3/3: Kiểm tra thể thức & hợp lệ (${docType})`, true);
+    const res = useShield ? PCDT.PrivacyShield.unmaskIssuesArray(rawRes, shieldSession) : rawRes;
     return Array.isArray(res) ? res : [];
   }
 

@@ -1,0 +1,18 @@
+﻿ten_loai,ma_viet_tat,khoi_ap_dung,co_ten_loai_tren_vb,tu_khoa_nhan_dien,ghi_chu
+Công văn,CV,pcdt|dang|doan|congdoan,0,V/v,Khối PCĐT & Công đoàn không ghi chữ CV trong số ký hiệu; Đảng/Đoàn ghi -CV/
+Quyết định,QĐ,pcdt|dang|doan|congdoan,1,QUYẾT ĐỊNH,Văn bản có tên loại
+Tờ trình,TTr,pcdt|dang|doan|congdoan,1,TỜ TRÌNH,Văn bản có tên loại
+Báo cáo,BC,pcdt|dang|doan|congdoan,1,BÁO CÁO,Văn bản có tên loại
+Kế hoạch,KH,pcdt|dang|doan|congdoan,1,KẾ HOẠCH,Văn bản có tên loại
+Thông báo,TB,pcdt|dang|doan|congdoan,1,THÔNG BÁO,Văn bản có tên loại
+Biên bản,BB,pcdt|dang|doan|congdoan,1,BIÊN BẢN,Văn bản có tên loại
+Nghị quyết,NQ,pcdt|dang|doan|congdoan,1,NGHỊ QUYẾT,Thường dùng cho Đảng / Đoàn / Công đoàn / HĐTV
+Quy định / Quy chế,QĐ|QC,pcdt|dang|doan|congdoan,1,QUY ĐỊNH|QUY CHẾ,Văn bản quy định/quy chế nội bộ
+Hướng dẫn,HD,pcdt|dang|doan|congdoan,1,HƯỚNG DẪN,Mở rộng - thường dùng Đảng/Đoàn/Công đoàn
+Chương trình,CTr,pcdt|dang|doan|congdoan,1,CHƯƠNG TRÌNH,Mở rộng - chương trình công tác
+Giấy mời,GM,pcdt|dang|doan|congdoan,1,GIẤY MỜI,Mở rộng - giấy mời họp/hội nghị
+Kết luận,KL,pcdt|dang|doan|congdoan,1,KẾT LUẬN,Mở rộng - kết luận hội nghị/Đảng ủy
+Chỉ thị,CT,dang|doan|congdoan,1,CHỈ THỊ,Mở rộng - văn bản Đảng/Đoàn
+Công điện,CĐ,pcdt|dang|doan|congdoan,1,CÔNG ĐIỆN,Mở rộng - công điện khẩn
+Giấy giới thiệu,GGT,pcdt|dang|doan|congdoan,1,GIẤY GIỚI THIỆU,Mở rộng - giấy giới thiệu công tác
+Văn bản hành chính khác,,pcdt|dang|doan|congdoan,0,,Loại dự phòng khi không khớp các loại trên

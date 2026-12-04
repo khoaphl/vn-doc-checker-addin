@@ -5,11 +5,11 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>9b2c3d4e-5f6a-789b-cdef-1023456789ab</Id>
-  <Version>1.2.0.0</Version>
+  <Version>2.6.0.0</Version>
   <ProviderName>PC Đồng Tháp</ProviderName>
   <DefaultLocale>vi-VN</DefaultLocale>
   <DisplayName DefaultValue="Rà soát văn bản Offline (PC Đồng Tháp)" />
-  <Description DefaultValue="Phiên bản chạy 100% Offline qua localhost: kiểm tra thể thức NĐ 30, chính tả 3 lớp và chuẩn hóa văn bản." />
+  <Description DefaultValue="Phiên bản v2.6 Offline: Tách Chèn Thể thức &amp; Tạo Mẫu VB (22 mẫu QĐ 739/EVN), Tờ trình nội bộ đồng trình D-Office, Phân cấp Cơ quan 4 cấp và Danh bạ Người ký CSV." />
   <IconUrl DefaultValue="https://localhost:8443/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="https://localhost:8443/assets/icon-80.png" />
   <SupportUrl DefaultValue="https://localhost:8443/taskpane.html" />
@@ -33,25 +33,27 @@
             <Description resid="GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
+          <FunctionFile resid="Commands.Url" />
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="PCDT.OfflineGroup">
-                <Label resid="PCDT.GroupLabel" />
+            <CustomTab id="PCDT.CustomTab">
+              <!-- NHÓM 1: ĐIỀU KHIỂN -->
+              <Group id="PCDT.GrpControl">
+                <Label resid="Grp.Control.Label" />
                 <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
+                  <bt:Image size="16" resid="Ico.Review.16" />
+                  <bt:Image size="32" resid="Ico.Review.32" />
+                  <bt:Image size="80" resid="Ico.Review.80" />
                 </Icon>
-                <Control xsi:type="Button" id="PCDT.OfflineTaskpaneButton">
-                  <Label resid="TaskpaneButton.Label" />
+                <Control xsi:type="Button" id="PCDT.BtnOpenPane">
+                  <Label resid="Btn.OpenPane.Label" />
                   <Supertip>
-                    <Title resid="TaskpaneButton.Label" />
-                    <Description resid="TaskpaneButton.Tooltip" />
+                    <Title resid="Btn.OpenPane.Label" />
+                    <Description resid="Btn.OpenPane.Tip" />
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.16x16" />
-                    <bt:Image size="32" resid="Icon.32x32" />
-                    <bt:Image size="80" resid="Icon.80x80" />
+                    <bt:Image size="16" resid="Ico.Review.16" />
+                    <bt:Image size="32" resid="Ico.Review.32" />
+                    <bt:Image size="80" resid="Ico.Review.80" />
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>ButtonIdOffline1</TaskpaneId>
@@ -59,7 +61,700 @@
                   </Action>
                 </Control>
               </Group>
-            </OfficeTab>
+
+              <!-- NHÓM 2: CHUẨN HÓA NĐ 30 & CĂN LỀ A4 -->
+              <Group id="PCDT.GrpFormat">
+                <Label resid="Grp.Format.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Ico.Format.16" />
+                  <bt:Image size="32" resid="Ico.Format.32" />
+                  <bt:Image size="80" resid="Ico.Format.80" />
+                </Icon>
+                <Control xsi:type="Menu" id="PCDT.MenuFormat">
+                  <Label resid="Menu.Format.Label" />
+                  <Supertip>
+                    <Title resid="Menu.Format.Label" />
+                    <Description resid="Menu.Format.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.Format.16" />
+                    <bt:Image size="32" resid="Ico.Format.32" />
+                    <bt:Image size="80" resid="Ico.Format.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemFmtAll">
+                      <Label resid="Item.FmtAll.Label" />
+                      <Supertip>
+                        <Title resid="Item.FmtAll.Label" />
+                        <Description resid="Item.FmtAll.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Format.16" />
+                        <bt:Image size="32" resid="Ico.Format.32" />
+                        <bt:Image size="80" resid="Ico.Format.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdFormatAllDefault</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemFmtSel">
+                      <Label resid="Item.FmtSel.Label" />
+                      <Supertip>
+                        <Title resid="Item.FmtSel.Label" />
+                        <Description resid="Item.FmtSel.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.FmtSel.16" />
+                        <bt:Image size="32" resid="Ico.FmtSel.32" />
+                        <bt:Image size="80" resid="Ico.FmtSel.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdFormatSelection</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemFmtPunct">
+                      <Label resid="Item.FmtPunct.Label" />
+                      <Supertip>
+                        <Title resid="Item.FmtPunct.Label" />
+                        <Description resid="Item.FmtPunct.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.CleanMd.16" />
+                        <bt:Image size="32" resid="Ico.CleanMd.32" />
+                        <bt:Image size="80" resid="Ico.CleanMd.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdFormatPunctuationFont</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemLegacyFont">
+                      <Label resid="Item.LegacyFont.Label" />
+                      <Supertip>
+                        <Title resid="Item.LegacyFont.Label" />
+                        <Description resid="Item.LegacyFont.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Legacy.16" />
+                        <bt:Image size="32" resid="Ico.Legacy.32" />
+                        <bt:Image size="80" resid="Ico.Legacy.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdConvertLegacyFonts</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemCondense">
+                      <Label resid="Item.Condense.Label" />
+                      <Supertip>
+                        <Title resid="Item.Condense.Label" />
+                        <Description resid="Item.Condense.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Condense.16" />
+                        <bt:Image size="32" resid="Ico.Condense.32" />
+                        <bt:Image size="80" resid="Ico.Condense.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdCondenseLine</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+                <Control xsi:type="Menu" id="PCDT.MenuMargins">
+                  <Label resid="Menu.Margins.Label" />
+                  <Supertip>
+                    <Title resid="Menu.Margins.Label" />
+                    <Description resid="Menu.Margins.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.PageSetup.16" />
+                    <bt:Image size="32" resid="Ico.PageSetup.32" />
+                    <bt:Image size="80" resid="Ico.PageSetup.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemQuickA4">
+                      <Label resid="Item.QuickA4.Label" />
+                      <Supertip>
+                        <Title resid="Item.QuickA4.Label" />
+                        <Description resid="Item.QuickA4.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.MarginQ.16" />
+                        <bt:Image size="32" resid="Ico.MarginQ.32" />
+                        <bt:Image size="80" resid="Ico.MarginQ.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdQuickMarginsA4</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemPageSetup">
+                      <Label resid="Item.PageSetup.Label" />
+                      <Supertip>
+                        <Title resid="Item.PageSetup.Label" />
+                        <Description resid="Item.PageSetup.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.PageSetup.16" />
+                        <bt:Image size="32" resid="Ico.PageSetup.32" />
+                        <bt:Image size="80" resid="Ico.PageSetup.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenPageSetupDialog</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+              </Group>
+
+              <!-- NHÓM 3: THỂ THỨC & MẪU -->
+              <Group id="PCDT.GrpTemplate">
+                <Label resid="Grp.Template.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Ico.Template.16" />
+                  <bt:Image size="32" resid="Ico.Template.32" />
+                  <bt:Image size="80" resid="Ico.Template.80" />
+                </Icon>
+                <!-- Nút 1: CHÈN THỂ THỨC (6 lệnh) -->
+                <Control xsi:type="Menu" id="PCDT.MenuTemplate">
+                  <Label resid="Menu.Template.Label" />
+                  <Supertip>
+                    <Title resid="Menu.Template.Label" />
+                    <Description resid="Menu.Template.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.Template.16" />
+                    <bt:Image size="32" resid="Ico.Template.32" />
+                    <bt:Image size="80" resid="Ico.Template.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemInsHeader">
+                      <Label resid="Item.InsHeader.Label" />
+                      <Supertip>
+                        <Title resid="Item.InsHeader.Label" />
+                        <Description resid="Item.InsHeader.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Header.16" />
+                        <bt:Image size="32" resid="Ico.Header.32" />
+                        <bt:Image size="80" resid="Ico.Header.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertHeader</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemIns3CC">
+                      <Label resid="Item.Ins3CC.Label" />
+                      <Supertip>
+                        <Title resid="Item.Ins3CC.Label" />
+                        <Description resid="Item.Ins3CC.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.3CC.16" />
+                        <bt:Image size="32" resid="Ico.3CC.32" />
+                        <bt:Image size="80" resid="Ico.3CC.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertThreeCanCu</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemInsSign">
+                      <Label resid="Item.InsSign.Label" />
+                      <Supertip>
+                        <Title resid="Item.InsSign.Label" />
+                        <Description resid="Item.InsSign.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Sign.16" />
+                        <bt:Image size="32" resid="Ico.Sign.32" />
+                        <bt:Image size="80" resid="Ico.Sign.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertSignature</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemInsApproval">
+                      <Label resid="Item.InsApproval.Label" />
+                      <Supertip>
+                        <Title resid="Item.InsApproval.Label" />
+                        <Description resid="Item.InsApproval.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.InsApp.16" />
+                        <bt:Image size="32" resid="Ico.InsApp.32" />
+                        <bt:Image size="80" resid="Ico.InsApp.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenApprovalPicker</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemPageLand">
+                      <Label resid="Item.PageLand.Label" />
+                      <Supertip>
+                        <Title resid="Item.PageLand.Label" />
+                        <Description resid="Item.PageLand.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.PageLand.16" />
+                        <bt:Image size="32" resid="Ico.PageLand.32" />
+                        <bt:Image size="80" resid="Ico.PageLand.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdAddLandscapePage</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemPagePort">
+                      <Label resid="Item.PagePort.Label" />
+                      <Supertip>
+                        <Title resid="Item.PagePort.Label" />
+                        <Description resid="Item.PagePort.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.PagePort.16" />
+                        <bt:Image size="32" resid="Ico.PagePort.32" />
+                        <bt:Image size="80" resid="Ico.PagePort.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdAddPortraitPage</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+                <!-- Nút 2: TẠO MẪU VĂN BẢN (QĐ 739/EVN) -->
+                <Control xsi:type="Menu" id="PCDT.MenuDocModels">
+                  <Label resid="Menu.DocModels.Label" />
+                  <Supertip>
+                    <Title resid="Menu.DocModels.Label" />
+                    <Description resid="Menu.DocModels.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.TplGal.16" />
+                    <bt:Image size="32" resid="Ico.TplGal.32" />
+                    <bt:Image size="80" resid="Ico.TplGal.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemTplCV">
+                      <Label resid="Item.TplCV.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplCV.Label" />
+                        <Description resid="Item.TplCV.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplCV.16" />
+                        <bt:Image size="32" resid="Ico.TplCV.32" />
+                        <bt:Image size="80" resid="Ico.TplCV.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateCV</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplQD">
+                      <Label resid="Item.TplQD.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplQD.Label" />
+                        <Description resid="Item.TplQD.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplQD.16" />
+                        <bt:Image size="32" resid="Ico.TplQD.32" />
+                        <bt:Image size="80" resid="Ico.TplQD.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateQD</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplTTr">
+                      <Label resid="Item.TplTTr.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplTTr.Label" />
+                        <Description resid="Item.TplTTr.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplTTr.16" />
+                        <bt:Image size="32" resid="Ico.TplTTr.32" />
+                        <bt:Image size="80" resid="Ico.TplTTr.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateTTr</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplBC">
+                      <Label resid="Item.TplBC.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplBC.Label" />
+                        <Description resid="Item.TplBC.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplBC.16" />
+                        <bt:Image size="32" resid="Ico.TplBC.32" />
+                        <bt:Image size="80" resid="Ico.TplBC.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateBC</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplTB">
+                      <Label resid="Item.TplTB.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplTB.Label" />
+                        <Description resid="Item.TplTB.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplTB.16" />
+                        <bt:Image size="32" resid="Ico.TplTB.32" />
+                        <bt:Image size="80" resid="Ico.TplTB.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateTB</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplGM">
+                      <Label resid="Item.TplGM.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplGM.Label" />
+                        <Description resid="Item.TplGM.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplGM.16" />
+                        <bt:Image size="32" resid="Ico.TplGM.32" />
+                        <bt:Image size="80" resid="Ico.TplGM.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateGM</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplBB">
+                      <Label resid="Item.TplBB.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplBB.Label" />
+                        <Description resid="Item.TplBB.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplBB.16" />
+                        <bt:Image size="32" resid="Ico.TplBB.32" />
+                        <bt:Image size="80" resid="Ico.TplBB.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdInsertTemplateBB</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplInternal">
+                      <Label resid="Item.TplInternal.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplInternal.Label" />
+                        <Description resid="Item.TplInternal.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplInt.16" />
+                        <bt:Image size="32" resid="Ico.TplInt.32" />
+                        <bt:Image size="80" resid="Ico.TplInt.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenInternalProposal</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemTplGallery">
+                      <Label resid="Item.TplGallery.Label" />
+                      <Supertip>
+                        <Title resid="Item.TplGallery.Label" />
+                        <Description resid="Item.TplGallery.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.TplGal.16" />
+                        <bt:Image size="32" resid="Ico.TplGal.32" />
+                        <bt:Image size="80" resid="Ico.TplGal.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenTemplateGallery</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+              </Group>
+
+              <!-- NHÓM 4: KIỂM TRA & AI -->
+              <Group id="PCDT.GrpAiCheck">
+                <Label resid="Grp.AiCheck.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Ico.AiCheck.16" />
+                  <bt:Image size="32" resid="Ico.AiCheck.32" />
+                  <bt:Image size="80" resid="Ico.AiCheck.80" />
+                </Icon>
+                <Control xsi:type="Menu" id="PCDT.MenuAiCheck">
+                  <Label resid="Menu.AiCheck.Label" />
+                  <Supertip>
+                    <Title resid="Menu.AiCheck.Label" />
+                    <Description resid="Menu.AiCheck.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.AiCheck.16" />
+                    <bt:Image size="32" resid="Ico.AiCheck.32" />
+                    <bt:Image size="80" resid="Ico.AiCheck.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemQuickSpell">
+                      <Label resid="Item.QuickSpell.Label" />
+                      <Supertip>
+                        <Title resid="Item.QuickSpell.Label" />
+                        <Description resid="Item.QuickSpell.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SpellScan.16" />
+                        <bt:Image size="32" resid="Ico.SpellScan.32" />
+                        <bt:Image size="80" resid="Ico.SpellScan.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdRibbonQuickSpellCheck</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemQuickStep1">
+                      <Label resid="Item.QuickStep1.Label" />
+                      <Supertip>
+                        <Title resid="Item.QuickStep1.Label" />
+                        <Description resid="Item.QuickStep1.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.AiCheck.16" />
+                        <bt:Image size="32" resid="Ico.AiCheck.32" />
+                        <bt:Image size="80" resid="Ico.AiCheck.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdRibbonQuickStep1Check</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemClearHl">
+                      <Label resid="Item.ClearHl.Label" />
+                      <Supertip>
+                        <Title resid="Item.ClearHl.Label" />
+                        <Description resid="Item.ClearHl.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.ClearHl.16" />
+                        <bt:Image size="32" resid="Ico.ClearHl.32" />
+                        <bt:Image size="80" resid="Ico.ClearHl.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdRibbonClearHighlights</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemOpenCheckPane">
+                      <Label resid="Item.OpenCheck.Label" />
+                      <Supertip>
+                        <Title resid="Item.OpenCheck.Label" />
+                        <Description resid="Item.OpenCheck.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Review.16" />
+                        <bt:Image size="32" resid="Ico.Review.32" />
+                        <bt:Image size="80" resid="Ico.Review.80" />
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>ButtonIdOffline1</TaskpaneId>
+                        <SourceLocation resid="Taskpane.Url" />
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+              </Group>
+
+              <!-- NHÓM 5: TIỆN ÍCH THAM MƯU -->
+              <Group id="PCDT.GrpTools">
+                <Label resid="Grp.Tools.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Ico.ReadVnd.16" />
+                  <bt:Image size="32" resid="Ico.ReadVnd.32" />
+                  <bt:Image size="80" resid="Ico.ReadVnd.80" />
+                </Icon>
+                <Control xsi:type="Button" id="PCDT.BtnReadVnd">
+                  <Label resid="Btn.ReadVnd.Label" />
+                  <Supertip>
+                    <Title resid="Btn.ReadVnd.Label" />
+                    <Description resid="Btn.ReadVnd.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.ReadVnd.16" />
+                    <bt:Image size="32" resid="Ico.ReadVnd.32" />
+                    <bt:Image size="80" resid="Ico.ReadVnd.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdReadVndAppend</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="PCDT.BtnPageNum">
+                  <Label resid="Btn.PageNum.Label" />
+                  <Supertip>
+                    <Title resid="Item.PageNum.Label" />
+                    <Description resid="Item.PageNum.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.PageNum.16" />
+                    <bt:Image size="32" resid="Ico.PageNum.32" />
+                    <bt:Image size="80" resid="Ico.PageNum.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdPageNumbers</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="PCDT.BtnCleanMd">
+                  <Label resid="Btn.CleanMd.Label" />
+                  <Supertip>
+                    <Title resid="Item.CleanMd.Label" />
+                    <Description resid="Item.CleanMd.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.CleanMd.16" />
+                    <bt:Image size="32" resid="Ico.CleanMd.32" />
+                    <bt:Image size="80" resid="Ico.CleanMd.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdCleanMarkdown</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Menu" id="PCDT.MenuComments">
+                  <Label resid="Menu.Comments.Label" />
+                  <Supertip>
+                    <Title resid="Menu.Comments.Label" />
+                    <Description resid="Menu.Comments.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.DelCmt.16" />
+                    <bt:Image size="32" resid="Ico.DelCmt.32" />
+                    <bt:Image size="80" resid="Ico.DelCmt.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemDelAddinCmt">
+                      <Label resid="Item.DelAddinCmt.Label" />
+                      <Supertip>
+                        <Title resid="Item.DelAddinCmt.Label" />
+                        <Description resid="Item.DelAddinCmt.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.DelCmtAI.16" />
+                        <bt:Image size="32" resid="Ico.DelCmtAI.32" />
+                        <bt:Image size="80" resid="Ico.DelCmtAI.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdDeleteAddinComments</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemDelAllCmt">
+                      <Label resid="Item.DelAllCmt.Label" />
+                      <Supertip>
+                        <Title resid="Item.DelAllCmt.Label" />
+                        <Description resid="Item.DelAllCmt.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.DelCmtAll.16" />
+                        <bt:Image size="32" resid="Ico.DelCmtAll.32" />
+                        <bt:Image size="80" resid="Ico.DelCmtAll.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdDeleteAllComments</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+                <Control xsi:type="Button" id="PCDT.BtnQuickQr">
+                  <Label resid="Btn.QuickQr.Label" />
+                  <Supertip>
+                    <Title resid="Btn.QuickQr.Label" />
+                    <Description resid="Btn.QuickQr.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.QrCode.16" />
+                    <bt:Image size="32" resid="Ico.QrCode.32" />
+                    <bt:Image size="80" resid="Ico.QrCode.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdQuickQrFromSelection</FunctionName>
+                  </Action>
+                </Control>
+              </Group>
+
+              <!-- NHÓM 6: HỆ THỐNG (CÀI ĐẶT CHUNG, AI & QUY ĐỊNH NỘI BỘ) -->
+              <Group id="PCDT.GrpSystem">
+                <Label resid="Grp.System.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Ico.SysSet.16" />
+                  <bt:Image size="32" resid="Ico.SysSet.32" />
+                  <bt:Image size="80" resid="Ico.SysSet.80" />
+                </Icon>
+                <Control xsi:type="Menu" id="PCDT.MenuSystem">
+                  <Label resid="Menu.System.Label" />
+                  <Supertip>
+                    <Title resid="Menu.System.Label" />
+                    <Description resid="Menu.System.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.SysSet.16" />
+                    <bt:Image size="32" resid="Ico.SysSet.32" />
+                    <bt:Image size="80" resid="Ico.SysSet.80" />
+                  </Icon>
+                  <Items>
+                    <Item id="PCDT.ItemSysGen">
+                      <Label resid="Item.SysGen.Label" />
+                      <Supertip>
+                        <Title resid="Item.SysGen.Label" />
+                        <Description resid="Item.SysGen.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SysGen.16" />
+                        <bt:Image size="32" resid="Ico.SysGen.32" />
+                        <bt:Image size="80" resid="Ico.SysGen.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenSysGeneral</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemSysAi">
+                      <Label resid="Item.SysAi.Label" />
+                      <Supertip>
+                        <Title resid="Item.SysAi.Label" />
+                        <Description resid="Item.SysAi.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SysAi.16" />
+                        <bt:Image size="32" resid="Ico.SysAi.32" />
+                        <bt:Image size="80" resid="Ico.SysAi.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenSysAi</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemSysRules">
+                      <Label resid="Item.SysRules.Label" />
+                      <Supertip>
+                        <Title resid="Item.SysRules.Label" />
+                        <Description resid="Item.SysRules.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SysRules.16" />
+                        <bt:Image size="32" resid="Ico.SysRules.32" />
+                        <bt:Image size="80" resid="Ico.SysRules.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenSysRules</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemSysStudio">
+                      <Label resid="Item.Studio.Label" />
+                      <Supertip>
+                        <Title resid="Item.Studio.Label" />
+                        <Description resid="Item.Studio.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.Studio.16" />
+                        <bt:Image size="32" resid="Ico.Studio.32" />
+                        <bt:Image size="80" resid="Ico.Studio.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenSettingsStudio</FunctionName>
+                      </Action>
+                    </Item>
+                  </Items>
+                </Control>
+              </Group>
+
+              <Label resid="PCDT.CustomTabLabel" />
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -69,19 +764,231 @@
         <bt:Image id="Icon.16x16" DefaultValue="https://localhost:8443/assets/icon-16.png"/>
         <bt:Image id="Icon.32x32" DefaultValue="https://localhost:8443/assets/icon-32.png"/>
         <bt:Image id="Icon.80x80" DefaultValue="https://localhost:8443/assets/icon-80.png"/>
+        <bt:Image id="Ico.Review.16" DefaultValue="https://localhost:8443/assets/icons/review-16.png"/>
+        <bt:Image id="Ico.Review.32" DefaultValue="https://localhost:8443/assets/icons/review-32.png"/>
+        <bt:Image id="Ico.Review.80" DefaultValue="https://localhost:8443/assets/icons/review-80.png"/>
+        <bt:Image id="Ico.Format.16" DefaultValue="https://localhost:8443/assets/icons/format-16.png"/>
+        <bt:Image id="Ico.Format.32" DefaultValue="https://localhost:8443/assets/icons/format-32.png"/>
+        <bt:Image id="Ico.Format.80" DefaultValue="https://localhost:8443/assets/icons/format-80.png"/>
+        <bt:Image id="Ico.FmtSel.16" DefaultValue="https://localhost:8443/assets/icons/fmt-sel-16.png"/>
+        <bt:Image id="Ico.FmtSel.32" DefaultValue="https://localhost:8443/assets/icons/fmt-sel-32.png"/>
+        <bt:Image id="Ico.FmtSel.80" DefaultValue="https://localhost:8443/assets/icons/fmt-sel-80.png"/>
+        <bt:Image id="Ico.CleanMd.16" DefaultValue="https://localhost:8443/assets/icons/clean-md-16.png"/>
+        <bt:Image id="Ico.CleanMd.32" DefaultValue="https://localhost:8443/assets/icons/clean-md-32.png"/>
+        <bt:Image id="Ico.CleanMd.80" DefaultValue="https://localhost:8443/assets/icons/clean-md-80.png"/>
+        <bt:Image id="Ico.PageNum.16" DefaultValue="https://localhost:8443/assets/icons/page-num-16.png"/>
+        <bt:Image id="Ico.PageNum.32" DefaultValue="https://localhost:8443/assets/icons/page-num-32.png"/>
+        <bt:Image id="Ico.PageNum.80" DefaultValue="https://localhost:8443/assets/icons/page-num-80.png"/>
+        <bt:Image id="Ico.Legacy.16" DefaultValue="https://localhost:8443/assets/icons/legacy-font-16.png"/>
+        <bt:Image id="Ico.Legacy.32" DefaultValue="https://localhost:8443/assets/icons/legacy-font-32.png"/>
+        <bt:Image id="Ico.Legacy.80" DefaultValue="https://localhost:8443/assets/icons/legacy-font-80.png"/>
+        <bt:Image id="Ico.Condense.16" DefaultValue="https://localhost:8443/assets/icons/condense-16.png"/>
+        <bt:Image id="Ico.Condense.32" DefaultValue="https://localhost:8443/assets/icons/condense-32.png"/>
+        <bt:Image id="Ico.Condense.80" DefaultValue="https://localhost:8443/assets/icons/condense-80.png"/>
+        <bt:Image id="Ico.Template.16" DefaultValue="https://localhost:8443/assets/icons/template-16.png"/>
+        <bt:Image id="Ico.Template.32" DefaultValue="https://localhost:8443/assets/icons/template-32.png"/>
+        <bt:Image id="Ico.Template.80" DefaultValue="https://localhost:8443/assets/icons/template-80.png"/>
+        <bt:Image id="Ico.Header.16" DefaultValue="https://localhost:8443/assets/icons/ins-header-16.png"/>
+        <bt:Image id="Ico.Header.32" DefaultValue="https://localhost:8443/assets/icons/ins-header-32.png"/>
+        <bt:Image id="Ico.Header.80" DefaultValue="https://localhost:8443/assets/icons/ins-header-80.png"/>
+        <bt:Image id="Ico.3CC.16" DefaultValue="https://localhost:8443/assets/icons/ins-3cc-16.png"/>
+        <bt:Image id="Ico.3CC.32" DefaultValue="https://localhost:8443/assets/icons/ins-3cc-32.png"/>
+        <bt:Image id="Ico.3CC.80" DefaultValue="https://localhost:8443/assets/icons/ins-3cc-80.png"/>
+        <bt:Image id="Ico.Sign.16" DefaultValue="https://localhost:8443/assets/icons/ins-sign-16.png"/>
+        <bt:Image id="Ico.Sign.32" DefaultValue="https://localhost:8443/assets/icons/ins-sign-32.png"/>
+        <bt:Image id="Ico.Sign.80" DefaultValue="https://localhost:8443/assets/icons/ins-sign-80.png"/>
+        <bt:Image id="Ico.TplCV.16" DefaultValue="https://localhost:8443/assets/icons/tpl-cv-16.png"/>
+        <bt:Image id="Ico.TplCV.32" DefaultValue="https://localhost:8443/assets/icons/tpl-cv-32.png"/>
+        <bt:Image id="Ico.TplCV.80" DefaultValue="https://localhost:8443/assets/icons/tpl-cv-80.png"/>
+        <bt:Image id="Ico.TplQD.16" DefaultValue="https://localhost:8443/assets/icons/tpl-qd-16.png"/>
+        <bt:Image id="Ico.TplQD.32" DefaultValue="https://localhost:8443/assets/icons/tpl-qd-32.png"/>
+        <bt:Image id="Ico.TplQD.80" DefaultValue="https://localhost:8443/assets/icons/tpl-qd-80.png"/>
+        <bt:Image id="Ico.TplTTr.16" DefaultValue="https://localhost:8443/assets/icons/tpl-ttr-16.png"/>
+        <bt:Image id="Ico.TplTTr.32" DefaultValue="https://localhost:8443/assets/icons/tpl-ttr-32.png"/>
+        <bt:Image id="Ico.TplTTr.80" DefaultValue="https://localhost:8443/assets/icons/tpl-ttr-80.png"/>
+        <bt:Image id="Ico.TplBC.16" DefaultValue="https://localhost:8443/assets/icons/tpl-bc-16.png"/>
+        <bt:Image id="Ico.TplBC.32" DefaultValue="https://localhost:8443/assets/icons/tpl-bc-32.png"/>
+        <bt:Image id="Ico.TplBC.80" DefaultValue="https://localhost:8443/assets/icons/tpl-bc-80.png"/>
+        <bt:Image id="Ico.ReadVnd.16" DefaultValue="https://localhost:8443/assets/icons/read-vnd-16.png"/>
+        <bt:Image id="Ico.ReadVnd.32" DefaultValue="https://localhost:8443/assets/icons/read-vnd-32.png"/>
+        <bt:Image id="Ico.ReadVnd.80" DefaultValue="https://localhost:8443/assets/icons/read-vnd-80.png"/>
+        <bt:Image id="Ico.DelCmt.16" DefaultValue="https://localhost:8443/assets/icons/del-cmt-16.png"/>
+        <bt:Image id="Ico.DelCmt.32" DefaultValue="https://localhost:8443/assets/icons/del-cmt-32.png"/>
+        <bt:Image id="Ico.DelCmt.80" DefaultValue="https://localhost:8443/assets/icons/del-cmt-80.png"/>
+        <bt:Image id="Ico.DelCmtAI.16" DefaultValue="https://localhost:8443/assets/icons/del-cmt-addin-16.png"/>
+        <bt:Image id="Ico.DelCmtAI.32" DefaultValue="https://localhost:8443/assets/icons/del-cmt-addin-32.png"/>
+        <bt:Image id="Ico.DelCmtAI.80" DefaultValue="https://localhost:8443/assets/icons/del-cmt-addin-80.png"/>
+        <bt:Image id="Ico.DelCmtAll.16" DefaultValue="https://localhost:8443/assets/icons/del-cmt-all-16.png"/>
+        <bt:Image id="Ico.DelCmtAll.32" DefaultValue="https://localhost:8443/assets/icons/del-cmt-all-32.png"/>
+        <bt:Image id="Ico.DelCmtAll.80" DefaultValue="https://localhost:8443/assets/icons/del-cmt-all-80.png"/>
+        <bt:Image id="Ico.QrCode.16" DefaultValue="https://localhost:8443/assets/icons/qr-code-16.png"/>
+        <bt:Image id="Ico.QrCode.32" DefaultValue="https://localhost:8443/assets/icons/qr-code-32.png"/>
+        <bt:Image id="Ico.QrCode.80" DefaultValue="https://localhost:8443/assets/icons/qr-code-80.png"/>
+        <!-- v2.4 New Fluent 2-Color Icons -->
+        <bt:Image id="Ico.PageSetup.16" DefaultValue="https://localhost:8443/assets/icons/page-setup-16.png"/>
+        <bt:Image id="Ico.PageSetup.32" DefaultValue="https://localhost:8443/assets/icons/page-setup-32.png"/>
+        <bt:Image id="Ico.PageSetup.80" DefaultValue="https://localhost:8443/assets/icons/page-setup-80.png"/>
+        <bt:Image id="Ico.MarginQ.16" DefaultValue="https://localhost:8443/assets/icons/margin-quick-16.png"/>
+        <bt:Image id="Ico.MarginQ.32" DefaultValue="https://localhost:8443/assets/icons/margin-quick-32.png"/>
+        <bt:Image id="Ico.MarginQ.80" DefaultValue="https://localhost:8443/assets/icons/margin-quick-80.png"/>
+        <bt:Image id="Ico.AiCheck.16" DefaultValue="https://localhost:8443/assets/icons/ai-check-16.png"/>
+        <bt:Image id="Ico.AiCheck.32" DefaultValue="https://localhost:8443/assets/icons/ai-check-32.png"/>
+        <bt:Image id="Ico.AiCheck.80" DefaultValue="https://localhost:8443/assets/icons/ai-check-80.png"/>
+        <bt:Image id="Ico.SpellScan.16" DefaultValue="https://localhost:8443/assets/icons/spell-scan-16.png"/>
+        <bt:Image id="Ico.SpellScan.32" DefaultValue="https://localhost:8443/assets/icons/spell-scan-32.png"/>
+        <bt:Image id="Ico.SpellScan.80" DefaultValue="https://localhost:8443/assets/icons/spell-scan-80.png"/>
+        <bt:Image id="Ico.ClearHl.16" DefaultValue="https://localhost:8443/assets/icons/clear-hl-16.png"/>
+        <bt:Image id="Ico.ClearHl.32" DefaultValue="https://localhost:8443/assets/icons/clear-hl-32.png"/>
+        <bt:Image id="Ico.ClearHl.80" DefaultValue="https://localhost:8443/assets/icons/clear-hl-80.png"/>
+        <bt:Image id="Ico.PageLand.16" DefaultValue="https://localhost:8443/assets/icons/page-land-16.png"/>
+        <bt:Image id="Ico.PageLand.32" DefaultValue="https://localhost:8443/assets/icons/page-land-32.png"/>
+        <bt:Image id="Ico.PageLand.80" DefaultValue="https://localhost:8443/assets/icons/page-land-80.png"/>
+        <bt:Image id="Ico.PagePort.16" DefaultValue="https://localhost:8443/assets/icons/page-port-16.png"/>
+        <bt:Image id="Ico.PagePort.32" DefaultValue="https://localhost:8443/assets/icons/page-port-32.png"/>
+        <bt:Image id="Ico.PagePort.80" DefaultValue="https://localhost:8443/assets/icons/page-port-80.png"/>
+        <bt:Image id="Ico.Studio.16" DefaultValue="https://localhost:8443/assets/icons/settings-studio-16.png"/>
+        <bt:Image id="Ico.Studio.32" DefaultValue="https://localhost:8443/assets/icons/settings-studio-32.png"/>
+        <bt:Image id="Ico.Studio.80" DefaultValue="https://localhost:8443/assets/icons/settings-studio-80.png"/>
+        <!-- v2.5 New System Settings Icons -->
+        <bt:Image id="Ico.SysSet.16" DefaultValue="https://localhost:8443/assets/icons/sys-settings-16.png"/>
+        <bt:Image id="Ico.SysSet.32" DefaultValue="https://localhost:8443/assets/icons/sys-settings-32.png"/>
+        <bt:Image id="Ico.SysSet.80" DefaultValue="https://localhost:8443/assets/icons/sys-settings-80.png"/>
+        <bt:Image id="Ico.SysGen.16" DefaultValue="https://localhost:8443/assets/icons/sys-general-16.png"/>
+        <bt:Image id="Ico.SysGen.32" DefaultValue="https://localhost:8443/assets/icons/sys-general-32.png"/>
+        <bt:Image id="Ico.SysGen.80" DefaultValue="https://localhost:8443/assets/icons/sys-general-80.png"/>
+        <bt:Image id="Ico.SysAi.16" DefaultValue="https://localhost:8443/assets/icons/sys-ai-key-16.png"/>
+        <bt:Image id="Ico.SysAi.32" DefaultValue="https://localhost:8443/assets/icons/sys-ai-key-32.png"/>
+        <bt:Image id="Ico.SysAi.80" DefaultValue="https://localhost:8443/assets/icons/sys-ai-key-80.png"/>
+        <bt:Image id="Ico.SysRules.16" DefaultValue="https://localhost:8443/assets/icons/sys-rules-16.png"/>
+        <bt:Image id="Ico.SysRules.32" DefaultValue="https://localhost:8443/assets/icons/sys-rules-32.png"/>
+        <bt:Image id="Ico.SysRules.80" DefaultValue="https://localhost:8443/assets/icons/sys-rules-80.png"/>
+        <!-- v2.6 Split Templates & QĐ 739 Icons -->
+        <bt:Image id="Ico.TplGal.16" DefaultValue="https://localhost:8443/assets/icons/tpl-gallery-16.png"/>
+        <bt:Image id="Ico.TplGal.32" DefaultValue="https://localhost:8443/assets/icons/tpl-gallery-32.png"/>
+        <bt:Image id="Ico.TplGal.80" DefaultValue="https://localhost:8443/assets/icons/tpl-gallery-80.png"/>
+        <bt:Image id="Ico.InsApp.16" DefaultValue="https://localhost:8443/assets/icons/ins-approval-16.png"/>
+        <bt:Image id="Ico.InsApp.32" DefaultValue="https://localhost:8443/assets/icons/ins-approval-32.png"/>
+        <bt:Image id="Ico.InsApp.80" DefaultValue="https://localhost:8443/assets/icons/ins-approval-80.png"/>
+        <bt:Image id="Ico.TplInt.16" DefaultValue="https://localhost:8443/assets/icons/tpl-internal-16.png"/>
+        <bt:Image id="Ico.TplInt.32" DefaultValue="https://localhost:8443/assets/icons/tpl-internal-32.png"/>
+        <bt:Image id="Ico.TplInt.80" DefaultValue="https://localhost:8443/assets/icons/tpl-internal-80.png"/>
+        <bt:Image id="Ico.TplTB.16" DefaultValue="https://localhost:8443/assets/icons/tpl-tb-16.png"/>
+        <bt:Image id="Ico.TplTB.32" DefaultValue="https://localhost:8443/assets/icons/tpl-tb-32.png"/>
+        <bt:Image id="Ico.TplTB.80" DefaultValue="https://localhost:8443/assets/icons/tpl-tb-80.png"/>
+        <bt:Image id="Ico.TplGM.16" DefaultValue="https://localhost:8443/assets/icons/tpl-gm-16.png"/>
+        <bt:Image id="Ico.TplGM.32" DefaultValue="https://localhost:8443/assets/icons/tpl-gm-32.png"/>
+        <bt:Image id="Ico.TplGM.80" DefaultValue="https://localhost:8443/assets/icons/tpl-gm-80.png"/>
+        <bt:Image id="Ico.TplBB.16" DefaultValue="https://localhost:8443/assets/icons/tpl-bb-16.png"/>
+        <bt:Image id="Ico.TplBB.32" DefaultValue="https://localhost:8443/assets/icons/tpl-bb-32.png"/>
+        <bt:Image id="Ico.TplBB.80" DefaultValue="https://localhost:8443/assets/icons/tpl-bb-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://localhost:8443/taskpane.html"/>
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:8443/taskpane.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:8443/commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="Rà soát văn bản Offline - PC Đồng Tháp"/>
-        <bt:String id="PCDT.GroupLabel" DefaultValue="PC Đồng Tháp"/>
-        <bt:String id="TaskpaneButton.Label" DefaultValue="Rà soát văn bản"/>
+        <bt:String id="GetStarted.Title" DefaultValue="PC Đồng Tháp - Văn bản v2.6"/>
+        <bt:String id="PCDT.CustomTabLabel" DefaultValue="PC Đồng Tháp"/>
+        <bt:String id="Grp.Control.Label" DefaultValue="Điều khiển"/>
+        <bt:String id="Btn.OpenPane.Label" DefaultValue="Rà soát &amp; Bảng điều khiển"/>
+        <bt:String id="Grp.Format.Label" DefaultValue="Chuẩn hóa NĐ 30"/>
+        <bt:String id="Menu.Format.Label" DefaultValue="Chuẩn hóa nhanh"/>
+        <bt:String id="Item.FmtAll.Label" DefaultValue="Chuẩn hóa toàn văn theo QC"/>
+        <bt:String id="Item.FmtSel.Label" DefaultValue="Chuẩn hóa vùng đang chọn"/>
+        <bt:String id="Item.FmtPunct.Label" DefaultValue="Chuẩn hóa dấu câu &amp; phông chữ"/>
+        <bt:String id="Item.CleanMd.Label" DefaultValue="Làm sạch rác AI &amp; dòng trống"/>
+        <bt:String id="Item.PageNum.Label" DefaultValue="Đánh số trang chuẩn NĐ 30"/>
+        <bt:String id="Item.LegacyFont.Label" DefaultValue="Đổi font VNI/TCVN3 → Unicode"/>
+        <bt:String id="Item.Condense.Label" DefaultValue="Ép gọn dòng (-0.2pt)"/>
+        <bt:String id="Menu.Margins.Label" DefaultValue="Căn lề A4"/>
+        <bt:String id="Item.QuickA4.Label" DefaultValue="Áp dụng nhanh lề chuẩn A4"/>
+        <bt:String id="Item.PageSetup.Label" DefaultValue="Tùy biến lề chi tiết..."/>
+        <bt:String id="Grp.Template.Label" DefaultValue="Thể thức &amp; Mẫu"/>
+        <bt:String id="Menu.Template.Label" DefaultValue="Chèn Thể thức"/>
+        <bt:String id="Menu.DocModels.Label" DefaultValue="Tạo Mẫu VB"/>
+        <bt:String id="Item.InsHeader.Label" DefaultValue="Chèn Quốc hiệu &amp; Cơ quan"/>
+        <bt:String id="Item.Ins3CC.Label" DefaultValue="Chèn 3 Căn cứ CV 9975"/>
+        <bt:String id="Item.InsSign.Label" DefaultValue="Chèn Nơi nhận &amp; Chữ ký"/>
+        <bt:String id="Item.InsApproval.Label" DefaultValue="Chèn Ý kiến phê duyệt..."/>
+        <bt:String id="Item.TplCV.Label" DefaultValue="Công văn"/>
+        <bt:String id="Item.TplQD.Label" DefaultValue="Quyết định"/>
+        <bt:String id="Item.TplTTr.Label" DefaultValue="Tờ trình"/>
+        <bt:String id="Item.TplBC.Label" DefaultValue="Báo cáo"/>
+        <bt:String id="Item.TplTB.Label" DefaultValue="Thông báo"/>
+        <bt:String id="Item.TplGM.Label" DefaultValue="Giấy mời"/>
+        <bt:String id="Item.TplBB.Label" DefaultValue="Biên bản họp / hội nghị"/>
+        <bt:String id="Item.TplInternal.Label" DefaultValue="Tờ trình / Báo cáo nội bộ..."/>
+        <bt:String id="Item.TplGallery.Label" DefaultValue="Thư viện 22 mẫu QĐ 739..."/>
+        <bt:String id="Item.PageLand.Label" DefaultValue="Thêm trang ngang (A4 Ngang)"/>
+        <bt:String id="Item.PagePort.Label" DefaultValue="Thêm trang dọc (A4 Đứng)"/>
+        <bt:String id="Item.Studio.Label" DefaultValue="Cài đặt mẫu thể thức..."/>
+        <bt:String id="Grp.AiCheck.Label" DefaultValue="Kiểm tra &amp; AI"/>
+        <bt:String id="Menu.AiCheck.Label" DefaultValue="Kiểm tra AI"/>
+        <bt:String id="Item.QuickSpell.Label" DefaultValue="Quét nhanh Chính tả"/>
+        <bt:String id="Item.QuickStep1.Label" DefaultValue="Quét nhanh Thể thức (Bước 1)"/>
+        <bt:String id="Item.ClearHl.Label" DefaultValue="Xóa đánh dấu màu lỗi trên Word"/>
+        <bt:String id="Item.OpenCheck.Label" DefaultValue="Mở bảng Rà soát (3 bước)"/>
+        <bt:String id="Grp.Tools.Label" DefaultValue="Tiện ích Tham mưu"/>
+        <bt:String id="Btn.ReadVnd.Label" DefaultValue="Đọc tiền VND"/>
+        <bt:String id="Menu.Comments.Label" DefaultValue="Xóa Comment"/>
+        <bt:String id="Item.DelAddinCmt.Label" DefaultValue="Xóa Comment của Add-in"/>
+        <bt:String id="Item.DelAllCmt.Label" DefaultValue="Xóa toàn bộ Comment"/>
+        <bt:String id="Btn.QuickQr.Label" DefaultValue="Tạo mã QR"/>
+        <bt:String id="Btn.PageNum.Label" DefaultValue="Đánh số trang"/>
+        <bt:String id="Btn.CleanMd.Label" DefaultValue="Làm sạch AI"/>
+        <bt:String id="Grp.System.Label" DefaultValue="Hệ thống"/>
+        <bt:String id="Menu.System.Label" DefaultValue="Cài đặt"/>
+        <bt:String id="Item.SysGen.Label" DefaultValue="Cài đặt chung &amp; Phòng ban..."/>
+        <bt:String id="Item.SysAi.Label" DefaultValue="Cài đặt AI &amp; API Key..."/>
+        <bt:String id="Item.SysRules.Label" DefaultValue="Quy định nội bộ &amp; Từ điển..."/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Bấm nút 'Rà soát văn bản' trên thẻ Home để kiểm tra thể thức NĐ 30 và chính tả ngay cả khi mất mạng."/>
-        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Mở công cụ rà soát văn bản NĐ 30 &amp; chính tả (hỗ trợ chạy 100% Offline)."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'PC Đồng Tháp' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v2.6."/>
+        <bt:String id="Btn.OpenPane.Tip" DefaultValue="Mở bảng điều khiển 3 tab: Chuẩn hóa &amp; Mẫu, Rà soát 3 bước tùy chọn, Cài đặt AI cục bộ / Online."/>
+        <bt:String id="Menu.Format.Tip" DefaultValue="Các thao tác chuẩn hóa NĐ 30 nhanh không cần mở bảng điều khiển."/>
+        <bt:String id="Item.FmtAll.Tip" DefaultValue="Chuẩn hóa đồng loạt 7 mục mặc định (lề A4, phông chữ, giãn dòng, căn đều, dấu câu, đánh số trang, xóa dòng trống) theo quy chuẩn đang chọn."/>
+        <bt:String id="Item.FmtSel.Tip" DefaultValue="Chuẩn hóa Times New Roman, giãn dòng, thụt lề theo quy chuẩn đang chọn cho riêng đoạn văn đang bôi đen."/>
+        <bt:String id="Item.FmtPunct.Tip" DefaultValue="Chỉ chuẩn hóa phông chữ Times New Roman và sửa lỗi khoảng trắng thừa trước dấu câu (.,;:?!)."/>
+        <bt:String id="Item.CleanMd.Tip" DefaultValue="Xóa ký tự Markdown thừa (**, ##, ---) và dòng trống dư khi dán nội dung từ AI."/>
+        <bt:String id="Item.PageNum.Tip" DefaultValue="Đánh số trang Times New Roman 13pt, căn giữa mép trên, tự động ẩn số trang 1 theo NĐ 30."/>
+        <bt:String id="Item.LegacyFont.Tip" DefaultValue="Chuyển mã tự động các đoạn văn dùng font .VnTime (TCVN3) hoặc VNI-Times sang Unicode chuẩn."/>
+        <bt:String id="Item.Condense.Tip" DefaultValue="Ép gọn khoảng cách ký tự (-0.2pt) cho đoạn văn đang chọn để kéo chữ lẻ rớt dòng lên trên."/>
+        <bt:String id="Menu.Margins.Tip" DefaultValue="Áp dụng nhanh lề A4 hợp chuẩn hoặc mở cửa sổ thiết lập lề, khổ giấy, lề gáy trực quan."/>
+        <bt:String id="Item.QuickA4.Tip" DefaultValue="Áp dụng ngay khổ giấy A4 và 4 thông số lề chuẩn của quy chuẩn đang chọn (VD: NĐ 30 20-20-30-15mm hoặc Đoàn HD 29 20-20-30-20mm)."/>
+        <bt:String id="Item.PageSetup.Tip" DefaultValue="Mở cửa sổ trực quan thiết lập khổ giấy (A4/A5/A3/Letter), hướng đứng/ngang, 4 lề, lề gáy, Header/Footer và in 2 mặt đối xứng."/>
+        <bt:String id="Menu.Template.Tip" DefaultValue="Chèn nhanh từng thành phần thể thức: Quốc hiệu &amp; Cơ quan, 3 Căn cứ CV 9975, Nơi nhận &amp; Chữ ký, Ý kiến phê duyệt Lãnh đạo, Trang ngang / Trang dọc."/>
+        <bt:String id="Menu.DocModels.Tip" DefaultValue="Tạo nhanh khung mẫu văn bản hoàn chỉnh chuẩn Phụ lục VII QĐ 739/EVN và Tờ trình nội bộ đồng trình D-Office."/>
+        <bt:String id="Item.InsApproval.Tip" DefaultValue="Mở hộp chọn 1 hoặc 2 Lãnh đạo phê duyệt (Ban Giám đốc, Chủ tịch Công đoàn, Bí thư Đoàn TN, Bí thư Đảng ủy) và chèn đúng chuẩn 11 dòng đơn D-Office."/>
+        <bt:String id="Item.TplTB.Tip" DefaultValue="Tạo nhanh khung Thông báo chuẩn QĐ 739/EVN theo phòng ban mặc định."/>
+        <bt:String id="Item.TplGM.Tip" DefaultValue="Tạo nhanh khung Giấy mời họp, hội nghị chuẩn QĐ 739/EVN."/>
+        <bt:String id="Item.TplBB.Tip" DefaultValue="Tạo nhanh khung Biên bản họp / hội nghị (cuối trang gồm Thư ký | Chủ tọa và Nơi nhận phía dưới) chuẩn QĐ 739/EVN."/>
+        <bt:String id="Item.TplInternal.Tip" DefaultValue="Mở khung cấu hình Tờ trình / Báo cáo nội bộ: chọn 1–3 Phòng đồng trình, tự điền tên Trưởng/Phó phòng và chọn 1–2 Lãnh đạo phê duyệt (7/11 dòng D-Office)."/>
+        <bt:String id="Item.TplGallery.Tip" DefaultValue="Mở Thư viện đầy đủ 22 biểu mẫu chuẩn Phụ lục VII QĐ 739/EVN (Chỉ thị, Kế hoạch, Công điện, Giấy giới thiệu, Giấy nghỉ phép, Biên nhận, Phiếu chuyển/gửi, Thư công...)."/>
+        <bt:String id="Item.InsHeader.Tip" DefaultValue="Chèn bảng 2 cột chuẩn OOXML chứa Tên cơ quan, Số ký hiệu, Quốc hiệu/Tiêu ngữ và Địa danh ngày tháng."/>
+        <bt:String id="Item.Ins3CC.Tip" DefaultValue="Chèn chuẩn xác 3 căn cứ nền tảng (QĐ 235/EVN, QĐ 201/HĐTV, QĐ 1677 &amp; 1824/EVNSPC) theo CV 9975/PCĐT-VP."/>
+        <bt:String id="Item.InsSign.Tip" DefaultValue="Chèn bảng 2 cột chuẩn OOXML chứa mục Nơi nhận (trái) và Quyền hạn ký/Chức vụ (phải)."/>
+        <bt:String id="Item.TplCV.Tip" DefaultValue="Sinh toàn bộ khung Công văn chuẩn theo khối văn bản và quy chuẩn đã lưu."/>
+        <bt:String id="Item.TplQD.Tip" DefaultValue="Sinh toàn bộ khung Quyết định chuẩn (tự kèm 3 căn cứ CV 9975 khi dùng khối PCĐT)."/>
+        <bt:String id="Item.TplTTr.Tip" DefaultValue="Sinh toàn bộ khung Tờ trình chuẩn theo khối văn bản đang chọn."/>
+        <bt:String id="Item.TplBC.Tip" DefaultValue="Sinh toàn bộ khung Báo cáo chuẩn theo khối văn bản đang chọn."/>
+        <bt:String id="Item.PageLand.Tip" DefaultValue="Chèn ngắt phần (Next Page Section Break) và tự chuyển phần mới sang khổ giấy A4 Ngang cho bảng biểu rộng."/>
+        <bt:String id="Item.PagePort.Tip" DefaultValue="Chèn ngắt phần (Next Page Section Break) và chuyển phần tiếp theo về khổ giấy A4 Đứng chuẩn."/>
+        <bt:String id="Item.Studio.Tip" DefaultValue="Mở cửa sổ Cài đặt Hệ thống &amp; Mẫu Thể thức: tùy biến chi tiết 4 quy chuẩn, cơ quan ban hành (CSV), loại VB, chữ ký và dấu mật/khẩn."/>
+        <bt:String id="Menu.AiCheck.Tip" DefaultValue="Quét chính tả &amp; thể thức trực tiếp trên văn bản Word (tự tô màu và gắn Comment [PCĐT]) hoặc mở bảng Rà soát chi tiết."/>
+        <bt:String id="Item.QuickSpell.Tip" DefaultValue="Quét nhanh lỗi chính tả (AI đang cấu hình hoặc Từ điển 3 lớp Offline), tự tô màu vàng và gắn Comment [PCĐT] ngay trên Word."/>
+        <bt:String id="Item.QuickStep1.Tip" DefaultValue="Tự nhận diện hệ thống (PCĐT/Đảng/Đoàn/Công đoàn) và loại văn bản theo CSV, soát kỹ thuật Bước 1 và gắn Comment [PCĐT]."/>
+        <bt:String id="Item.ClearHl.Tip" DefaultValue="Xóa sạch toàn bộ màu tô đánh dấu lỗi chính tả/thể thức trên tài liệu Word hiện tại."/>
+        <bt:String id="Item.OpenCheck.Tip" DefaultValue="Mở bảng điều khiển Rà soát 3 bước chi tiết với nút Đến vị trí, Sửa 1 chạm và bỏ qua lỗi thông minh."/>
+        <bt:String id="Btn.ReadVnd.Tip" DefaultValue="Bôi đen con số tiền (VD: 54.903.814.522) rồi bấm để tự động chèn (Bằng chữ: ... đồng) ngay bên cạnh."/>
+        <bt:String id="Menu.Comments.Tip" DefaultValue="Xóa nhanh Comment: chọn chỉ xóa nhận xét của Add-in (giữ góp ý lãnh đạo) hoặc xóa toàn bộ."/>
+        <bt:String id="Item.DelAddinCmt.Tip" DefaultValue="Chỉ xóa các Comment do Add-in gắn thẻ [PCĐT], giữ nguyên bình luận của lãnh đạo và đồng nghiệp."/>
+        <bt:String id="Item.DelAllCmt.Tip" DefaultValue="Xóa toàn bộ Comment đang có trong tài liệu Word hiện tại."/>
+        <bt:String id="Btn.QuickQr.Tip" DefaultValue="Bôi đen đường dẫn URL hoặc số hiệu văn bản trong Word rồi bấm để chèn mã QR Code (100% Offline)."/>
+        <bt:String id="Menu.System.Tip" DefaultValue="Thiết lập phòng ban công tác mặc định, động cơ AI / API Key, quy định nội bộ PC Đồng Tháp và mẫu thể thức."/>
+        <bt:String id="Item.SysGen.Tip" DefaultValue="Khai báo phòng ban đang làm việc để tự động ghim và ưu tiên hiển thị mặc định khi chèn thể thức, mẫu văn bản."/>
+        <bt:String id="Item.SysAi.Tip" DefaultValue="Cấu hình động cơ AI (Gemini Online BYOK, Ollama cục bộ Offline, hoặc Chỉ Offline 3 lớp) và API Key."/>
+        <bt:String id="Item.SysRules.Tip" DefaultValue="Soạn thảo trực tiếp quy định nội bộ (đồng bộ config/quy-dinh-noi-bo.txt), quản lý từ điển tudung/tusai và danh sách bỏ qua chung."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>
