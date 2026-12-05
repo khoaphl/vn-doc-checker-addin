@@ -1,0 +1,14 @@
+{
+  "name": "offline-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "doc-extractor.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  }
+}

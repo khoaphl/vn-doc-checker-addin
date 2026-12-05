@@ -417,6 +417,34 @@ window.PCDT = window.PCDT || {};
         }
         list.push({ id: u.ma_don_vi, label: display, group: grpLabel });
       });
+
+      // Cấp Công ty (PCĐT): luôn bổ sung các Phòng/Ban tham mưu soạn văn bản (/PCĐT-ĐT, /PCĐT-VP...)
+      if (id === "pcdt" && levelId === "company") {
+        const deptCsv = (PCDT.CATALOG_UNITS || []).filter((u) => u.khoi === "pcdt" && u.cap === "dept");
+        const seenSlug = new Set(list.map((x) => x.id));
+        if (deptCsv.length > 0) {
+          deptCsv.forEach((d) => {
+            const slug = String(d.ma_don_vi || "").replace(/^dept_/i, "").toLowerCase();
+            if (!slug || seenSlug.has(slug)) return;
+            seenSlug.add(slug);
+            list.push({
+              id: slug,
+              label: `${d.don_vi_ban_hanh} (/PCĐT-${d.ky_hieu_cong_van || slug.toUpperCase()})`,
+              group: "Phòng/Ban tham mưu (Cấp Công ty)"
+            });
+          });
+        } else {
+          PCDT_DEPARTMENTS.forEach((d) => {
+            if (seenSlug.has(d.id)) return;
+            seenSlug.add(d.id);
+            list.push({
+              id: d.id,
+              label: `${d.name} (/PCĐT-${d.code})`,
+              group: "Phòng/Ban tham mưu (Cấp Công ty)"
+            });
+          });
+        }
+      }
     } else if (id === "pcdt") {
       if (levelId === "team") {
         getCompanyTeams().forEach((t) =>
@@ -734,10 +762,52 @@ window.PCDT = window.PCDT || {};
     return PCDT_UNIT_PRESETS.find((p) => p.id === presetId) || PCDT_UNIT_PRESETS[0];
   }
 
-  // --- HỒ SƠ PHÒNG BAN MẶC ĐỊNH CỦA NGƯỜI SỬ DỤNG (v2.5) ---
+  // --- CHỦ ĐỀ GIAO DIỆN & MẬT ĐỘ HIỂN THỊ (v3.1 ui-ux-pro-max) ---
+  const UI_THEME_KEY = "pcdt_ui_theme_v31";
+  const DEFAULT_UI_THEME = { theme: "classic", density: "compact" };
+
+  function getUiThemeSettings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(UI_THEME_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        const theme = ["classic", "teal", "warm", "dark"].includes(raw.theme) ? raw.theme : "classic";
+        const density = ["compact", "comfortable"].includes(raw.density) ? raw.density : "compact";
+        return { theme, density };
+      }
+    } catch (_e) {}
+    return { ...DEFAULT_UI_THEME };
+  }
+
+  function applyUiThemeToDocument(targetDoc) {
+    try {
+      const doc = targetDoc || (typeof document !== "undefined" ? document : null);
+      if (!doc || !doc.documentElement) return;
+      const cfg = getUiThemeSettings();
+      doc.documentElement.setAttribute("data-theme", cfg.theme);
+      doc.documentElement.setAttribute("data-density", cfg.density);
+    } catch (_e) {}
+  }
+
+  function saveUiThemeSettings(partial = {}) {
+    const next = { ...getUiThemeSettings(), ...(partial || {}) };
+    next.theme = ["classic", "teal", "warm", "dark"].includes(next.theme) ? next.theme : "classic";
+    next.density = ["compact", "comfortable"].includes(next.density) ? next.density : "compact";
+    try {
+      localStorage.setItem(UI_THEME_KEY, JSON.stringify(next));
+    } catch (_e) {}
+    applyUiThemeToDocument();
+    return next;
+  }
+
+  // --- HỒ SƠ NGƯỜI DÙNG MẶC ĐỊNH ĐA CHỨC DANH & PHÒNG BAN (v3.0+) ---
   const USER_DEPT_PROFILE_KEY = "pcdt_user_dept_profile_v25";
   const DEFAULT_USER_DEPT_PROFILE = {
     configured: false,
+    userName: "",
+    userAbbr: "",
+    activeRoleId: "",
+    customRoleActive: false,
+    userRoles: [],
     defaultProfileId: "pcdt",
     defaultLevel: "company",
     defaultUnitId: "vp",
@@ -753,40 +823,179 @@ window.PCDT = window.PCDT || {};
     return String(unitId || "").trim().replace(/^dept_/i, "");
   }
 
+  function normalizeUserRoleEntry(r) {
+    const rawGrp = String((r && (r.orgGroup || r.profileId)) || "pcdt").trim().toLowerCase();
+    const orgGroup = ["pcdt", "dang", "congdoan", "doan", "team"].includes(rawGrp) ? rawGrp : "pcdt";
+    const profileId = orgGroup === "team" ? "pcdt" : orgGroup;
+    const level = orgGroup === "team" ? "team" : String((r && r.level) || "company").trim();
+    let unitId = String((r && r.unitId) || "").trim();
+    if (!unitId) {
+      const opts = getUnitOptionsForLevel ? getUnitOptionsForLevel(profileId, level) : [];
+      unitId = opts[0] ? opts[0].id : (profileId === "pcdt" ? "vp" : `${profileId}_${level}`);
+    }
+    return {
+      id: (r && r.id) || ("role_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+      orgGroup,
+      profileId,
+      level,
+      unitId,
+      roleTitle: String((r && r.roleTitle) || "").trim(),
+      saveCode: String((r && r.saveCode) || "").trim(),
+      isPrimary: Boolean(r && r.isPrimary)
+    };
+  }
+
+  function isDirectSigningUserRole(roleTitle) {
+    const t = normSignerCmp(roleTitle);
+    if (!t) return false;
+    if (/^(?:ủy viên|chuyên viên|kỹ sư|công nhân|thành viên|nhân viên|thư ký|văn thư|cán bộ)\b/i.test(t)) return false;
+    if (/(?:ủy viên|chuyên viên|thành viên|thư ký)/i.test(t) && !/(?:kiêm|trưởng|giám đốc|chủ tịch|bí thư|chánh văn phòng)/i.test(t)) {
+      return false;
+    }
+    return /(?:giám đốc|chủ tịch|bí thư|chánh văn phòng|trưởng phòng|trưởng ban|tổ trưởng|tổ phó|kế toán trưởng|giám thị|đội trưởng|phó giám đốc|phó chủ tịch|phó bí thư|phó chánh văn phòng|phó trưởng phòng|phó trưởng ban)/i.test(t);
+  }
+
+  function getUserRoles() {
+    const prof = getUserDeptProfile();
+    return Array.isArray(prof.userRoles) ? prof.userRoles.map(normalizeUserRoleEntry) : [];
+  }
+
+  function getActiveUserRole() {
+    const prof = getUserDeptProfile();
+    if (prof.customRoleActive) return null;
+    const roles = Array.isArray(prof.userRoles) ? prof.userRoles.map(normalizeUserRoleEntry) : [];
+    if (roles.length === 0) return null;
+    return (
+      roles.find((r) => r.id === prof.activeRoleId) ||
+      roles.find((r) => r.isPrimary) ||
+      roles[0]
+    );
+  }
+
+  function formatArchiveSaveLine(deptCode, userAbbr = "", copyCount = "") {
+    const d = String(deptCode || "").trim();
+    const a = String(userAbbr || "").trim();
+    const n = String(copyCount || "").trim().replace(/[^\d]/g, "");
+    const suffix = a ? (n ? `${a}(${n})` : a) : "";
+    const tag = [d, suffix].filter(Boolean).join(" ").trim();
+    return tag ? `- Lưu: VT, ${tag}.` : "- Lưu: VT.";
+  }
+
+  function findSaveCodeForContext(profileId, levelId, unitId, copyCount = "") {
+    const prof = getUserDeptProfile();
+    if (prof.customRoleActive) return "";
+    const active = getActiveUserRole();
+    const targetSlug = normalizeDeptSlug(unitId).toLowerCase();
+    const roles = Array.isArray(prof.userRoles) ? prof.userRoles : [];
+    const userAbbr = String(prof.userAbbr || "").trim();
+    const cleanCopies = String(copyCount || "").trim().replace(/[^\d]/g, "");
+
+    const roleMatches = (r) => {
+      if (!r) return false;
+      if (r.orgGroup === "team" && levelId === "team") {
+        return !unitId || r.unitId === unitId;
+      }
+      if (r.profileId !== profileId) return false;
+      if (profileId === "pcdt" && (levelId === "company" || levelId === "dept")) {
+        return normalizeDeptSlug(r.unitId).toLowerCase() === targetSlug;
+      }
+      return !unitId || r.unitId === unitId || r.level === levelId;
+    };
+
+    const matched = (active && roleMatches(active) ? active : roles.find(roleMatches)) || null;
+    if (!matched && !userAbbr) return "";
+    const explicitSave = matched ? String(matched.saveCode || "").trim() : "";
+    if (userAbbr) {
+      let deptCode = "";
+      if (levelId === "team" && typeof getCompanyTeams === "function") {
+        const tm = getCompanyTeams().find((t) => t.id === unitId);
+        deptCode = (tm && (tm.code || (tm.deptSlug ? tm.deptSlug.toUpperCase() : ""))) || "ĐT";
+      } else {
+        deptCode = extractShortDeptCode(profileId, levelId, unitId);
+      }
+      if (!deptCode && explicitSave) deptCode = explicitSave.split(/\s+/)[0];
+      return [deptCode, cleanCopies ? `${userAbbr}(${cleanCopies})` : userAbbr].filter(Boolean).join(" ");
+    }
+    if (explicitSave) {
+      if (cleanCopies && !/\(\d+\)\s*$/.test(explicitSave)) return `${explicitSave}(${cleanCopies})`;
+      return explicitSave;
+    }
+    return "";
+  }
+
   function extractShortDeptCode(profileId, levelId, unitId) {
-    const info = resolveIssuingInfo(profileId, levelId, unitId);
+    if (levelId === "team" && typeof getCompanyTeams === "function") {
+      const tm = getCompanyTeams().find((t) => t.id === unitId);
+      if (tm) return String(tm.code || (tm.deptSlug ? tm.deptSlug.toUpperCase() : "") || "ĐT").trim();
+    }
+    if (profileId === "pcdt" && (levelId === "company" || levelId === "dept") && unitId && unitId !== "pcdt_company") {
+      const slug = normalizeDeptSlug(unitId).toLowerCase();
+      const csvDept = (PCDT.CATALOG_UNITS || []).find(
+        (u) => u.khoi === "pcdt" && (u.cap === "dept" || u.cap === "unit") && (String(u.ma_don_vi || "").toLowerCase() === `dept_${slug}` || String(u.ma_don_vi || "").toLowerCase() === slug)
+      );
+      if (csvDept && csvDept.ky_hieu_cong_van) return String(csvDept.ky_hieu_cong_van).trim();
+      const builtIn = (PCDT_DEPARTMENTS || []).find((d) => d.id === slug);
+      if (builtIn && builtIn.code) return String(builtIn.code).trim();
+    }
+    const cleanUid = profileId === "pcdt" && levelId === "company" ? normalizeDeptSlug(unitId) : unitId;
+    const info = resolveIssuingInfo(profileId, levelId, cleanUid);
     const suf = String(info.codeSuffix || "").trim();
     if (suf.includes("-")) return suf.split("-").pop().trim();
     if (suf.includes("/")) return suf.split("/").pop().trim();
     return suf || "VP";
   }
 
-  function buildSuggestedRecipientsForUnit(profileId, levelId, unitId) {
+  function buildSuggestedRecipientsForUnit(profileId, levelId, unitId, overrideSaveCode = "", copyCount = "") {
     const info = resolveIssuingInfo(profileId, levelId, unitId);
+    const personalCode = String(overrideSaveCode || "").trim() || findSaveCodeForContext(profileId, levelId, unitId, copyCount);
+    const code = personalCode || extractShortDeptCode(profileId, levelId, unitId);
+
     if (profileId === "pcdt" && levelId === "company") {
-      const code = extractShortDeptCode(profileId, levelId, unitId);
       return `- Như trên;\n- Giám đốc, các PGĐ (để b/c);\n- Lưu: VT, ${code}.`;
     }
-    if (profileId === "pcdt" && levelId === "dept") {
-      const code = extractShortDeptCode(profileId, levelId, unitId);
-      return `- Như trên;\n- Lưu: ${code}.`;
+    if (profileId === "pcdt" && (levelId === "dept" || levelId === "unit" || levelId === "team")) {
+      return `- Như trên;\n- Lưu: VT, ${code}.`;
     }
-    return info.recipients || "- Như trên;\n- Lưu: VT.";
+    const base = info.recipients || "- Như trên;\n- Lưu: VT.";
+    if (!personalCode) return base;
+    if (/-\s*Lưu\b[^\r\n]*/i.test(base)) {
+      return base.replace(/-\s*Lưu\b[^\r\n]*/i, () => `- Lưu: VT, ${personalCode}.`);
+    }
+    return `${base.trim()}\n- Lưu: VT, ${personalCode}.`;
   }
 
   function getUserDeptProfile() {
     try {
       const raw = JSON.parse(localStorage.getItem(USER_DEPT_PROFILE_KEY) || "null");
       if (raw && typeof raw === "object") {
-        return { ...DEFAULT_USER_DEPT_PROFILE, ...raw };
+        return {
+          ...DEFAULT_USER_DEPT_PROFILE,
+          ...raw,
+          userRoles: Array.isArray(raw.userRoles) ? raw.userRoles : []
+        };
       }
     } catch (_e) {}
-    return { ...DEFAULT_USER_DEPT_PROFILE };
+    return { ...DEFAULT_USER_DEPT_PROFILE, userRoles: [] };
   }
 
   function saveUserDeptProfile(partial) {
     const cur = getUserDeptProfile();
     const next = { ...cur, ...partial, configured: true };
+    if (Array.isArray(next.userRoles)) {
+      next.userRoles = next.userRoles.map(normalizeUserRoleEntry);
+      if (next.userRoles.length > 0 && !next.customRoleActive) {
+        const chosen =
+          next.userRoles.find((r) => r.id === next.activeRoleId) ||
+          next.userRoles.find((r) => r.isPrimary) ||
+          next.userRoles[0];
+        if (chosen) {
+          next.activeRoleId = chosen.id;
+          next.defaultProfileId = chosen.profileId;
+          next.defaultLevel = chosen.level;
+          next.defaultUnitId = chosen.unitId;
+        }
+      }
+    }
     next.deptShortCode = extractShortDeptCode(next.defaultProfileId, next.defaultLevel, next.defaultUnitId);
     localStorage.setItem(USER_DEPT_PROFILE_KEY, JSON.stringify(next));
     // Đồng bộ cấu hình lãnh đạo phê duyệt mặc định cho Taskpane
@@ -798,6 +1007,145 @@ window.PCDT = window.PCDT || {};
       })
     );
     return next;
+  }
+
+  function setActiveUserRole(roleId) {
+    const cur = getUserDeptProfile();
+    if (roleId === "__other__") {
+      return saveUserDeptProfile({ customRoleActive: true, activeRoleId: "__other__" });
+    }
+    const roles = (cur.userRoles || []).map(normalizeUserRoleEntry);
+    const found = roles.find((r) => r.id === roleId);
+    if (!found) return cur;
+    const updated = saveUserDeptProfile({
+      customRoleActive: false,
+      activeRoleId: found.id,
+      defaultProfileId: found.profileId,
+      defaultLevel: found.level,
+      defaultUnitId: found.unitId
+    });
+    applyUserDeptDefaultsForSession();
+    return updated;
+  }
+
+  function discoverUserRolesFromDirectory(userName) {
+    const target = normSignerCmp(userName);
+    if (!target) return [];
+    const found = [];
+    const seen = new Set();
+    getSignersDirectory().forEach((s) => {
+      if (normSignerCmp(s.name) !== target) return;
+      let orgGroup = "pcdt";
+      let profileId = "pcdt";
+      let level = "company";
+      let unitId = s.deptCode || "vp";
+      let roleTitle = s.approvalTitle || s.title || "";
+      let saveCode = "";
+
+      if (s.group === "team") {
+        orgGroup = "team";
+        profileId = "pcdt";
+        level = "team";
+        unitId = s.deptCode || "team_thamdinh";
+        const meta = parseTeamMemberMeta(s.note);
+        roleTitle = meta.srcRole && s.approvalTitle && !normSignerCmp(s.approvalTitle).includes(normSignerCmp(meta.srcRole))
+          ? `${s.approvalTitle} (${s.title || meta.srcRole})`
+          : (s.approvalTitle || s.title);
+        if (meta.srcDept) saveCode = meta.srcDept.toUpperCase();
+      } else if (s.group === "dept") {
+        orgGroup = "pcdt";
+        profileId = "pcdt";
+        level = "company";
+        unitId = s.deptCode || "vp";
+        saveCode = String(s.deptCode || "").toUpperCase();
+      } else if (s.group === "approver") {
+        const k = String(s.khoi || "pcdt").toLowerCase();
+        orgGroup = ["dang", "congdoan", "doan"].includes(k) ? k : "pcdt";
+        profileId = orgGroup;
+        level = "company";
+        const opts = getUnitOptionsForLevel ? getUnitOptionsForLevel(profileId, level) : [];
+        unitId = opts[0] ? opts[0].id : `${profileId}_company`;
+      }
+
+      const key = `${orgGroup}::${unitId}::${normSignerCmp(roleTitle)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push(
+        normalizeUserRoleEntry({
+          orgGroup,
+          profileId,
+          level,
+          unitId,
+          roleTitle,
+          saveCode,
+          isPrimary: found.length === 0
+        })
+      );
+    });
+    return found;
+  }
+
+  function resolveSmartDefaultSignerForActiveRole(orgGroup, profileId, levelId, unitId, rolesCatalog) {
+    const prof = getUserDeptProfile();
+    const activeRole = getActiveUserRole();
+    const roles = Array.isArray(rolesCatalog) ? rolesCatalog : [];
+    const curSlug = normalizeDeptSlug(unitId).toLowerCase();
+    const userName = String(prof.userName || "").trim();
+
+    if (!activeRole || prof.customRoleActive || roles.length === 0) {
+      return { isCustomMode: Boolean(prof.customRoleActive), signerRoleKey: "", preferredSignerName: "", specialistName: userName, isDirectSigner: false, activeRole: null };
+    }
+
+    const roleSlug = normalizeDeptSlug(activeRole.unitId).toLowerCase();
+    const sameContext =
+      orgGroup === activeRole.orgGroup ||
+      (orgGroup === "pcdt" && activeRole.orgGroup === "pcdt" && (!roleSlug || roleSlug === curSlug));
+
+    if (!sameContext) {
+      return { isCustomMode: false, signerRoleKey: "", preferredSignerName: "", specialistName: userName, isDirectSigner: false, activeRole };
+    }
+
+    const direct = isDirectSigningUserRole(activeRole.roleTitle);
+    const dirSigners = getSignersDirectory();
+    if (direct && userName) {
+      const myRoleNorm = normSignerCmp(activeRole.roleTitle);
+      const matchedSpec =
+        roles.find((r) => normSignerCmp(r.approvalTitle || r.label) === myRoleNorm) ||
+        roles.find((r) => normSignerCmp(r.label).includes(myRoleNorm)) ||
+        roles[0];
+      return {
+        isCustomMode: false,
+        signerRoleKey: matchedSpec ? matchedSpec.key : "",
+        preferredSignerName: userName,
+        specialistName: "",
+        isDirectSigner: true,
+        activeRole
+      };
+    }
+
+    // Vai trò tham mưu (Chuyên viên / UV BCH / Thành viên) -> chọn Thủ trưởng đơn vị để ký ban hành, điền tên user làm Người lập/Thiết lập
+    const headSpec =
+      roles.find((r) => /giám đốc|trưởng phòng|chánh văn phòng|chủ tịch|bí thư|tổ trưởng/i.test(r.label || r.approvalTitle || "") && !/phó/i.test(r.label || "")) ||
+      roles[0];
+    let headName = "";
+    if (headSpec) {
+      const foundHead = dirSigners.find(
+        (s) =>
+          s.group !== "team" &&
+          String(s.name || "").trim() &&
+          normSignerCmp(s.approvalTitle || "") === normSignerCmp(headSpec.approvalTitle || headSpec.label) &&
+          (!headSpec.deptCode || s.deptCode === headSpec.deptCode)
+      );
+      if (foundHead) headName = foundHead.name;
+    }
+    return {
+      isCustomMode: false,
+      signerRoleKey: headSpec ? headSpec.key : "",
+      preferredSignerName: headName,
+      specialistName: userName,
+      isDirectSigner: false,
+      activeRole
+    };
   }
 
   function findMatchingUnitIdForLevel(profileId, levelId, userProf, candidateList = null) {
@@ -839,7 +1187,11 @@ window.PCDT = window.PCDT || {};
     const recipients = (prof.customRecipients || "").trim() || buildSuggestedRecipientsForUnit(pid, prof.defaultLevel || "company", prof.defaultUnitId || "");
     resolved.recipients = recipients;
 
-    if (prof.defaultSignerId) {
+    const activeRole = getActiveUserRole();
+    if (activeRole && prof.userName && isDirectSigningUserRole(activeRole.roleTitle)) {
+      resolved.signerTitle = inferIssuingTitleFromRole(activeRole.orgGroup, activeRole.roleTitle);
+      resolved.signerName = prof.userName;
+    } else if (prof.defaultSignerId) {
       const sig = getSignersDirectory().find((s) => s.id === prof.defaultSignerId);
       if (sig) {
         resolved.signerTitle = sig.title || resolved.signerTitle;
@@ -852,7 +1204,8 @@ window.PCDT = window.PCDT || {};
 
   function getUserDeptSummaryText() {
     const prof = getUserDeptProfile();
-    if (!prof.configured) return "Chưa thiết lập phòng ban mặc định (đang dùng PCĐT - Văn phòng)";
+    if (!prof.configured) return "Chưa thiết lập người dùng / phòng ban mặc định";
+    const activeRole = getActiveUserRole();
     const def = getProfileDefinition(prof.defaultProfileId);
     const resolved = resolveIssuingInfo(prof.defaultProfileId, prof.defaultLevel, prof.defaultUnitId);
     const levelObj = (def.levels || []).find((l) => l.id === prof.defaultLevel);
@@ -863,8 +1216,11 @@ window.PCDT = window.PCDT || {};
         ? "Đơn vị trực thuộc"
         : prof.defaultLevel === "branch"
         ? "Chi bộ / Chi đoàn"
+        : prof.defaultLevel === "team"
+        ? "Tổ trực thuộc"
         : "Công ty / Đi ra ngoài";
-    return `${resolved.agencyName} · /${resolved.codeSuffix} (${levelShort || levelObj?.label || ""})`;
+    const namePrefix = prof.userName ? `${prof.userName} (${activeRole ? activeRole.roleTitle : "Vai trò khác"}) · ` : "";
+    return `${namePrefix}${resolved.agencyName} · /${resolved.codeSuffix} (${levelShort || levelObj?.label || ""})`;
   }
 
   // --- KHO CẤU HÌNH QUY CHUẨN CHI TIẾT TỪNG THÀNH PHẦN (v2.4 Studio) ---
@@ -1243,6 +1599,8 @@ window.PCDT = window.PCDT || {};
     let layout = "";
     let showHeading = null;
     let headingText = "";
+    let colsPerRow = 0;
+    let leaderAtBottom = null;
     const noteParts = [];
     parts.forEach((p) => {
       const t = p.trim();
@@ -1251,10 +1609,14 @@ window.PCDT = window.PCDT || {};
       const mLay = t.match(/^layout:(grid2|split2)$/i);
       const mShow = t.match(/^showHead:(0|1)$/i);
       const mHead = t.match(/^headText:(.+)$/i);
+      const mCols = t.match(/^cols:([1-4])$/i);
+      const mLeadBot = t.match(/^leadBottom:(0|1)$/i);
       if (mDept && !deptSlug) deptSlug = mDept[1].toLowerCase();
       else if (mLay) layout = mLay[1].toLowerCase();
       else if (mShow) showHeading = mShow[1] === "1";
       else if (mHead) headingText = mHead[1].trim();
+      else if (mCols) colsPerRow = Number(mCols[1]);
+      else if (mLeadBot) leaderAtBottom = mLeadBot[1] === "1";
       else noteParts.push(t);
     });
     const isChuyenGia = /chuyên\s+gia/i.test(String(teamName || ""));
@@ -1265,6 +1627,8 @@ window.PCDT = window.PCDT || {};
       layout: finalLayout,
       showHeading: finalShowHead,
       headingText: headingText || (teamName ? `${String(teamName).toUpperCase()}./.` : ""),
+      colsPerRow: colsPerRow >= 1 && colsPerRow <= 4 ? colsPerRow : 2,
+      leaderAtBottom: leaderAtBottom !== null ? leaderAtBottom : finalLayout === "grid2",
       note: noteParts.join(" | ")
     };
   }
@@ -1274,6 +1638,10 @@ window.PCDT = window.PCDT || {};
     if (opts.deptSlug) parts.push(`dept:${String(opts.deptSlug).trim().toLowerCase()}`);
     if (opts.layout === "grid2" || opts.layout === "split2") parts.push(`layout:${opts.layout}`);
     if (typeof opts.showHeading === "boolean") parts.push(`showHead:${opts.showHeading ? "1" : "0"}`);
+    if (opts.colsPerRow && Number(opts.colsPerRow) >= 1 && Number(opts.colsPerRow) <= 4) {
+      parts.push(`cols:${Number(opts.colsPerRow)}`);
+    }
+    if (typeof opts.leaderAtBottom === "boolean") parts.push(`leadBottom:${opts.leaderAtBottom ? "1" : "0"}`);
     if (opts.headingText && String(opts.headingText).trim()) {
       parts.push(`headText:${String(opts.headingText).replace(/\|/g, "/").trim()}`);
     }
@@ -1288,22 +1656,25 @@ window.PCDT = window.PCDT || {};
     if (csvTeams.length > 0) {
       return csvTeams.map((u) => {
         const parsed = parseTeamGhiChu(u.ghi_chu, u.don_vi_ban_hanh);
+        const deptCode = parsed.deptSlug ? parsed.deptSlug.toUpperCase() : (u.ky_hieu_cong_van || "ĐT");
         return {
           id: u.ma_don_vi,
           name: u.don_vi_ban_hanh,
-          code: u.ky_hieu_cong_van || "ĐT",
+          code: u.ky_hieu_cong_van || deptCode || "ĐT",
           deptSlug: parsed.deptSlug,
           layout: parsed.layout,
           showHeading: parsed.showHeading,
           headingText: parsed.headingText,
+          colsPerRow: parsed.colsPerRow,
+          leaderAtBottom: parsed.leaderAtBottom,
           note: parsed.note,
           parentAgency: u.co_quan_cap_tren || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"
         };
       });
     }
     return [
-      { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", deptSlug: "dt", layout: "grid2", showHeading: true, headingText: "TỔ THẨM ĐỊNH./.", note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" },
-      { id: "team_chuyengia", name: "TỔ CHUYÊN GIA", code: "ĐT", deptSlug: "dt", layout: "split2", showHeading: false, headingText: "TỔ CHUYÊN GIA./.", note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" }
+      { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", deptSlug: "dt", layout: "grid2", showHeading: true, headingText: "TỔ THẨM ĐỊNH./.", colsPerRow: 2, leaderAtBottom: true, note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" },
+      { id: "team_chuyengia", name: "TỔ CHUYÊN GIA", code: "ĐT", deptSlug: "dt", layout: "split2", showHeading: false, headingText: "TỔ CHUYÊN GIA./.", colsPerRow: 2, leaderAtBottom: false, note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" }
     ];
   }
 
@@ -1425,6 +1796,16 @@ window.PCDT = window.PCDT || {};
         result.push({ slug: u.id, code: u.code, name: u.upper || u.label.toUpperCase(), cap: "unit" });
       }
     });
+    if (typeof getOrgTree === "function") {
+      getOrgTree("pcdt").forEach((n) => {
+        if (n.unitType !== "dept" && n.unitType !== "unit") return;
+        if (n.id === "node_pcdt_bgd") return;
+        const slug = String(n.catalogUnitId || n.id.replace(/^node_pcdt_/i, "")).replace(/^dept_/i, "").toLowerCase();
+        if (!slug || seen.has(slug)) return;
+        seen.add(slug);
+        result.push({ slug, code: n.code || slug.toUpperCase(), name: n.name, cap: n.unitType });
+      });
+    }
     return result;
   }
 
@@ -1632,10 +2013,12 @@ window.PCDT = window.PCDT || {};
     if (uIdx >= 0) {
       const curParsed = parseTeamGhiChu(units[uIdx].ghi_chu, units[uIdx].don_vi_ban_hanh);
       units[uIdx].ghi_chu = buildTeamGhiChu({
-        deptSlug: curParsed.deptSlug || "dt",
-        note: curParsed.note || "",
+        deptSlug: cfg.deptSlug || curParsed.deptSlug || "dt",
+        note: cfg.note !== undefined ? cfg.note : (curParsed.note || ""),
         layout: cfg.layout || curParsed.layout,
         showHeading: typeof cfg.showHeading === "boolean" ? cfg.showHeading : curParsed.showHeading,
+        colsPerRow: cfg.colsPerRow || curParsed.colsPerRow,
+        leaderAtBottom: typeof cfg.leaderAtBottom === "boolean" ? cfg.leaderAtBottom : curParsed.leaderAtBottom,
         headingText: cfg.headingText !== undefined ? cfg.headingText : curParsed.headingText
       });
       if (PCDT.persistCatalogUnits) {
@@ -1881,6 +2264,484 @@ window.PCDT = window.PCDT || {};
   PCDT.getTeamMemberSourceOptions = getTeamMemberSourceOptions;
   PCDT.getAllSubordinateUnitsForDirectory = getAllSubordinateUnitsForDirectory;
   PCDT.inferIssuingTitleFromRole = inferIssuingTitleFromRole;
+  // =========================================================================
+  // CÂY ĐƠN VỊ 3 BƯỚC + CHỨC DANH THEO ĐƠN VỊ + XUẤT/NHẬP CSV (v3.1)
+  // =========================================================================
+  const ORG_TREE_KEY = "pcdt_org_tree_v31";
+  const UNIT_ROLES_KEY = "pcdt_unit_roles_v31";
+
+  function buildOrgTreeFromCatalog() {
+    const nodes = [];
+    const blocs = ["pcdt", "dang", "congdoan", "doan"];
+    blocs.forEach((khoi) => {
+      const levels = (PCDT.getHierarchyLevelsForBloc ? PCDT.getHierarchyLevelsForBloc(khoi) : [])
+        .slice()
+        .sort((a, b) => Number(a.cap_so) - Number(b.cap_so));
+      let prevId = "";
+      let companyNodeId = "";
+      levels.forEach((lvl, idx) => {
+        const nid = `node_${khoi}_lvl_${lvl.cap_so}`;
+        const isCompany = /công\s*ty|đảng\s*ủy\s*công\s*ty|công\s*đoàn\s*công\s*ty|đoàn\s*thanh\s*niên\s*công\s*ty/i.test(lvl.ten_co_quan || "") || idx === Math.min(1, levels.length - 1);
+        if (isCompany || !companyNodeId) companyNodeId = nid;
+        nodes.push({
+          id: nid,
+          khoi,
+          parentId: prevId,
+          name: lvl.ten_co_quan || lvl.ten_cap,
+          code: khoi === "pcdt" ? "PCĐT" : khoi === "dang" ? "ĐU" : khoi === "congdoan" ? "CĐ" : "ĐT",
+          levelNum: Number(lvl.cap_so) || idx + 1,
+          unitType: "agency",
+          location: "Đồng Tháp",
+          recipients: "",
+          note: lvl.ten_cap || "",
+          order: idx
+        });
+        prevId = nid;
+      });
+      if (!companyNodeId) {
+        companyNodeId = `node_${khoi}_root`;
+        nodes.push({
+          id: companyNodeId,
+          khoi,
+          parentId: "",
+          name: khoi === "pcdt" ? "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" : `ĐƠN VỊ ${khoi.toUpperCase()}`,
+          code: khoi.toUpperCase(),
+          levelNum: 1,
+          unitType: "agency",
+          location: "Đồng Tháp",
+          recipients: "",
+          note: "Cấp gốc",
+          order: 0
+        });
+      }
+      if (khoi === "pcdt") {
+        nodes.push({
+          id: `node_pcdt_bgd`,
+          khoi: "pcdt",
+          parentId: companyNodeId,
+          name: "BAN GIÁM ĐỐC & KẾ TOÁN TRƯỞNG",
+          code: "BGĐ",
+          levelNum: 3,
+          unitType: "dept",
+          location: "Đồng Tháp",
+          recipients: "",
+          note: "Ban điều hành Công ty",
+          order: 0
+        });
+      }
+      const catUnits = (PCDT.CATALOG_UNITS || []).filter((u) => u.khoi === khoi && u.cap !== "company");
+      catUnits.forEach((u, uIdx) => {
+        nodes.push({
+          id: `node_${khoi}_${u.ma_don_vi}`,
+          khoi,
+          parentId: companyNodeId,
+          name: u.don_vi_ban_hanh || u.ma_don_vi,
+          code: u.ky_hieu_cong_van || "",
+          levelNum: 3,
+          unitType: u.cap === "team" ? "team" : u.cap === "unit" ? "unit" : "dept",
+          location: u.dia_danh || "Đồng Tháp",
+          recipients: u.noi_nhan_mac_dinh || "",
+          note: u.ghi_chu || "",
+          order: uIdx + 1,
+          catalogUnitId: u.ma_don_vi
+        });
+      });
+    });
+    return nodes;
+  }
+
+  function buildDefaultUnitRolesFromCatalog(treeNodes) {
+    const map = {};
+    const ensure = (nid, title) => {
+      const clean = String(title || "").trim();
+      if (!nid || !clean) return;
+      if (!map[nid]) map[nid] = [];
+      if (!map[nid].some((x) => normSignerCmp(x) === normSignerCmp(clean))) map[nid].push(clean);
+    };
+    const nodes = Array.isArray(treeNodes) ? treeNodes : getOrgTree();
+    nodes.forEach((n) => {
+      if (n.id === "node_pcdt_bgd") {
+        ["Giám đốc", "Phó Giám đốc", "Kế toán trưởng"].forEach((r) => ensure(n.id, r));
+      } else if (n.unitType === "team") {
+        ["Tổ trưởng", "Tổ phó", "Thành viên", "Thư ký"].forEach((r) => ensure(n.id, r));
+      } else if (n.unitType === "dept" && n.khoi === "pcdt") {
+        if (/văn phòng/i.test(n.name)) ["Chánh Văn phòng", "Phó Chánh Văn phòng", "Chuyên viên"].forEach((r) => ensure(n.id, r));
+        else ["Trưởng phòng", "Phó Trưởng phòng", "Chuyên viên"].forEach((r) => ensure(n.id, r));
+      } else if (n.khoi === "doan") {
+        ["Bí thư Đoàn Thanh niên", "Phó Bí thư Đoàn Thanh niên", "Ủy viên BCH"].forEach((r) => ensure(n.id, r));
+      } else if (n.khoi === "congdoan") {
+        ["Chủ tịch Công đoàn", "Phó Chủ tịch Công đoàn", "Ủy viên BCH Công đoàn"].forEach((r) => ensure(n.id, r));
+      } else if (n.khoi === "dang") {
+        ["Bí thư Đảng ủy", "Phó Bí thư Đảng ủy", "Bí thư Chi bộ", "Đảng ủy viên"].forEach((r) => ensure(n.id, r));
+      }
+    });
+    getSignersDirectory().forEach((s) => {
+      const roleTxt = String(s.approvalTitle || s.title || "").trim();
+      if (!roleTxt) return;
+      let targetNode = null;
+      if (s.group === "approver" && s.khoi === "pcdt") {
+        targetNode = nodes.find((n) => n.id === "node_pcdt_bgd");
+      } else if (s.group === "dept") {
+        const slug = String(s.deptCode || "").toLowerCase();
+        targetNode = nodes.find((n) => n.khoi === "pcdt" && (n.catalogUnitId === `dept_${slug}` || n.catalogUnitId === slug || n.id === `node_pcdt_dept_${slug}`));
+      } else if (s.group === "team") {
+        targetNode = nodes.find((n) => n.unitType === "team" && (n.catalogUnitId === s.deptCode || n.id === `node_pcdt_${s.deptCode}`));
+      } else {
+        targetNode = nodes.find((n) => n.khoi === s.khoi && n.unitType === "agency") || nodes.find((n) => n.khoi === s.khoi);
+      }
+      if (targetNode) ensure(targetNode.id, roleTxt);
+    });
+    return map;
+  }
+
+  function getOrgTree(khoiFilter = "") {
+    let nodes = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(ORG_TREE_KEY) || "null");
+      if (Array.isArray(raw) && raw.length > 0) nodes = raw;
+    } catch (_e) {}
+    if (!nodes) {
+      nodes = buildOrgTreeFromCatalog();
+      try {
+        localStorage.setItem(ORG_TREE_KEY, JSON.stringify(nodes));
+      } catch (_e) {}
+    }
+    return khoiFilter ? nodes.filter((n) => n.khoi === khoiFilter) : nodes;
+  }
+
+  function saveOrgTree(nodes) {
+    const clean = Array.isArray(nodes) ? nodes : [];
+    try {
+      localStorage.setItem(ORG_TREE_KEY, JSON.stringify(clean));
+    } catch (_e) {}
+    return clean;
+  }
+
+  function resetOrgTreeFromCatalog() {
+    const nodes = buildOrgTreeFromCatalog();
+    saveOrgTree(nodes);
+    const rolesMap = buildDefaultUnitRolesFromCatalog(nodes);
+    try {
+      localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(rolesMap));
+    } catch (_e) {}
+    return nodes;
+  }
+
+  function getAllUnitRolesMap() {
+    let map = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(UNIT_ROLES_KEY) || "null");
+      if (raw && typeof raw === "object" && !Array.isArray(raw) && Object.keys(raw).length > 0) map = raw;
+    } catch (_e) {}
+    if (!map) {
+      map = buildDefaultUnitRolesFromCatalog(getOrgTree());
+      try {
+        localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+    return map;
+  }
+
+  function getRolesForUnit(unitNodeId) {
+    const map = getAllUnitRolesMap();
+    return Array.isArray(map[unitNodeId]) ? map[unitNodeId].slice() : [];
+  }
+
+  function saveRolesForUnit(unitNodeId, rolesList) {
+    const map = getAllUnitRolesMap();
+    const seen = new Set();
+    const clean = [];
+    (Array.isArray(rolesList) ? rolesList : []).forEach((r) => {
+      const t = String(r || "").trim();
+      if (!t) return;
+      const k = normSignerCmp(t);
+      if (seen.has(k)) return;
+      seen.add(k);
+      clean.push(t);
+    });
+    map[unitNodeId] = clean;
+    try {
+      localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(map));
+    } catch (_e) {}
+    return clean;
+  }
+
+  function addRoleToUnit(unitNodeId, roleTitle) {
+    const list = getRolesForUnit(unitNodeId);
+    list.push(roleTitle);
+    return saveRolesForUnit(unitNodeId, list);
+  }
+
+  function deleteRoleFromUnit(unitNodeId, roleTitle) {
+    const target = normSignerCmp(roleTitle);
+    const list = getRolesForUnit(unitNodeId).filter((r) => normSignerCmp(r) !== target);
+    return saveRolesForUnit(unitNodeId, list);
+  }
+
+  async function syncCatalogFromOrgTree() {
+    const tree = getOrgTree();
+    const hierRows = [];
+    const unitRows = [];
+    const byId = new Map(tree.map((n) => [n.id, n]));
+
+    ["pcdt", "dang", "congdoan", "doan"].forEach((khoi) => {
+      const agencies = tree.filter((n) => n.khoi === khoi && n.unitType === "agency").sort((a, b) => (a.levelNum - b.levelNum) || (a.order - b.order));
+      agencies.forEach((ag, idx) => {
+        hierRows.push({ khoi, cap_so: idx + 1, ten_cap: ag.note || `Cấp ${idx + 1}`, ten_co_quan: ag.name });
+      });
+      const compNode = agencies[Math.min(1, agencies.length - 1)] || agencies[0];
+      if (compNode) {
+        const parentNode = byId.get(compNode.parentId);
+        unitRows.push({
+          khoi,
+          cap: "company",
+          ma_don_vi: `${khoi}_company`,
+          don_vi_ban_hanh: compNode.name,
+          co_quan_cap_tren: parentNode ? parentNode.name : "",
+          ky_hieu_cong_van: compNode.code || (khoi === "pcdt" ? "PCĐT" : khoi.toUpperCase()),
+          dia_danh: compNode.location || "Đồng Tháp",
+          noi_nhan_mac_dinh: compNode.recipients || "- Như trên;\n- Lưu: VT.",
+          ghi_chu: ""
+        });
+      }
+      tree
+        .filter((n) => n.khoi === khoi && n.unitType !== "agency" && n.id !== "node_pcdt_bgd")
+        .forEach((u) => {
+          const p = byId.get(u.parentId);
+          unitRows.push({
+            khoi,
+            cap: u.unitType === "team" ? "team" : u.unitType === "unit" ? "unit" : "dept",
+            ma_don_vi: u.catalogUnitId || u.id.replace(`node_${khoi}_`, ""),
+            don_vi_ban_hanh: u.name,
+            co_quan_cap_tren: p ? p.name : (compNode ? compNode.name : ""),
+            ky_hieu_cong_van: u.code || "",
+            dia_danh: u.location || "Đồng Tháp",
+            noi_nhan_mac_dinh: u.recipients || "",
+            ghi_chu: u.note || ""
+          });
+        });
+    });
+
+    let savedToDisk = false;
+    if (PCDT.persistCatalogCsv) {
+      if (hierRows.length) await PCDT.persistCatalogCsv("hierarchy", hierRows);
+      if (unitRows.length) {
+        const r = await PCDT.persistCatalogCsv("units", unitRows);
+        savedToDisk = Boolean(r && r.savedToDisk);
+      }
+    }
+    return { savedToDisk, unitCount: unitRows.length, hierarchyCount: hierRows.length };
+  }
+
+  function csvCellEsc(v) {
+    const s = String(v ?? "");
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function exportOrgTreeCsv() {
+    const tree = getOrgTree();
+    const hdr = ["id", "khoi", "parentId", "name", "code", "levelNum", "unitType", "location", "note", "order"];
+    const lines = [hdr.join(",")];
+    tree.forEach((n) => lines.push(hdr.map((k) => csvCellEsc(n[k])).join(",")));
+    return "\uFEFF" + lines.join("\r\n");
+  }
+
+  async function importOrgTreeCsv(csvText) {
+    const rows = PCDT.parseCsvText ? PCDT.parseCsvText(csvText) : [];
+    const nodes = rows
+      .filter((r) => r.name)
+      .map((r, i) => ({
+        id: r.id || `node_${r.khoi || "pcdt"}_${i}`,
+        khoi: r.khoi || "pcdt",
+        parentId: r.parentId || "",
+        name: String(r.name || "").trim(),
+        code: String(r.code || "").trim(),
+        levelNum: Number(r.levelNum) || 1,
+        unitType: ["agency", "dept", "unit", "team"].includes(r.unitType) ? r.unitType : "dept",
+        location: String(r.location || "Đồng Tháp").trim(),
+        recipients: "",
+        note: String(r.note || "").trim(),
+        order: Number(r.order) || i
+      }));
+    saveOrgTree(nodes);
+    await syncCatalogFromOrgTree();
+    return nodes;
+  }
+
+  function exportUnitRolesCsv() {
+    const tree = getOrgTree();
+    const byId = new Map(tree.map((n) => [n.id, n]));
+    const map = getAllUnitRolesMap();
+    const lines = ["unitId,unitName,khoi,roleTitle"];
+    Object.keys(map).forEach((uid) => {
+      const node = byId.get(uid);
+      (map[uid] || []).forEach((role) => {
+        lines.push([uid, node ? node.name : "", node ? node.khoi : "", role].map(csvCellEsc).join(","));
+      });
+    });
+    return "\uFEFF" + lines.join("\r\n");
+  }
+
+  function importUnitRolesCsv(csvText) {
+    const rows = PCDT.parseCsvText ? PCDT.parseCsvText(csvText) : [];
+    const map = {};
+    rows.forEach((r) => {
+      const uid = String(r.unitId || "").trim();
+      const role = String(r.roleTitle || "").trim();
+      if (!uid || !role) return;
+      if (!map[uid]) map[uid] = [];
+      if (!map[uid].some((x) => normSignerCmp(x) === normSignerCmp(role))) map[uid].push(role);
+    });
+    try {
+      localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(map));
+    } catch (_e) {}
+    return map;
+  }
+
+  function generateMassOrgTreesFromPcdt() {
+    const allTree = getOrgTree();
+    const pcdtNodes = allTree.filter((n) => n.khoi === "pcdt");
+    const pcdtDepts = pcdtNodes.filter((n) => n.unitType === "dept" && n.id !== "node_pcdt_bgd");
+    const pcdtUnits = pcdtNodes.filter((n) => n.unitType === "unit");
+
+    const keptOther = [];
+    const rolesMap = getAllUnitRolesMap();
+
+    const ensureParentAgency = (khoi, fallbackName, fallbackCode) => {
+      const existingAgencies = allTree.filter((n) => n.khoi === khoi && n.unitType === "agency");
+      if (existingAgencies.length > 0) {
+        existingAgencies.forEach((a) => keptOther.push(a));
+        return existingAgencies[existingAgencies.length - 1].id;
+      }
+      const rootId = `node_${khoi}_company`;
+      keptOther.push({
+        id: rootId,
+        khoi,
+        parentId: "",
+        name: fallbackName,
+        code: fallbackCode,
+        levelNum: 1,
+        unitType: "agency",
+        location: "Đồng Tháp",
+        recipients: "",
+        note: "Cấp Công ty",
+        order: 0
+      });
+      return rootId;
+    };
+
+    const addBranch = (khoi, parentId, id, name, code, rolesList, order) => {
+      keptOther.push({
+        id,
+        khoi,
+        parentId,
+        name,
+        code,
+        levelNum: 2,
+        unitType: "dept",
+        location: "Đồng Tháp",
+        recipients: "",
+        note: "",
+        order,
+        catalogUnitId: id.replace(`node_${khoi}_`, "")
+      });
+      if (!rolesMap[id] || rolesMap[id].length === 0) {
+        rolesMap[id] = rolesList.slice();
+      }
+    };
+
+    // 1. ĐẢNG: Mỗi Phòng/Ban = 1 Chi bộ; Mỗi Điện lực / Xí nghiệp = 1 Chi bộ
+    const dangParent = ensureParentAgency("dang", "ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "ĐU");
+    let dOrd = 1;
+    pcdtDepts.forEach((d) => {
+      const slug = String(d.catalogUnitId || d.id).replace(/^node_pcdt_/i, "").replace(/^dept_/i, "");
+      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${d.name}`, `CB-${d.code || slug.toUpperCase()}`, ["Bí thư Chi bộ", "Phó Bí thư Chi bộ", "Chi ủy viên", "Đảng viên"], dOrd++);
+    });
+    pcdtUnits.forEach((u) => {
+      const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
+      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${u.name}`, `CB-${u.code || slug.toUpperCase()}`, ["Bí thư Chi bộ", "Phó Bí thư Chi bộ", "Chi ủy viên", "Đảng viên"], dOrd++);
+    });
+
+    // 2. CÔNG ĐOÀN: Mỗi Phòng/Ban = 1 Tổ Công đoàn; Mỗi Điện lực / Xí nghiệp = 1 Công đoàn bộ phận
+    const cdParent = ensureParentAgency("congdoan", "CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "CĐCS");
+    let cOrd = 1;
+    pcdtDepts.forEach((d) => {
+      const slug = String(d.catalogUnitId || d.id).replace(/^node_pcdt_/i, "").replace(/^dept_/i, "");
+      addBranch("congdoan", cdParent, `node_congdoan_tcd_${slug}`, `TỔ CÔNG ĐOÀN ${d.name}`, `TCĐ-${d.code || slug.toUpperCase()}`, ["Tổ trưởng Công đoàn", "Tổ phó Công đoàn", "Đoàn viên Công đoàn"], cOrd++);
+    });
+    pcdtUnits.forEach((u) => {
+      const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
+      addBranch("congdoan", cdParent, `node_congdoan_cdbp_${slug}`, `CÔNG ĐOÀN BỘ PHẬN ${u.name}`, `CĐBP-${u.code || slug.toUpperCase()}`, ["Chủ tịch CĐBP", "Phó Chủ tịch CĐBP", "Ủy viên BCH CĐBP", "Đoàn viên Công đoàn"], cOrd++);
+    });
+
+    // 3. ĐOÀN THANH NIÊN: Các Phòng/Ban Công ty + 2 Xí nghiệp gom chung thành 1 Chi đoàn; Mỗi Điện lực = 1 Chi đoàn riêng
+    const doanParent = ensureParentAgency("doan", "BCH ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "ĐT");
+    let yOrd = 1;
+    addBranch("doan", doanParent, "node_doan_cd_cq_xn", "CHI ĐOÀN CƠ QUAN CÔNG TY & CÁC XÍ NGHIỆP", "CĐ-CQ", ["Bí thư Chi đoàn", "Phó Bí thư Chi đoàn", "Ủy viên BCH Chi đoàn", "Đoàn viên"], yOrd++);
+    pcdtUnits.forEach((u) => {
+      if (/xí\s*nghiệp/i.test(u.name || "")) return; // 2 Xí nghiệp gom chung vào Chi đoàn Cơ quan Công ty & Xí nghiệp
+      const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
+      addBranch("doan", doanParent, `node_doan_cd_${slug}`, `CHI ĐOÀN ${u.name}`, `CĐ-${u.code || slug.toUpperCase()}`, ["Bí thư Chi đoàn", "Phó Bí thư Chi đoàn", "Ủy viên BCH Chi đoàn", "Đoàn viên"], yOrd++);
+    });
+
+    const nextTree = [...pcdtNodes, ...keptOther];
+    saveOrgTree(nextTree);
+    try {
+      localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(rolesMap));
+    } catch (_e) {}
+    return {
+      totalNodes: nextTree.length,
+      dangCount: nextTree.filter((n) => n.khoi === "dang").length,
+      congdoanCount: nextTree.filter((n) => n.khoi === "congdoan").length,
+      doanCount: nextTree.filter((n) => n.khoi === "doan").length
+    };
+  }
+
+  function exportSignersCsv() {
+    const list = getSignersDirectory();
+    const csv = PCDT.serializeSignersToCsv ? PCDT.serializeSignersToCsv(list) : "";
+    return "\uFEFF" + csv;
+  }
+
+  async function importSignersCsv(csvText) {
+    const rows = PCDT.parseCsvText ? PCDT.parseCsvText(csvText) : [];
+    const mapped = rows
+      .filter((r) => r.name || r.title || r.approvalTitle)
+      .map((r, i) => ({
+        id: r.id || `sig_${Date.now().toString(36)}_${i}`,
+        group: r.group || "dept",
+        khoi: r.khoi || "pcdt",
+        deptCode: r.deptCode || "",
+        title: r.title || "",
+        approvalTitle: r.approvalTitle || r.title || "",
+        name: r.name || "",
+        note: r.note || "",
+        label: `${r.approvalTitle || r.title || ""}${r.name ? " — " + r.name : ""}`
+      }));
+    await persistSignersDirectory(mapped);
+    return mapped;
+  }
+
+  PCDT.getUiThemeSettings = getUiThemeSettings;
+  PCDT.saveUiThemeSettings = saveUiThemeSettings;
+  PCDT.applyUiThemeToDocument = applyUiThemeToDocument;
+  PCDT.formatArchiveSaveLine = formatArchiveSaveLine;
+  PCDT.getOrgTree = getOrgTree;
+  PCDT.saveOrgTree = saveOrgTree;
+  PCDT.resetOrgTreeFromCatalog = resetOrgTreeFromCatalog;
+  PCDT.generateMassOrgTreesFromPcdt = generateMassOrgTreesFromPcdt;
+  PCDT.syncCatalogFromOrgTree = syncCatalogFromOrgTree;
+  PCDT.getAllUnitRolesMap = getAllUnitRolesMap;
+  PCDT.getRolesForUnit = getRolesForUnit;
+  PCDT.saveRolesForUnit = saveRolesForUnit;
+  PCDT.addRoleToUnit = addRoleToUnit;
+  PCDT.deleteRoleFromUnit = deleteRoleFromUnit;
+  PCDT.exportOrgTreeCsv = exportOrgTreeCsv;
+  PCDT.importOrgTreeCsv = importOrgTreeCsv;
+  PCDT.exportUnitRolesCsv = exportUnitRolesCsv;
+  PCDT.importUnitRolesCsv = importUnitRolesCsv;
+  PCDT.exportSignersCsv = exportSignersCsv;
+  PCDT.importSignersCsv = importSignersCsv;
   PCDT.buildDeptQualifiedTitle = buildDeptQualifiedTitle;
   PCDT.buildShortTeamSignTitle = buildShortTeamSignTitle;
   PCDT.rememberTeamSignLabel = rememberTeamSignLabel;
@@ -1893,6 +2754,14 @@ window.PCDT = window.PCDT || {};
   PCDT.upsertSignerToDirectoryAndPersist = upsertSignerToDirectoryAndPersist;
   PCDT.getUserDeptProfile = getUserDeptProfile;
   PCDT.saveUserDeptProfile = saveUserDeptProfile;
+  PCDT.normalizeUserRoleEntry = normalizeUserRoleEntry;
+  PCDT.isDirectSigningUserRole = isDirectSigningUserRole;
+  PCDT.getUserRoles = getUserRoles;
+  PCDT.getActiveUserRole = getActiveUserRole;
+  PCDT.setActiveUserRole = setActiveUserRole;
+  PCDT.discoverUserRolesFromDirectory = discoverUserRolesFromDirectory;
+  PCDT.resolveSmartDefaultSignerForActiveRole = resolveSmartDefaultSignerForActiveRole;
+  PCDT.findSaveCodeForContext = findSaveCodeForContext;
   PCDT.buildSuggestedRecipientsForUnit = buildSuggestedRecipientsForUnit;
   PCDT.findMatchingUnitIdForLevel = findMatchingUnitIdForLevel;
   PCDT.applyUserDeptDefaultsForSession = applyUserDeptDefaultsForSession;
@@ -1938,4 +2807,11 @@ window.PCDT = window.PCDT || {};
   PCDT.removeCustomUnitPreset = removeCustomUnitPreset;
   PCDT.exportTemplateConfigBundle = exportFullStudioBundle;
   PCDT.importTemplateConfigBundle = importFullStudioBundle;
+
+  applyUiThemeToDocument();
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === UI_THEME_KEY) applyUiThemeToDocument();
+    });
+  }
 })(window.PCDT);

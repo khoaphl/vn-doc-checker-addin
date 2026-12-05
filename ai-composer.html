@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Trợ lý Soạn thảo AI &amp; Điền biểu mẫu - PC Đồng Tháp</title>
+  <link rel="stylesheet" href="css/themes.css?v=37" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -93,6 +94,12 @@
 
     .row { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
     .row > .grow { flex: 1; min-width: 0; }
+    .acc-box { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
+    .acc-box > summary { cursor: pointer; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #334155; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+    .acc-box > summary::-webkit-details-marker { display: none; }
+    .acc-box[open] > summary { border-bottom: 1px solid var(--border); color: var(--primary); background: #eff6ff; border-radius: 8px 8px 0 0; }
+    .acc-box > .acc-inner { padding: 8px 10px; background: #fff; border-radius: 0 0 8px 8px; }
+    .acc-hint { font-size: 11px; font-weight: 600; color: var(--muted); }
     .sec-title { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin: 10px 0 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .hint { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
 
@@ -235,12 +242,14 @@
         <option value="doan">🔵 Đoàn Thanh niên</option>
         <option value="team">👥 Các Tổ trực thuộc Công ty</option>
       </select>
+      <select id="cmpUserRoleSel" title="Vai trò / Chức danh hiện tại của người dùng" style="display:none;max-width:255px;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;font-weight:700;"></select>
       <div class="hdr-spacer"></div>
       <button type="button" class="btn btn-primary btn-sm" id="btnNewSession" title="Phiên mới (Ctrl+N)">＋ Phiên mới</button>
       <button type="button" class="btn btn-sm" id="btnSample" title="Nạp dữ liệu mẫu để thử nhanh">🧪 Mẫu thử</button>
       <button type="button" class="btn btn-sm" id="btnHistory">🕘 Lịch sử</button>
       <button type="button" class="btn btn-sm" id="btnPromptMgr">📚 Quản lý Mẫu Prompt</button>
       <button type="button" class="btn btn-sm" id="btnAiSettings">⚙️ Cài đặt AI</button>
+      <button type="button" class="btn btn-sm" id="btnCmpFullscreen" title="Phóng rộng / thu nhỏ toàn màn hình">⛶</button>
     </header>
 
     <div class="body-wrap" id="bodyWrap">
@@ -263,16 +272,11 @@
             <button type="button" class="btn btn-soft btn-sm" id="btnEditPrompt" title="Sửa Prompt hệ thống của mẫu đang chọn">✏️ Sửa Prompt</button>
           </div>
 
-          <div id="styleRow" class="row">
-            <div class="grow">
-              <label>Văn bản mẫu văn phong (tùy chọn .docx / .txt / .pdf)</label>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <input type="text" id="styleFileName" readonly placeholder="Chưa chọn — AI dùng văn phong chuẩn hành chính" />
-                <button type="button" class="btn btn-sm" id="btnPickStyle">📎 Chọn</button>
-                <button type="button" class="icon-btn" id="btnClearStyle" title="Bỏ văn bản mẫu">✕</button>
-              </div>
-              <input type="file" id="styleFileInput" accept=".docx,.doc,.txt,.md,.pdf,.odt,.rtf" style="display:none" />
-            </div>
+          <div id="styleRow" class="row" style="margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnPickStyle" title="Chọn văn bản mẫu văn phong (.docx, .txt, .pdf)">📎 Thêm văn bản mẫu văn phong</button>
+            <input type="text" id="styleFileName" readonly placeholder="Chưa chọn mẫu văn phong" style="flex:1;min-width:120px;border:none;background:#f8fafc;font-size:11.5px;color:#475569;" />
+            <button type="button" class="icon-btn" id="btnClearStyle" title="Bỏ văn bản mẫu">✕</button>
+            <input type="file" id="styleFileInput" accept=".docx,.doc,.txt,.md,.pdf,.odt,.rtf" style="display:none" />
           </div>
 
           <div id="wordCtxBox" class="word-ctx empty">
@@ -283,13 +287,11 @@
             <pre id="wordCtxPreview"></pre>
           </div>
 
-          <div class="sec-title">
-            <span>Tài liệu nguồn đính kèm (văn bản cấp trên, số liệu...)</span>
-            <span id="attachCount" style="color:var(--muted);text-transform:none;font-weight:600;"></span>
-          </div>
-          <div class="dropzone" id="dropZone">
-            📥 Kéo-thả hoặc <strong>bấm để chọn nhiều tệp</strong>: PDF (cả bản scan), Word, Excel, PowerPoint, CSV, TXT, HTML, ảnh chụp...
-            <div class="hint">Trích xuất 100% cục bộ trên máy (offline-server) — không gửi tệp gốc ra Internet.</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-soft btn-sm dropzone" id="dropZone" style="padding:6px 12px;margin:0;border-style:dashed;flex:1;justify-content:center;">
+              📥 Tải tài liệu nguồn (bấm chọn hoặc kéo-thả PDF, Word, Excel, Ảnh...)
+            </button>
+            <span id="attachCount" class="acc-hint" style="white-space:nowrap;">0 tệp</span>
           </div>
           <input type="file" id="attachInput" multiple style="display:none"
             accept=".pdf,.docx,.doc,.docm,.xlsx,.xls,.xlsm,.pptx,.ppt,.odt,.ods,.odp,.csv,.tsv,.txt,.md,.json,.xml,.rtf,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" />
@@ -380,8 +382,17 @@
         </div>
 
         <div class="fmt-bar">
-          <div class="fmt-hdr" id="fmtToggle"><span>Thể thức &amp; Cấu trúc khi chèn Word</span><span id="fmtToggleIcon">Thu gọn ▾</span></div>
-          <div class="fmt-body" id="fmtBody">
+          <div class="fmt-hdr" id="fmtToggle">
+            <span>Thể thức &amp; Cấu trúc khi chèn Word</span>
+            <span id="fmtSummaryLine" style="font-weight:600;color:var(--muted);margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span>
+            <span id="fmtToggleIcon">Mở rộng ▸</span>
+          </div>
+          <div class="fmt-body collapsed" id="fmtBody">
+            <div style="grid-column:span 3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:4px;border-bottom:1px dashed var(--border);">
+              <span style="font-size:11px;font-weight:700;color:var(--muted);">Phạm vi văn bản:</span>
+              <button type="button" class="btn btn-sm btn-soft" id="btnFmtScopeExternal" title="Văn bản đi bên ngoài: Phòng Công ty dùng BGĐ ký; ĐL/XN dùng Giám đốc đơn vị đó ký">🌐 Đi bên ngoài</button>
+              <button type="button" class="btn btn-sm" id="btnFmtScopeInternal" title="Văn bản nội bộ: Đứng tên chính Phòng/Ban, Tổ, Chi bộ, Chi đoàn">🏠 Nội bộ</button>
+            </div>
             <div>
               <label for="fmtLevelSel">Cấp ban hành</label>
               <select id="fmtLevelSel"></select>
@@ -397,6 +408,7 @@
             <div>
               <label for="fmtSignerRoleSel">Chức vụ ký</label>
               <select id="fmtSignerRoleSel"></select>
+              <input type="text" id="fmtSignerManualTitle" placeholder="Nhập chức danh ký (VD: PHÓ GIÁM ĐỐC, TỔ TRƯỞNG...)" style="display:none;margin-top:4px;" />
             </div>
             <div>
               <label for="fmtSignerNameSel">Người ký</label>
@@ -404,7 +416,13 @@
               <input type="text" id="fmtSignerManual" placeholder="Nhập họ và tên..." style="display:none;margin-top:4px;" />
             </div>
             <div class="span2">
-              <label for="fmtRecipients">Nơi nhận</label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">
+                <label for="fmtRecipients" style="margin:0;">Nơi nhận</label>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <label for="fmtCopyCount" style="margin:0;font-size:11px;color:var(--muted);white-space:nowrap;">SL phát hành:</label>
+                  <input type="number" id="fmtCopyCount" min="1" max="999" placeholder="—" style="width:66px;padding:2px 6px;font-size:11.5px;" title="Nhập số lượng bản phát hành (VD: 6 → Lưu: VT, ĐT K(6).)" />
+                </div>
+              </div>
               <textarea id="fmtRecipients"></textarea>
             </div>
             <div>
@@ -484,13 +502,13 @@
     </div>
   </div>
 
-  <script src="js/word-utils.js?v=36"></script>
-  <script src="js/storage-manager.js?v=36"></script>
-  <script src="js/catalog-loader.js?v=36"></script>
-  <script src="js/profiles-config.js?v=36"></script>
-  <script src="js/template-builder.js?v=36"></script>
-  <script src="js/privacy-shield.js?v=36"></script>
-  <script src="js/ai-composer-engine.js?v=36"></script>
-  <script src="js/ai-composer.js?v=36"></script>
+  <script src="js/word-utils.js?v=37"></script>
+  <script src="js/storage-manager.js?v=37"></script>
+  <script src="js/catalog-loader.js?v=37"></script>
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/template-builder.js?v=37"></script>
+  <script src="js/privacy-shield.js?v=37"></script>
+  <script src="js/ai-composer-engine.js?v=37"></script>
+  <script src="js/ai-composer.js?v=37"></script>
 </body>
 </html>

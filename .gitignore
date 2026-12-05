@@ -2,3 +2,4 @@
 offline-server/certs/*.cer
 offline-server/certs/*.key
 offline-server/certs/*.crt
+offline-server/node_modules/

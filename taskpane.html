@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PC Đồng Tháp - Văn bản v2.6</title>
+  <title>PC Đồng Tháp - Văn bản v3.1</title>
+  <link rel="stylesheet" href="css/themes.css?v=37" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -110,6 +111,84 @@
     .conn-online { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .conn-ollama { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
     .conn-offline { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+    /* Thanh mở nhanh Trợ lý Soạn thảo AI & Bảo mật 7 lớp (v3.0) */
+    .ai-hero-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .btn-ai-hero {
+      flex: 1;
+      margin: 0;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1d5bd6 0%, #6d28d9 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(29, 91, 214, 0.22);
+    }
+    .btn-ai-hero:hover { filter: brightness(1.06); }
+    .shield-pill {
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid #bbf7d0;
+      background: #ecfdf5;
+      color: #047857;
+      cursor: pointer;
+      white-space: nowrap;
+      width: auto;
+      margin: 0;
+    }
+    .shield-pill.off {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .shield-pill.lan {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+    }
+    .user-role-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      padding: 4px 7px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 7px;
+    }
+    .user-role-bar .role-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #1e40af;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .user-role-bar select {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #1e3a8a;
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 5px;
+    }
 
     /* Segmented 3-Tab Switcher (VBTM style) */
     .nav-tabs {
@@ -597,10 +676,20 @@
         <div class="app-brand">
           <span class="brand-accent" aria-hidden="true"></span>
           <h1 class="app-title">PC Đồng Tháp</h1>
-          <span class="version-pill">v2.6</span>
+          <span class="version-pill">v3.0</span>
         </div>
         <span id="connBadge" class="conn-badge conn-online">Gemini Online</span>
       </header>
+
+      <div class="ai-hero-bar">
+        <button type="button" class="btn-ai-hero" id="btnOpenAiComposer" title="Mở Trợ lý Soạn thảo AI 2 cột, Đọc đa định dạng & Điền bảng Word">✨ Trợ lý Soạn thảo AI &amp; Điền biểu mẫu</button>
+        <button type="button" class="shield-pill" id="taskpaneShieldPill" title="Bấm để BẬT / TẮT Bảo mật ẩn danh 7 lớp trước khi gửi Cloud AI">🛡️ Ẩn danh 7 lớp</button>
+      </div>
+
+      <div class="user-role-bar" id="taskpaneUserRoleWrap" style="display:none;">
+        <span class="role-lbl" id="taskpaneUserRoleNameLbl">👤 Vai trò:</span>
+        <select id="taskpaneUserRoleSel" title="Chuyển nhanh chức danh đang làm việc"></select>
+      </div>
 
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="panelFormat" role="tab" aria-selected="true">Chuẩn hóa &amp; Mẫu</button>
@@ -667,6 +756,11 @@
             <button type="button" class="pill-toggle" data-pill="condense"><span class="chk-mark">✓</span>8. Chống rớt chữ lẻ</button>
             <button type="button" class="pill-toggle" data-pill="cleanMd"><span class="chk-mark">✓</span>9. Làm sạch Markdown AI</button>
             <button type="button" class="pill-toggle" data-pill="legacyFont"><span class="chk-mark">✓</span>10. Đổi VNI / TCVN3</button>
+          </div>
+
+          <div class="io-row" style="margin-top:6px;gap:6px;">
+            <button type="button" class="btn-secondary" id="btnQuickPageNumNd30" title="Đánh số trang chuẩn NĐ 30 (Times New Roman 13pt, căn giữa mép trên)">📄 Đánh số trang</button>
+            <button type="button" class="btn-secondary" id="btnQuickPointNd30" title="Đánh thứ tự điểm theo bảng chữ cái tiếng Việt chuẩn NĐ 30: a) b) c) d) đ) e)...">🔤 a–đ) Điểm NĐ 30</button>
           </div>
 
           <!-- Khung 8 thông số mặc định NĐ 30 (ẩn gọn, bấm "Cài đặt..." để mở) -->
@@ -1097,13 +1191,13 @@
       <section id="panelSettings" class="tab-panel">
         <div class="card">
           <div class="section-hdr">
-            <h2 class="section-title">Phòng ban mặc định &amp; Hệ thống</h2>
+            <h2 class="section-title">Hồ sơ Người dùng &amp; Hệ thống</h2>
           </div>
-          <div id="homeDeptStatusText" class="rules-status" style="margin-top: 0; color: var(--color-primary); font-weight: 600;">Đang tải hồ sơ phòng ban...</div>
-          <div class="hint">Phòng ban đã khai báo sẽ luôn được ghim <strong>⭐ Phòng của tôi</strong> lên đầu và tự động chọn sẵn mỗi khi mở Word.</div>
+          <div id="homeDeptStatusText" class="rules-status" style="margin-top: 0; color: var(--color-primary); font-weight: 600;">Đang tải hồ sơ người dùng...</div>
+          <div class="hint">Vai trò mặc định (⭐) trong Hồ sơ sẽ tự áp dụng đơn vị, chức vụ ký và mã <code>Lưu: VT, ...</code> khi mở Word.</div>
           <button class="btn-primary" id="btnOpenSysSettingsFromTab3">⚙️ Mở Cài đặt Hệ thống, AI &amp; Quy định</button>
           <div class="footer-sub-row" style="margin-top: 6px;">
-            <button type="button" class="footer-sub-btn" id="btnTab3SysGeneral">🏢 Phòng ban</button>
+            <button type="button" class="footer-sub-btn" id="btnTab3SysGeneral">👤 Hồ sơ</button>
             <button type="button" class="footer-sub-btn" id="btnTab3SysAi">🤖 AI &amp; Key</button>
             <button type="button" class="footer-sub-btn" id="btnTab3SysRules">📋 Quy định</button>
           </div>
@@ -1117,6 +1211,7 @@
             <label for="aiProviderSelect">Chế độ xử lý AI (Bước 2 &amp; 3):</label>
             <select id="aiProviderSelect">
               <option value="gemini">☁️ Gemini AI (Online — API Key)</option>
+              <option value="openai_compat">🌐 API tương thích OpenAI / DeepSeek / vLLM</option>
               <option value="ollama">🖥️ AI Cục bộ Offline (Ollama — bảo mật nội bộ)</option>
               <option value="offline">📴 Chỉ Offline (Từ điển 3 lớp, không gọi AI)</option>
             </select>
@@ -1172,20 +1267,22 @@
     </footer>
   </div>
 
-  <script src="js/word-utils.js?v=30"></script>
-  <script src="js/storage-manager.js?v=30"></script>
-  <script src="js/catalog-loader.js?v=35"></script>
-  <script src="js/profiles-config.js?v=35"></script>
-  <script src="js/nd30-formatter.js?v=30"></script>
-  <script src="js/template-builder.js?v=35"></script>
-  <script src="js/vn-tools.js?v=30"></script>
-  <script src="js/checker-step1.js?v=30"></script>
-  <script src="js/checker-ai.js?v=30"></script>
-  <script src="js/vi-dictionary.js?v=30"></script>
-  <script src="js/vi-compounds.js?v=30"></script>
-  <script src="js/vi-phonotactics.js?v=30"></script>
-  <script src="js/vi-rules.js?v=30"></script>
-  <script src="js/spellcheck-offline.js?v=30"></script>
-  <script src="js/app.js?v=35"></script>
+  <script src="js/word-utils.js?v=37"></script>
+  <script src="js/storage-manager.js?v=37"></script>
+  <script src="js/catalog-loader.js?v=37"></script>
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/nd30-formatter.js?v=37"></script>
+  <script src="js/template-builder.js?v=37"></script>
+  <script src="js/privacy-shield.js?v=37"></script>
+  <script src="js/ai-composer-engine.js?v=37"></script>
+  <script src="js/vn-tools.js?v=37"></script>
+  <script src="js/checker-step1.js?v=37"></script>
+  <script src="js/checker-ai.js?v=37"></script>
+  <script src="js/vi-dictionary.js?v=37"></script>
+  <script src="js/vi-compounds.js?v=37"></script>
+  <script src="js/vi-phonotactics.js?v=37"></script>
+  <script src="js/vi-rules.js?v=37"></script>
+  <script src="js/spellcheck-offline.js?v=37"></script>
+  <script src="js/app.js?v=37"></script>
 </body>
 </html>

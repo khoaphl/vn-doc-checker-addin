@@ -1,0 +1,130 @@
+/* PC Đồng Tháp Word Add-in v3.1 — Shared UI Themes & Density Tokens (ui-ux-pro-max) */
+:root,
+html[data-theme="classic"] {
+  --ui-bg: #f3f6fb;
+  --ui-surface: #ffffff;
+  --ui-surface-soft: #f8fafc;
+  --ui-border: #e2e8f0;
+  --ui-border-strong: #cbd5e1;
+  --ui-text: #0f172a;
+  --ui-muted: #64748b;
+  --ui-primary: #1d5bd6;
+  --ui-primary-hover: #1749b0;
+  --ui-primary-soft: #eef4ff;
+  --ui-accent: #7c3aed;
+  --ui-success: #059669;
+  --ui-danger: #dc2626;
+  --ui-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --ui-radius: 10px;
+}
+
+html[data-theme="teal"] {
+  --ui-bg: #f0fdfa;
+  --ui-surface: #ffffff;
+  --ui-surface-soft: #f0fdfa;
+  --ui-border: #99f6e4;
+  --ui-border-strong: #5eead4;
+  --ui-text: #134e4a;
+  --ui-muted: #475569;
+  --ui-primary: #0d9488;
+  --ui-primary-hover: #0f766e;
+  --ui-primary-soft: #ccfbf1;
+  --ui-accent: #ea580c;
+  --ui-success: #059669;
+  --ui-danger: #dc2626;
+  --ui-shadow: none;
+  --ui-radius: 8px;
+}
+
+html[data-theme="warm"] {
+  --ui-bg: #f7f4ed;
+  --ui-surface: #fffdf8;
+  --ui-surface-soft: #f5efe2;
+  --ui-border: #e5dcc8;
+  --ui-border-strong: #d4c7ac;
+  --ui-text: #292524;
+  --ui-muted: #78716c;
+  --ui-primary: #b45309;
+  --ui-primary-hover: #92400e;
+  --ui-primary-soft: #fef3c7;
+  --ui-accent: #1d5bd6;
+  --ui-success: #15803d;
+  --ui-danger: #b91c1c;
+  --ui-shadow: 0 1px 4px rgba(41, 37, 36, 0.05);
+  --ui-radius: 9px;
+}
+
+html[data-theme="dark"] {
+  --ui-bg: #0f172a;
+  --ui-surface: #1e293b;
+  --ui-surface-soft: #162032;
+  --ui-border: #334155;
+  --ui-border-strong: #475569;
+  --ui-text: #f1f5f9;
+  --ui-muted: #94a3b8;
+  --ui-primary: #3b82f6;
+  --ui-primary-hover: #60a5fa;
+  --ui-primary-soft: #1e3a8a;
+  --ui-accent: #a78bfa;
+  --ui-success: #10b981;
+  --ui-danger: #ef4444;
+  --ui-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --ui-radius: 10px;
+}
+
+/* Áp dụng biến dùng chung lên các bề mặt chính của toàn bộ Add-in */
+html[data-theme] body {
+  background: var(--ui-bg) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-theme] .card,
+html[data-theme] .col,
+html[data-theme] .hdr,
+html[data-theme] .ftr,
+html[data-theme] .top-bar,
+html[data-theme] .sidebar,
+html[data-theme] .modal {
+  background: var(--ui-surface) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  box-shadow: var(--ui-shadow);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .footer-sub-btn,
+html[data-theme="dark"] .pill-toggle {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] .pill-toggle.active {
+  background: var(--ui-primary) !important;
+  border-color: var(--ui-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Giữ nguyên trang giấy xem trước A4 luôn màu trắng để phản ánh đúng bản in Word */
+html[data-theme] .paper,
+html[data-theme] .paper * {
+  color: #111827;
+}
+html[data-theme] .paper {
+  background: #ffffff !important;
+}
+
+/* Mật độ hiển thị */
+html[data-density="compact"] .card { padding: 9px 11px; }
+html[data-density="compact"] .field { margin-bottom: 7px; }
+html[data-density="comfortable"] .card { padding: 14px 16px; }
+html[data-density="comfortable"] .field { margin-bottom: 12px; }

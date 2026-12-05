@@ -1,16 +1,10 @@
 ﻿khoi,cap_so,ten_cap,ten_co_quan,ghi_chu
-pcdt,1,Cấp 2 (Tổng công ty),TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,Cơ quan cấp trên của Công ty
-pcdt,2,Cấp 3 (Công ty),CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Đơn vị ban hành cấp Công ty & cấp trên của Phòng/Đơn vị
-doan,1,Cấp 1 (Đoàn cấp tỉnh),TỈNH ĐOÀN ĐỒNG THÁP,Cấp Tỉnh đoàn
-doan,2,Cấp 2 (Đoàn cấp trên trực tiếp),ĐOÀN PHƯỜNG MỸ TRÀ,Cơ quan cấp trên của BCH Đoàn Công ty
-doan,3,Cấp 3 (Đoàn cơ sở Công ty),BCH ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Cấp Đoàn Công ty & cấp trên của Chi đoàn
-doan,4,Cấp 4 (Chi đoàn trực thuộc),CÁC CHI ĐOÀN TRỰC THUỘC,Chi đoàn cơ sở
-dang,1,Cấp 1 (Tỉnh ủy),TỈNH ỦY ĐỒNG THÁP,Cấp Tỉnh ủy
-dang,2,Cấp 2 (Đảng ủy cấp trên trực tiếp),ĐẢNG ỦY PHƯỜNG MỸ TRÀ,Cơ quan cấp trên của Đảng ủy Công ty
-dang,3,Cấp 3 (Đảng ủy Công ty),ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Cấp Đảng ủy Công ty & cấp trên của Chi bộ
-dang,4,Cấp 4 (Chi bộ trực thuộc),CÁC CHI BỘ TRỰC THUỘC,Chi bộ trực thuộc
-congdoan,1,Cấp 1 (Công đoàn Tập đoàn),CÔNG ĐOÀN ĐIỆN LỰC VIỆT NAM,Cấp Công đoàn Tập đoàn
-congdoan,2,Cấp 2 (Công đoàn Tổng công ty),CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,Cơ quan cấp trên của CĐCS Công ty
-congdoan,3,Cấp 3 (CĐCS Công ty),CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Cấp Công đoàn Công ty & cấp trên của CĐBP
-congdoan,4,Cấp 4 (Công đoàn bộ phận),"CÁC CÔNG ĐOÀN BỘ PHẬN, TỔ CÔNG ĐOÀN TRỰC THUỘC",Công đoàn bộ phận
-pcdt,3,Phòng/Ban/Đơn vị trực thuộc,PHÒNG/BAN/ĐƠN VỊ TRỰC THUỘC,
+pcdt,1,Cấp 2 (Tổng công ty),TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,
+pcdt,2,Cấp 3 (Công ty),CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,
+dang,1,Cấp 1 (Tỉnh ủy),TỈNH ỦY ĐỒNG THÁP,
+dang,2,Cấp 2 (Đảng ủy cấp trên trực tiếp),ĐẢNG ỦY PHƯỜNG MỸ TRÀ,
+dang,3,Cấp 3 (Đảng ủy Công ty),ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,
+congdoan,1,Cấp 1 (Công đoàn Tập đoàn),CÔNG ĐOÀN ĐIỆN LỰC VIỆT NAM,
+congdoan,2,Cấp 2 (Công đoàn Tổng công ty),CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,
+congdoan,3,Cấp 3 (CĐCS Công ty),CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,
+doan,1,Cấp 1,ĐOÀN PHƯỜNG MỸ TRÀ,

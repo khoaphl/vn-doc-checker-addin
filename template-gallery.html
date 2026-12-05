@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Thư viện Mẫu Văn bản QĐ 739/EVN - PC Đồng Tháp</title>
+  <link rel="stylesheet" href="css/themes.css?v=37" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -177,10 +178,11 @@
   <div class="shell">
     <header class="hdr">
       <div class="hdr-icon" id="galIcon">📚</div>
-      <div>
+      <div style="flex:1;min-width:0;">
         <h1 class="hdr-title" id="galTitle">THƯ VIỆN 22 BIỂU MẪU VĂN BẢN (QĐ 739/EVN)</h1>
         <div class="hdr-sub" id="galSub">Chọn mẫu văn bản hành chính, giao dịch hoặc tờ trình nội bộ đồng trình chuẩn D-Office</div>
       </div>
+      <button type="button" class="btn" id="btnGalFullscreen" title="Phóng rộng / thu nhỏ toàn màn hình" style="padding:5px 10px;font-size:12px;">⛶ Toàn màn hình</button>
     </header>
 
     <div class="body-wrap">
@@ -226,6 +228,15 @@
 
         <!-- 2. KHUNG CẤU HÌNH MẪU VĂN BẢN (mode=gallery, mode=single, mode=internal) -->
         <div id="templateConfigPane">
+          <!-- Thanh chuyển nhanh Chức danh kiêm nhiệm của người dùng mặc định (v3.0+) -->
+          <div class="card" id="galUserRoleBar" style="display: none; background: #f8fbff; border-color: #bfdbfe; padding: 10px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <strong style="font-size:12px;color:#1e40af;" id="galUserRoleNameLbl">👤 Chức danh soạn thảo của bạn:</strong>
+              <span style="font-size:11px;color:#64748b;" id="galUserRoleHintLbl">Chọn 1 vai trò để tự động gợi ý cơ quan, chữ ký &amp; mã Lưu</span>
+            </div>
+            <div class="group-pills" id="galUserRolePills" style="margin-bottom:0;"></div>
+          </div>
+
           <div class="card" id="tplHeaderSummaryCard">
             <h2 class="card-title" id="selTplTitle">Công văn</h2>
             <div id="selTplDesc" style="font-size: 12px; color: #475569;"></div>
@@ -309,6 +320,9 @@
                 <div>
                   <label for="stdSignerRoleSel">Chức danh người ký:</label>
                   <select id="stdSignerRoleSel"></select>
+                  <div id="stdSignerManualTitleWrap" style="display:none;margin-top:6px;">
+                    <input type="text" id="stdSignerManualTitle" placeholder="Tự nhập chức danh (dùng | để xuống dòng, VD: KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC)" />
+                  </div>
                   <div class="issuing-badge" id="stdIssuingTitleBadge">GIÁM ĐỐC</div>
                 </div>
                 <div>
@@ -325,12 +339,29 @@
                 <span>Thành viên Tổ ký văn bản (sắp thứ tự ▲/▼ — tự nhớ theo từng Tổ)</span>
                 <button type="button" class="btn-add-row" id="btnSaveTeamOrderPrefs" style="padding:3px 8px;font-size:11px;">💾 Lưu vị trí &amp; kiểu Tổ này</button>
               </div>
-              <div class="field" style="margin-bottom:8px;">
-                <label>Kiểu bố cục chữ ký của Tổ:</label>
-                <div class="seg-row">
-                  <button type="button" class="seg-btn active" id="btnTeamLayGrid2">📊 Lưới 2 cột (Tổ Thẩm định)</button>
-                  <button type="button" class="seg-btn" id="btnTeamLaySplit2">📋 Trái Thành viên / Phải Tổ trưởng (Tổ Chuyên gia)</button>
+              <div class="grid-2 field" style="margin-bottom:8px;">
+                <div>
+                  <label>Kiểu bố cục chữ ký của Tổ:</label>
+                  <div class="seg-row">
+                    <button type="button" class="seg-btn active" id="btnTeamLayGrid2">📊 Lưới nhiều cột (Tổ Thẩm định)</button>
+                    <button type="button" class="seg-btn" id="btnTeamLaySplit2">📋 Trái TV / Phải Tổ trưởng (Tổ CG)</button>
+                  </div>
                 </div>
+                <div>
+                  <label for="stdTeamColsSel">Số người trên 1 dòng (Lưới):</label>
+                  <select id="stdTeamColsSel">
+                    <option value="1">1 người / dòng</option>
+                    <option value="2" selected>2 người / dòng</option>
+                    <option value="3">3 người / dòng</option>
+                    <option value="4">4 người / dòng</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label class="chk-line">
+                  <input type="checkbox" id="chkTeamLeaderBottom" checked />
+                  <span>Đặt <strong>Tổ trưởng ở cuối</strong> (cột phải, bên trái là <code>Nơi nhận:</code>)</span>
+                </label>
               </div>
               <div id="stdTeamHeadingWrap" class="field" style="margin-bottom:8px;">
                 <label class="chk-line" style="margin-bottom:4px;">
@@ -364,7 +395,13 @@
             </div>
 
             <div class="field" id="stdRecipientsWrap">
-              <label for="stdRecipientsText">Nơi nhận (có thể chỉnh sửa nhanh trước khi chèn):</label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                <label for="stdRecipientsText" style="margin:0;">Nơi nhận (tự ghép <code>Lưu: VT, ...</code>):</label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <label for="stdCopyCountInput" style="margin:0;font-size:11.5px;color:var(--muted);white-space:nowrap;">Số lượng phát hành:</label>
+                  <input type="number" id="stdCopyCountInput" min="1" max="999" placeholder="Để trống" style="width:82px;padding:3px 6px;font-size:12px;" title="VD nhập 6 → Lưu: VT, ĐT K(6). Để trống → Lưu: VT, ĐT K." />
+                </div>
+              </div>
               <textarea id="stdRecipientsText" rows="3"></textarea>
             </div>
           </div>
@@ -436,11 +473,11 @@
     </div>
   </div>
 
-  <script src="js/word-utils.js?v=35"></script>
-  <script src="js/storage-manager.js?v=35"></script>
-  <script src="js/catalog-loader.js?v=35"></script>
-  <script src="js/profiles-config.js?v=35"></script>
-  <script src="js/template-builder.js?v=35"></script>
-  <script src="js/template-gallery.js?v=35"></script>
+  <script src="js/word-utils.js?v=37"></script>
+  <script src="js/storage-manager.js?v=37"></script>
+  <script src="js/catalog-loader.js?v=37"></script>
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/template-builder.js?v=37"></script>
+  <script src="js/template-gallery.js?v=37"></script>
 </body>
 </html>

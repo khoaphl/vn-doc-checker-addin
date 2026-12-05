@@ -131,7 +131,7 @@ window.PCDT = window.PCDT || {};
     runRibbonAction(event, () => PCDT.applyQuickStandardMargins(activeProfile()));
   }
   function cmdOpenPageSetupDialog(event) {
-    openRibbonDialog(event, "page-setup-dialog.html?v=29", { height: 76, width: 68 }, async (msg) => {
+    openRibbonDialog(event, "page-setup-dialog.html?v=37", { height: 76, width: 68 }, async (msg) => {
       if (msg.type === "APPLY_PAGE_SETUP" && msg.config) {
         await PCDT.applyPageSetupConfig(msg.config);
       }
@@ -142,7 +142,7 @@ window.PCDT = window.PCDT || {};
   // NHÓM 3: CHÈN THỂ THỨC & TẠO MẪU VĂN BẢN (QĐ 739/EVN)
   // =========================================================================
   function cmdInsertHeader(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=header&v=35", { height: 74, width: 64 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=header&v=36", { height: 74, width: 64 }, async (msg) => {
       if (msg.type === "INSERT_HEADER") {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertHeaderBlock(msg.profileId || activeProfile(), msg.docType || "Công văn", msg.infoOverride || null);
@@ -153,7 +153,7 @@ window.PCDT = window.PCDT || {};
     runRibbonAction(event, () => PCDT.insertThreeFoundationalCanCu());
   }
   function cmdInsertSignature(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=signature&v=35", { height: 78, width: 66 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=signature&v=36", { height: 78, width: 66 }, async (msg) => {
       if (msg.type === "INSERT_SIGNATURE") {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertSignatureAndRecipientBlock(
@@ -168,7 +168,7 @@ window.PCDT = window.PCDT || {};
     });
   }
   function cmdOpenApprovalPicker(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=approval&v=35", { height: 72, width: 60 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=approval&v=36", { height: 72, width: 60 }, async (msg) => {
       if (msg.type === "INSERT_APPROVAL" && Array.isArray(msg.approvers)) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertMultiLeadershipApprovalBlocks(activeProfile(), msg.approvers, msg.blankLines || 11);
@@ -176,7 +176,7 @@ window.PCDT = window.PCDT || {};
     });
   }
   function openSingleTemplateDialog(event, tplCode) {
-    openRibbonDialog(event, `template-gallery.html?mode=single&tpl=${tplCode}&v=35`, { height: 82, width: 68 }, async (msg) => {
+    openRibbonDialog(event, `template-gallery.html?mode=single&tpl=${tplCode}&v=36`, { height: 82, width: 68 }, async (msg) => {
       if (msg.type === "INSERT_QD739" && msg.code) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
@@ -205,7 +205,7 @@ window.PCDT = window.PCDT || {};
     openSingleTemplateDialog(event, "BM12");
   }
   function openGalleryModeDialog(event, mode) {
-    openRibbonDialog(event, `template-gallery.html?mode=${mode}&v=35`, { height: 84, width: 82 }, async (msg) => {
+    openRibbonDialog(event, `template-gallery.html?mode=${mode}&v=36`, { height: 84, width: 82 }, async (msg) => {
       if (msg.type === "INSERT_QD739" && msg.code) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
@@ -228,7 +228,7 @@ window.PCDT = window.PCDT || {};
     runRibbonAction(event, () => PCDT.insertOrientationBreak("portrait"));
   }
   function cmdOpenSettingsStudio(event) {
-    openRibbonDialog(event, "settings-studio.html?v=30", { height: 85, width: 85 }, async (msg) => {
+    openRibbonDialog(event, "settings-studio.html?v=37", { height: 85, width: 85 }, async (msg) => {
       if (msg.type === "STUDIO_SAVED" && PCDT.loadOrgCatalog) {
         await PCDT.loadOrgCatalog(true);
       }
@@ -239,7 +239,7 @@ window.PCDT = window.PCDT || {};
   // NHÓM 6: HỆ THỐNG — CÀI ĐẶT CHUNG, AI/API & QUY ĐỊNH NỘI BỘ (v2.5)
   // =========================================================================
   function openSystemSettingsAtTab(event, tabName) {
-    openRibbonDialog(event, `system-settings.html?tab=${tabName}&v=35`, { height: 84, width: 82 }, async (msg) => {
+    openRibbonDialog(event, `system-settings.html?tab=${tabName}&v=36`, { height: 84, width: 82 }, async (msg) => {
       if (msg.type === "SYSTEM_SETTINGS_SAVED") {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         if (PCDT.applyUserDeptDefaultsForSession) PCDT.applyUserDeptDefaultsForSession();
@@ -257,8 +257,48 @@ window.PCDT = window.PCDT || {};
   }
 
   // =========================================================================
-  // NHÓM 4: KIỂM TRA & AI TRỰC TIẾP TRÊN WORD (CÁCH A - HIGHLIGHT + COMMENT)
+  // NHÓM 4: TRỢ LÝ SOẠN THẢO AI & KIỂM TRA TRỰC TIẾP TRÊN WORD
   // =========================================================================
+  function cmdOpenAiComposer(event) {
+    const startAndOpen = async () => {
+      try {
+        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+        ensureSessionHomeDeptApplied();
+        if (PCDT.AiComposerEngine && PCDT.AiComposerEngine.captureWordContextForComposer) {
+          await PCDT.AiComposerEngine.captureWordContextForComposer();
+        }
+      } catch (_e) {}
+
+      openRibbonDialog(event, "ai-composer.html?v=37", { height: 88, width: 90 }, async (msg, dialog) => {
+        const replyChild = (obj) => {
+          try {
+            if (dialog && typeof dialog.messageChild === "function") {
+              dialog.messageChild(JSON.stringify(obj));
+            }
+          } catch (_e) {}
+        };
+        if (msg.type === "CAPTURE_WORD_SELECTION" && PCDT.AiComposerEngine) {
+          const ctx = await PCDT.AiComposerEngine.captureWordContextForComposer();
+          replyChild({ type: "WORD_CONTEXT", ctx });
+        } else if (
+          (msg.type === "INSERT_COMPOSED_DOC" || msg.type === "REPLACE_SELECTION_OOXML" || msg.type === "APPLY_TABLE_FILL_PLAN") &&
+          PCDT.AiComposerEngine
+        ) {
+          try {
+            await PCDT.AiComposerEngine.handleComposerDialogMessage(msg);
+            replyChild({ type: "ACTION_RESULT", ok: true, message: "✅ Đã cập nhật vào tài liệu Word!" });
+          } catch (err) {
+            replyChild({ type: "ACTION_RESULT", ok: false, message: "Lỗi khi ghi vào Word: " + err.message });
+          }
+        } else if (msg.type === "OPEN_SYSTEM_SETTINGS") {
+          try { dialog.close(); } catch (_e) {}
+          setTimeout(() => openSystemSettingsAtTab(null, msg.tab || "ai"), 220);
+        }
+      });
+    };
+    startAndOpen();
+  }
+
   function cmdRibbonQuickSpellCheck(event) {
     runRibbonAction(event, async () => {
       const rawText = await Word.run(async (context) => {
@@ -270,6 +310,7 @@ window.PCDT = window.PCDT || {};
       const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "offline" };
       const canCallAi =
         aiCfg.provider === "ollama" ||
+        (aiCfg.provider === "openai_compat" && navigator.onLine) ||
         (aiCfg.provider === "gemini" && navigator.onLine && !!apiKey);
 
       let issues = [];
@@ -340,6 +381,9 @@ window.PCDT = window.PCDT || {};
   function cmdPageNumbers(event) {
     runRibbonAction(event, () => PCDT.applyPageNumbersND30());
   }
+  function cmdPointNumbering(event) {
+    runRibbonAction(event, () => PCDT.applyVietnamesePointNumbering());
+  }
   function cmdCleanMarkdown(event) {
     runRibbonAction(event, () => PCDT.cleanMarkdownAndBlankLines());
   }
@@ -380,11 +424,13 @@ window.PCDT = window.PCDT || {};
     cmdOpenSysGeneral,
     cmdOpenSysAi,
     cmdOpenSysRules,
+    cmdOpenAiComposer,
     cmdRibbonQuickSpellCheck,
     cmdRibbonQuickStep1Check,
     cmdRibbonClearHighlights,
     cmdReadVndAppend,
     cmdPageNumbers,
+    cmdPointNumbering,
     cmdCleanMarkdown,
     cmdDeleteAddinComments,
     cmdDeleteAllComments,

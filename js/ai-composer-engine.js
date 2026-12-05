@@ -397,10 +397,26 @@ window.PCDT = window.PCDT || {};
   function buildUnitAndDutiesContextBlock(unitInfo) {
     const duties = PCDT.getUnitDutiesText ? PCDT.getUnitDutiesText() : "";
     const rules = localStorage.getItem("custom_rules_text") || "";
+    const prof = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : null;
+    const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
     let ctx = `\n[HỒ SƠ ĐƠN VỊ ĐANG ÁP DỤNG]:\n`;
     ctx += `- Cơ quan cấp trên: ${unitInfo.parentAgency || "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM"}\n`;
     ctx += `- Đơn vị ban hành: ${unitInfo.agencyName || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"}\n`;
     ctx += `- Địa danh: ${unitInfo.location || "Đồng Tháp"} | Ký hiệu hậu tố: /${unitInfo.codeSuffix || "PCĐT-VP"}\n`;
+    if (prof && (prof.userName || activeRole)) {
+      if (activeRole) {
+        const directSign = PCDT.isDirectSigningUserRole ? PCDT.isDirectSigningUserRole(activeRole) : false;
+        ctx += `\n[VAI TRÒ NGƯỜI SOẠN THẢO HIỆN TẠI]:\n`;
+        if (prof.userName) ctx += `- Người soạn thảo: ${prof.userName}\n`;
+        ctx += `- Chức danh / Vai trò đang dùng: ${activeRole.roleTitle || ""}${activeRole.saveCode ? ` | Mã lưu cá nhân: ${activeRole.saveCode}` : ""}\n`;
+        ctx += directSign
+          ? `- Tính chất vai trò: Chức danh lãnh đạo / chủ trì ký duyệt trực tiếp.\n`
+          : `- Tính chất vai trò: Chuyên viên / Thành viên tham mưu (đề xuất Lãnh đạo đơn vị hoặc Trưởng bộ phận ký ban hành).\n`;
+      } else if (prof.customRoleActive && prof.userName) {
+        ctx += `\n[VAI TRÒ NGƯỜI SOẠN THẢO HIỆN TẠI]:\n`;
+        ctx += `- Người soạn thảo: ${prof.userName} (đang chọn chế độ vai trò khác tự nhập).\n`;
+      }
+    }
     if (duties.trim()) {
       ctx += `\n[TRI THỨC CHỨC NĂNG, NHIỆM VỤ CÁC PHÒNG/BAN & ĐƠN VỊ TRỰC THUỘC]:\n"""\n${duties.trim()}\n"""\n`;
     }
@@ -1403,6 +1419,7 @@ TUYỆT ĐỐI KHÔNG sửa hàng tiêu đề (thường là row 0), KHÔNG tự
     clearAllHistory,
     splitSafeContextChunks,
     detectRepetitionLoop,
+    buildUnitAndDutiesContextBlock,
     resolveRuntimeAiEndpoint,
     streamChatCompletion,
     runComposerWorkflow,

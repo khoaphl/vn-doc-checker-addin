@@ -34,12 +34,13 @@ window.PCDT = window.PCDT || {};
     /^(cộng hòa xã hội|độc lập|tập đoàn điện lực việt nam|tổng công ty điện lực miền nam|công ty điện lực đồng tháp|đảng cộng sản việt nam|đoàn tncs hồ chí minh|công đoàn điện lực|ủy ban nhân dân|sở công thương|bộ công thương|chính phủ|quốc hội)/i;
 
   const NON_NAME_WORDS = new Set([
-    "giám", "đốc", "phó", "trưởng", "phòng", "ban", "chánh", "văn", "chủ", "tịch", "bí", "thư",
-    "kế", "toán", "tổ", "thẩm", "định", "chuyên", "gia", "viên", "công", "ty", "điện", "lực",
-    "đồng", "tháp", "miền", "nam", "việt", "tổng", "tập", "đoàn", "ủy", "nhân", "dân", "tỉnh",
-    "thành", "phố", "huyện", "xã", "phường", "tháng", "năm", "ngày", "quý", "cộng", "hòa",
+    "giám", "đốc", "phó", "trưởng", "phòng", "ban", "chánh", "chủ", "tịch", "bí", "thư",
+    "kế", "toán", "tổ", "thẩm", "định", "chuyên", "công", "ty", "điện", "lực",
+    "tháp", "miền", "tổng", "tập", "đoàn", "ủy", "nhân", "dân", "tỉnh",
+    "huyện", "xã", "phường", "tháng", "năm", "ngày", "quý", "cộng", "hòa",
     "điều", "khoản", "mục", "chương", "phần", "lưu", "như", "trên", "kính", "gửi", "báo", "cáo"
   ]);
+  const INST_PHRASE_RE = /\b(?:công\s+ty|văn\s+phòng|phòng\s+ban|ủy\s+ban|điện\s+lực|tập\s+đoàn|tổng\s+công\s+ty|giám\s+đốc|chủ\s+tịch|bí\s+thư|kế\s+toán)\b/i;
 
   function normKey(str) {
     return String(str || "")
@@ -161,7 +162,9 @@ window.PCDT = window.PCDT || {};
   }
 
   function looksLikeValidPersonName(candidate) {
-    const words = String(candidate || "").trim().split(/\s+/);
+    const clean = String(candidate || "").trim();
+    if (INST_PHRASE_RE.test(clean)) return false;
+    const words = clean.split(/\s+/);
     if (words.length < 2 || words.length > 5) return false;
     let nonCommonCount = 0;
     for (const w of words) {
@@ -267,6 +270,8 @@ window.PCDT = window.PCDT || {};
     }
 
     // Lớp 3: Họ tên cá nhân (ưu tiên danh bạ người ký đã khai báo + mẫu nhân xưng Ông/Bà/Đồng chí/Anh/Chị)
+    const VN_BOUND_PRE = "(^|[^A-Za-z0-9_À-ỹĐđ])";
+    const VN_BOUND_POST = "(?=$|[^A-Za-z0-9_À-ỹĐđ])";
     if (cfg.layer3_persons) {
       const dirSigners = PCDT.getSignersDirectory ? PCDT.getSignersDirectory() : [];
       const knownNames = [];
@@ -277,17 +282,19 @@ window.PCDT = window.PCDT || {};
       knownNames
         .sort((a, b) => b.length - a.length)
         .forEach((nm) => {
-          const re = new RegExp(`\\b${escapeRegExp(nm)}\\b`, "gi");
-          out = replaceOutsideTokens(out, re, (m) => getOrAssignToken(session, "DOI_TUONG", m));
+          const re = new RegExp(`${VN_BOUND_PRE}(${escapeRegExp(nm)})${VN_BOUND_POST}`, "gi");
+          out = replaceOutsideTokens(out, re, (_f, pre, m) => `${pre}${getOrAssignToken(session, "DOI_TUONG", m)}`);
         });
 
       // Nhận diện họ tên sau danh xưng Ông / Bà / Đồng chí / Anh / Chị / Bị can / Đối tượng
-      const honorificRe =
-        /\b(Ông|Bà|ông|bà|Đồng\s+chí|đồng\s+chí|đ\/c|Anh|Chị|anh|chị|Đối\s+tượng|đối\s+tượng)\s+([A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ][a-zà-ỹ]+(?:\s+[A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ][a-zà-ỹ]+){1,3})\b/g;
-      out = replaceOutsideTokens(out, honorificRe, (full, hon, namePart) => {
+      const honorificRe = new RegExp(
+        `${VN_BOUND_PRE}(Ông|Bà|ông|bà|Đồng\\s+chí|đồng\\s+chí|đ\\/c|Anh|Chị|anh|chị|Đối\\s+tượng|đối\\s+tượng)\\s+([A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ][A-Za-zÀ-ỹĐđ]+(?:\\s+[A-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ][A-Za-zÀ-ỹĐđ]+){1,3})${VN_BOUND_POST}`,
+        "g"
+      );
+      out = replaceOutsideTokens(out, honorificRe, (full, pre, hon, namePart) => {
         if (!looksLikeValidPersonName(namePart)) return full;
         const tk = getOrAssignToken(session, "DOI_TUONG", namePart);
-        return `${hon} ${tk}`;
+        return `${pre}${hon} ${tk}`;
       });
     }
 
@@ -295,8 +302,8 @@ window.PCDT = window.PCDT || {};
     if (cfg.layer1_aliases && session.shortAliasMap.size > 0) {
       session.shortAliasMap.forEach((token, aliasLow) => {
         const aliasCap = aliasLow.charAt(0).toUpperCase() + aliasLow.slice(1);
-        const re = new RegExp(`\\b(Ông|Bà|ông|bà|Anh|Chị|anh|chị|đồng\\s+chí)\\s+(${escapeRegExp(aliasCap)})\\b`, "g");
-        out = replaceOutsideTokens(out, re, (_f, hon) => `${hon} ${token}`);
+        const re = new RegExp(`${VN_BOUND_PRE}(Ông|Bà|ông|bà|Anh|Chị|anh|chị|đồng\\s+chí)\\s+(${escapeRegExp(aliasCap)})${VN_BOUND_POST}`, "g");
+        out = replaceOutsideTokens(out, re, (_f, pre, hon) => `${pre}${hon} ${token}`);
       });
     }
 

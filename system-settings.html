@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cài đặt Hệ thống, AI &amp; Quy định nội bộ - PC Đồng Tháp</title>
+  <link rel="stylesheet" href="css/themes.css?v=37" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -409,10 +410,11 @@
     <!-- HEADER -->
     <header class="hdr">
       <div class="hdr-icon">⚙️</div>
-      <div>
+      <div style="flex:1;min-width:0;">
         <h1 class="hdr-title">CÀI ĐẶT HỆ THỐNG, AI &amp; QUY ĐỊNH NỘI BỘ</h1>
-        <div class="hdr-sub">Thiết lập phòng ban công tác mặc định, động cơ AI / API Key và bộ quy định nội bộ PC Đồng Tháp</div>
+        <div class="hdr-sub">Hồ sơ người dùng đa chức danh, Cây phân cấp đơn vị, Danh bạ người ký, Động cơ AI &amp; Giao diện</div>
       </div>
+      <button type="button" class="btn btn-sm" id="btnSysFullscreen" title="Phóng rộng / thu nhỏ toàn màn hình">⛶ Toàn màn hình</button>
     </header>
 
     <div class="body-wrap">
@@ -420,8 +422,8 @@
       <aside class="sidebar">
         <div class="sb-group-lbl">HỆ THỐNG &amp; DANH MỤC</div>
         <button type="button" class="nav-btn active" data-sec="secGeneral" id="navGeneral">
-          <span class="nav-title">🏢 Cài đặt chung</span>
-          <span class="nav-sub" id="sbGeneralSub">Phòng ban mặc định</span>
+          <span class="nav-title">👤 Hồ sơ &amp; Giao diện</span>
+          <span class="nav-sub" id="sbGeneralSub">Người dùng &amp; Theme</span>
         </button>
         <button type="button" class="nav-btn" data-sec="secOrg" id="navOrg">
           <span class="nav-title">🏛️ Phân cấp &amp; Phòng ban</span>
@@ -448,40 +450,85 @@
         <!-- TAB 1: CÀI ĐẶT CHUNG (PHÒNG BAN MẶC ĐỊNH)               -->
         <!-- ======================================================= -->
         <section id="secGeneral" class="tab-sec active">
+          <!-- 1. HỒ SƠ NGƯỜI DÙNG MẶC ĐỊNH (1 DÒNG TÊN + VIẾT TẮT, CÁC HÀNG CHỨC VỤ) -->
           <div class="card">
             <div class="card-hdr">
-              <h2 class="card-title">Phòng ban &amp; Đơn vị công tác mặc định</h2>
+              <h2 class="card-title">1. Hồ sơ Người dùng Mặc định &amp; Các chức vụ làm việc</h2>
+              <button type="button" class="btn btn-sm" id="btnSysScanUserRoles" title="Tự động tìm các chức danh có sẵn trong Danh bạ theo Họ tên">🔍 Quét từ Danh bạ</button>
             </div>
-            <div class="hint" style="margin-top: 0; margin-bottom: 10px;">
-              Khi khai báo phòng ban đang làm việc, các hộp thoại <strong>Chèn thể thức / Tạo Mẫu VB</strong> sẽ tự ghim <strong>⭐ Phòng của tôi</strong> lên đầu và tự chọn sẵn mã phòng của anh mỗi khi mở Word.
+            <div class="hint" style="margin-top:0;margin-bottom:8px;">
+              Khai báo <strong>Họ và tên</strong> + <strong>Chữ viết tắt tên</strong> (VD: <code>K</code>) một lần duy nhất. Các hàng bên dưới chọn <strong>Đơn vị &amp; Chức danh</strong> làm việc — vị trí chọn <strong>⭐ Mặc định</strong> sẽ tự làm Phòng/Khối mặc định khi mở Word (<code>Lưu: VT, ĐT K(6).</code>).
             </div>
-            <div class="grid-2 field">
-              <div>
-                <label for="sysDefProfile">Khối văn bản mặc định:</label>
-                <select id="sysDefProfile"></select>
+
+            <div class="grid-3 field">
+              <div style="grid-column: span 2;">
+                <label for="sysUserName">Họ và tên người dùng mặc định:</label>
+                <input type="text" id="sysUserName" list="sysUserNameDatalist" placeholder="VD: Phạm Hữu Linh Khoa (gõ tên hoặc chọn từ danh bạ)" />
+                <datalist id="sysUserNameDatalist"></datalist>
               </div>
               <div>
-                <label for="sysDefLevel">Cấp ban hành hay soạn mặc định:</label>
-                <select id="sysDefLevel"></select>
+                <label for="sysUserAbbr">Chữ viết tắt tên (ghi mục Lưu):</label>
+                <input type="text" id="sysUserAbbr" placeholder="VD: K (→ Lưu: VT, ĐT K.)" />
               </div>
             </div>
-            <div class="field">
-              <label for="sysDefUnit">Phòng/Ban hoặc Đơn vị đang công tác:</label>
-              <select id="sysDefUnit"></select>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px;">
+              <span style="font-size:11.5px;font-weight:700;color:#475569;">Các chức vụ làm việc (<span id="sysUserRolesCount">1</span>):</span>
+              <label class="chk-row" style="font-size:11.5px;"><input type="checkbox" id="sysUrSyncDir" checked /> Tự đồng bộ vào Danh bạ nếu chưa có</label>
             </div>
-            <div class="preview-box" id="sysDeptPreviewBox">
-              <div class="preview-title">Xem trước chế độ mặc định khi mở Word</div>
+            <div id="sysUserRolesRows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSysAddUserRole">+ Chèn thêm chức vụ</button>
+            </div>
+
+            <div class="preview-box" id="sysDeptPreviewBox" style="margin-top:10px;">
+              <div class="preview-title">Tự động áp dụng khi mở Word (theo vai trò ⭐ Mặc định)</div>
               <div class="preview-grid">
                 <div>
-                  <div style="color:var(--muted);font-size:11px;">Cơ quan ban hành &amp; Số ký hiệu:</div>
+                  <div style="color:var(--muted);font-size:11px;">Cơ quan &amp; Số ký hiệu:</div>
                   <div class="preview-code" id="sysPreviewAgency">—</div>
                   <div style="font-size:11.5px;color:var(--primary);margin-top:2px;" id="sysPreviewCode">—</div>
                 </div>
                 <div>
-                  <div style="color:var(--muted);font-size:11px;">Đồng bộ sang Văn bản nội bộ:</div>
-                  <div style="font-size:12px;font-weight:600;" id="sysPreviewInternal">—</div>
+                  <div style="color:var(--muted);font-size:11px;">Dòng Lưu mẫu tại Nơi nhận:</div>
+                  <div style="font-size:12px;font-weight:700;color:#0f172a;" id="sysPreviewSaveLine">- Lưu: VT.</div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- 2. LỰA CHỌN GIAO DIỆN & MẬT ĐỘ (UI-UX-PRO-MAX) -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">2. Lựa chọn Giao diện &amp; Mật độ hiển thị</h2>
+            </div>
+            <div class="hint" style="margin-top:0;margin-bottom:8px;">
+              Chọn tông màu và mật độ phù hợp mắt nhìn (đồng bộ tức thì sang Taskpane, Trợ lý Soạn thảo AI và Thư viện mẫu).
+            </div>
+            <div id="sysThemeGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
+              <button type="button" class="btn sys-theme-card" data-theme-val="classic" style="flex-direction:column;align-items:flex-start;padding:8px 10px;text-align:left;">
+                <span style="font-weight:800;">⚡ EVN Classic</span>
+                <span style="font-size:10.5px;color:var(--muted);">Xanh dương chuẩn Word</span>
+              </button>
+              <button type="button" class="btn sys-theme-card" data-theme-val="teal" style="flex-direction:column;align-items:flex-start;padding:8px 10px;text-align:left;">
+                <span style="font-weight:800;">🌿 Flat Teal</span>
+                <span style="font-size:10.5px;color:var(--muted);">Phẳng tối giản, dịu mắt</span>
+              </button>
+              <button type="button" class="btn sys-theme-card" data-theme-val="warm" style="flex-direction:column;align-items:flex-start;padding:8px 10px;text-align:left;">
+                <span style="font-weight:800;">📄 Paper Warm</span>
+                <span style="font-size:10.5px;color:var(--muted);">Nền giấy ấm chống chói</span>
+              </button>
+              <button type="button" class="btn sys-theme-card" data-theme-val="dark" style="flex-direction:column;align-items:flex-start;padding:8px 10px;text-align:left;">
+                <span style="font-weight:800;">🌙 Dark Slate</span>
+                <span style="font-size:10.5px;color:var(--muted);">Nền tối làm việc đêm</span>
+              </button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label for="sysDensitySel" style="margin:0;white-space:nowrap;">Mật độ giao diện:</label>
+              <select id="sysDensitySel" style="max-width:240px;">
+                <option value="compact">Gọn gàng (Compact — tối ưu Taskpane)</option>
+                <option value="comfortable">Thoáng rộng (Comfortable)</option>
+              </select>
             </div>
           </div>
         </section>
@@ -502,69 +549,74 @@
               <button type="button" class="subtab-btn" data-org="team">👥 Các Tổ trực thuộc Công ty</button>
             </div>
 
-            <!-- Form 4 khối: Chuyên môn, Đảng, Công đoàn, Đoàn Thanh niên (số cấp linh động N cấp) -->
+            <!-- Form 4 khối: Cây Đơn vị 3 Bước + Chức danh từng Đơn vị -->
             <div id="orgHierarchyPane">
-              <div class="hint" style="margin-top:0;margin-bottom:8px;">
-                Tự do thêm, sửa hoặc xóa <strong>số cấp cơ quan</strong> theo thực tế từng khối (không giới hạn 4 cấp). Đơn vị thuộc <strong>Cấp N</strong> sẽ tự động lấy tên <strong>Cấp N−1</strong> làm Cơ quan cấp trên.
+              <div class="btn-row" style="margin-bottom:8px;justify-content:space-between;">
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSysAddRootUnit">+ Thêm đơn vị gốc</button>
+                  <button type="button" class="btn btn-soft btn-sm" id="btnSysAutoGenMassOrgs" title="Tự động tạo Chi bộ Đảng, Tổ Công đoàn / CĐBP và Chi đoàn từ danh sách Phòng/Ban, Điện lực, Xí nghiệp của khối Chuyên môn">✨ Tự sinh Đảng / CĐ / Đoàn</button>
+                  <button type="button" class="btn btn-sm" id="btnSysResetTreeFromCsv">🔄 Nạp lại CSV gốc</button>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="btnSysExportTreeCsv">📤 Xuất Cây CSV</button>
+                  <button type="button" class="btn btn-sm" id="btnSysImportTreeCsv">📥 Nạp Cây CSV</button>
+                  <input type="file" id="sysTreeCsvInput" accept=".csv" style="display:none;" />
+                  <button type="button" class="btn btn-sm" id="btnSysExportUnitRolesCsv">📤 Xuất Chức danh CSV</button>
+                  <button type="button" class="btn btn-sm" id="btnSysImportUnitRolesCsv">📥 Nạp Chức danh CSV</button>
+                  <input type="file" id="sysUnitRolesCsvInput" accept=".csv" style="display:none;" />
+                </div>
               </div>
 
-              <!-- 2A. Danh sách các cấp cơ quan động -->
-              <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;">
-                A. Danh sách các cấp cơ quan (Thêm / Sửa / Xóa tự do)
-              </div>
-              <div class="grid-3 field">
-                <div>
-                  <label for="sysLvlNum">Thứ tự cấp (1, 2, 3...):</label>
-                  <input type="number" id="sysLvlNum" min="1" max="10" value="1" />
-                </div>
-                <div>
-                  <label for="sysLvlLabel">Tên gọi cấp (VD: Tập đoàn, Công ty, Phòng):</label>
-                  <input type="text" id="sysLvlLabel" placeholder="VD: Cấp Tổng công ty" />
-                </div>
-                <div>
-                  <label for="sysLvlAgency">Tên cơ quan của cấp này:</label>
-                  <input type="text" id="sysLvlAgency" placeholder="VD: TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM" />
-                </div>
-              </div>
-              <div class="btn-row" style="margin-bottom: 8px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveLevel">+ Thêm cấp</button>
-                <button type="button" class="btn btn-sm" id="btnSysCancelLevel" style="display:none;">Hủy sửa</button>
-              </div>
-              <div id="sysLevelsList" style="max-height: 170px; overflow-y: auto; margin-bottom: 12px;"></div>
-
-              <!-- 2B. Danh sách đơn vị trực thuộc gắn theo cấp -->
-              <div style="padding-top: 10px; border-top: 1px dashed var(--border);">
-                <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 6px;" id="sysChildUnitsHeading">
-                  B. Danh sách Phòng/Ban &amp; Đơn vị trực thuộc
-                </div>
-                <div class="grid-2 field">
+              <!-- Form thêm / sửa node đơn vị (ẩn gọn, chỉ mở khi bấm + Thêm hoặc Sửa) -->
+              <div id="sysOrgNodeForm" style="display:none;padding:10px 12px;background:#f8fbff;border:1px solid #bfdbfe;border-radius:8px;margin-bottom:10px;">
+                <div style="font-size:11.5px;font-weight:800;color:var(--primary);margin-bottom:6px;" id="sysOrgNodeFormTitle">Thêm đơn vị</div>
+                <div class="grid-3 field">
                   <div>
-                    <label for="sysChildUnitLevelSel">Thuộc cấp (tự suy diễn Cơ quan cấp trên):</label>
-                    <select id="sysChildUnitLevelSel"></select>
+                    <label for="sysNodeName">Tên đơn vị / phòng ban / tổ:</label>
+                    <input type="text" id="sysNodeName" placeholder="VD: TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM" />
                   </div>
-                  <div id="sysChildUnitCapWrap">
-                    <label for="sysChildUnitCap">Phân loại đơn vị:</label>
-                    <select id="sysChildUnitCap">
-                      <option value="dept">Phòng/Ban nội bộ</option>
-                      <option value="unit">Đơn vị trực thuộc (ĐL/XN)</option>
+                  <div>
+                    <label for="sysNodeCode">Ký hiệu viết tắt (VD: PCĐT, ĐT, VP):</label>
+                    <input type="text" id="sysNodeCode" placeholder="VD: ĐT" />
+                  </div>
+                  <div>
+                    <label for="sysNodeType">Loại đơn vị:</label>
+                    <select id="sysNodeType">
+                      <option value="agency">Cơ quan / Cấp trên / Công ty</option>
+                      <option value="dept">Phòng / Ban chuyên môn</option>
+                      <option value="unit">Đơn vị trực thuộc (ĐL / XN)</option>
+                      <option value="team">Tổ trực thuộc (Thẩm định / CG)</option>
                     </select>
                   </div>
                 </div>
-                <div class="grid-2 field">
-                  <div>
-                    <label for="sysChildUnitName">Tên đơn vị ban hành:</label>
-                    <input type="text" id="sysChildUnitName" placeholder="VD: PHÒNG QUẢN LÝ ĐẦU TƯ, CHI BỘ..." />
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveNode">💾 Lưu đơn vị</button>
+                  <button type="button" class="btn btn-sm" id="btnSysCancelNode">Hủy</button>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:12px;align-items:start;">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">
+                    1. Cây Đơn vị trực thuộc (bấm vào đơn vị để sửa Chức danh)
                   </div>
-                  <div>
-                    <label for="sysChildUnitCode">Ký hiệu văn bản (VD: ĐT, CB, CĐBP):</label>
-                    <input type="text" id="sysChildUnitCode" placeholder="VD: ĐT, CB, CĐ" />
+                  <div id="sysOrgTreeWrap" style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:6px;background:#fff;"></div>
+                </div>
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;" id="sysSelectedUnitTitle">
+                    2. Chức danh thuộc đơn vị (chỉ khai báo chức danh, không nhập tên người)
+                  </div>
+                  <div id="sysUnitRolesPanel" style="border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff;">
+                    <div class="hint" style="margin-top:0;margin-bottom:8px;">
+                      Chọn một đơn vị ở cây bên trái rồi thêm các <strong>Chức danh</strong> thuộc đơn vị đó (VD: Giám đốc, Phó Giám đốc, Trưởng phòng, Chuyên viên...).
+                    </div>
+                    <div style="display:flex;gap:6px;margin-bottom:8px;">
+                      <input type="text" id="sysNewUnitRoleInput" placeholder="VD: Trưởng phòng, Chuyên viên, Tổ trưởng..." style="flex:1;" />
+                      <button type="button" class="btn btn-primary btn-sm" id="btnSysAddUnitRole">+ Thêm chức danh</button>
+                    </div>
+                    <div id="sysUnitRolesList" style="max-height:280px;overflow-y:auto;"></div>
                   </div>
                 </div>
-                <div class="btn-row" style="margin-bottom: 8px;">
-                  <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveChildUnit">+ Thêm đơn vị trực thuộc</button>
-                  <button type="button" class="btn btn-sm" id="btnSysCancelChildUnit" style="display:none;">Hủy sửa</button>
-                </div>
-                <div id="sysChildUnitsList" style="max-height: 185px; overflow-y: auto;"></div>
               </div>
             </div>
 
@@ -586,18 +638,30 @@
                   <select id="sysTeamDeptSel"></select>
                 </div>
               </div>
-              <div class="grid-2 field">
+              <div class="grid-3 field">
                 <div>
-                  <label for="sysTeamLayoutSel">Kiểu bố cục chữ ký mặc định của Tổ:</label>
+                  <label for="sysTeamLayoutSel">Kiểu bố cục chữ ký mặc định:</label>
                   <select id="sysTeamLayoutSel">
-                    <option value="grid2">📊 Kiểu 1: Lưới 2 cột (Tổ Thẩm định — đề mục ngắn trên tên)</option>
-                    <option value="split2">📋 Kiểu 2: Trái liệt kê Thành viên / Phải Tổ trưởng (Tổ Chuyên gia)</option>
+                    <option value="grid2">📊 Kiểu 1: Lưới nhiều cột (Tổ Thẩm định)</option>
+                    <option value="split2">📋 Kiểu 2: Trái liệt kê / Phải Tổ trưởng (Tổ Chuyên gia)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sysTeamColsSel">Số người tối đa trên 1 dòng (Kiểu 1):</label>
+                  <select id="sysTeamColsSel">
+                    <option value="1">1 người / dòng</option>
+                    <option value="2" selected>2 người / dòng</option>
+                    <option value="3">3 người / dòng</option>
+                    <option value="4">4 người / dòng</option>
                   </select>
                 </div>
                 <div>
                   <label for="sysTeamNote">Ghi chú (phân biệt các Tổ cùng tên):</label>
                   <input type="text" id="sysTeamNote" placeholder="VD: Gói thầu xây lắp 2026..." />
                 </div>
+              </div>
+              <div class="field">
+                <label class="chk-row"><input type="checkbox" id="sysTeamLeaderBottomChk" checked /> Đặt chữ ký <strong>Tổ trưởng ở cuối</strong> (bên phải <code>Nơi nhận:</code> ở hàng cuối cùng)</label>
               </div>
               <div class="btn-row" style="margin-bottom: 8px;">
                 <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveTeam">+ Thêm Tổ trực thuộc</button>
@@ -694,9 +758,8 @@
             </div>
             <div class="grid-2 field">
               <div>
-                <label for="sysSigRoleInput">Chức danh (tự nhập — lưu gợi ý cho lần sau):</label>
-                <input type="text" id="sysSigRoleInput" list="sysSigRoleDatalist" placeholder="VD: Giám đốc, Phó Giám đốc, Trưởng phòng..." />
-                <datalist id="sysSigRoleDatalist"></datalist>
+                <label for="sysSigRoleSel">Chức danh (chỉ chọn từ chức danh đã khai báo ở Đơn vị):</label>
+                <select id="sysSigRoleSel"></select>
                 <div class="hint" id="sysSigIssuingPreview" style="margin-top:3px;color:#1e40af;">Khi ký ban hành: —</div>
               </div>
               <div>
@@ -704,9 +767,16 @@
                 <input type="text" id="sysSigName" placeholder="VD: Nguyễn Văn A" />
               </div>
             </div>
-            <div class="btn-row" style="margin-bottom: 10px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveSigner">+ Thêm vào danh bạ</button>
-              <button type="button" class="btn btn-sm" id="btnSysCancelSigner" style="display:none;">Hủy sửa</button>
+            <div class="btn-row" style="margin-bottom: 10px;justify-content:space-between;">
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSysSaveSigner">+ Thêm vào danh bạ</button>
+                <button type="button" class="btn btn-sm" id="btnSysCancelSigner" style="display:none;">Hủy sửa</button>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btnSysExportSignersCsv">📤 Xuất Danh bạ CSV</button>
+                <button type="button" class="btn btn-sm" id="btnSysImportSignersCsv">📥 Nạp Danh bạ CSV</button>
+                <input type="file" id="sysSignersCsvInput" accept=".csv" style="display:none;" />
+              </div>
             </div>
             <div id="sysSignersList" style="max-height: 290px; overflow-y: auto;"></div>
           </div>
@@ -724,6 +794,7 @@
               <label for="sysAiProvider">Chọn động cơ AI:</label>
               <select id="sysAiProvider">
                 <option value="gemini">☁️ Gemini AI (Online — dùng API Key cá nhân)</option>
+                <option value="openai_compat">🌐 API tương thích OpenAI (OpenAI / DeepSeek / OpenRouter / vLLM LAN)</option>
                 <option value="ollama">🖥️ AI Cục bộ Offline (Ollama — bảo mật dữ liệu nội bộ 100%)</option>
                 <option value="offline">📴 Chỉ Offline (Từ điển tiếng Việt 3 lớp + tusai, không gọi AI)</option>
               </select>
@@ -743,20 +814,72 @@
                 <input type="password" id="sysApiKey" placeholder="Dán API Key (AIza...) vào đây..." style="flex:1;" />
                 <button type="button" class="btn" id="btnToggleKeyVis">👁️ Hiện</button>
               </div>
-              <div class="hint">API Key chỉ lưu cục bộ trong trình duyệt máy này, không gửi qua bất kỳ máy chủ trung gian nào.</div>
+              <div class="hint">API Key chỉ lưu cục bộ trong trình duyệt máy này, được proxy loopback qua offline-server khi stream SSE.</div>
             </div>
+            <div class="grid-2 field">
+              <div>
+                <label for="sysGeminiModel">Model Gemini ưu tiên:</label>
+                <input type="text" id="sysGeminiModel" list="sysGeminiModelsDatalist" value="gemini-2.5-flash" />
+                <datalist id="sysGeminiModelsDatalist">
+                  <option value="gemini-2.5-flash"></option>
+                  <option value="gemini-2.5-pro"></option>
+                  <option value="gemini-2.0-flash"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="sysAiTemp">Độ sáng tạo (Temperature 0.0 – 1.0):</label>
+                <input type="text" id="sysAiTemp" value="0.2" placeholder="0.2" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="btnSysFetchGeminiModels">🔄 Tải DS mô hình</button>
+              <button type="button" class="btn btn-sm btn-soft" id="btnSysTestGemini">✔️ Kiểm tra kết nối</button>
+            </div>
+          </div>
+
+          <div class="card" id="sysOpenAiCard" style="display:none;">
+            <div class="card-hdr">
+              <h2 class="card-title">2B. API tương thích OpenAI (OpenAI / DeepSeek / OpenRouter / vLLM LAN)</h2>
+            </div>
+            <div class="field">
+              <label for="sysOpenaiUrl">Gateway URL (chuẩn /v1):</label>
+              <input type="url" id="sysOpenaiUrl" placeholder="https://api.openai.com/v1 hoặc http://192.168.1.50:8000/v1" value="https://api.openai.com/v1" />
+            </div>
+            <div class="field">
+              <label for="sysOpenaiKey">API Key (Bearer Token):</label>
+              <div style="display:flex;gap:6px;">
+                <input type="password" id="sysOpenaiKey" placeholder="sk-... (để trống nếu vLLM LAN không yêu cầu key)" style="flex:1;" />
+                <button type="button" class="btn" id="btnToggleOpenaiKeyVis">👁️ Hiện</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sysOpenaiModel">Tên mô hình AI (Model ID):</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="sysOpenaiModel" list="sysOpenaiModelsDatalist" value="gpt-4o-mini" placeholder="gpt-4o-mini, deepseek-chat, claude-sonnet-4..." style="flex:1;" />
+                <datalist id="sysOpenaiModelsDatalist">
+                  <option value="gpt-4o-mini"></option>
+                  <option value="gpt-4o"></option>
+                  <option value="deepseek-chat"></option>
+                  <option value="gemini-2.5-flash"></option>
+                </datalist>
+                <button type="button" class="btn" id="btnSysFetchOpenai">🔄 Tải DS mô hình</button>
+                <button type="button" class="btn btn-soft" id="btnSysTestOpenai">✔️ Kiểm tra</button>
+              </div>
+            </div>
+            <div class="hint" id="sysOpenaiTestStatus">Hỗ trợ mọi cổng chuẩn OpenAI Chat Completions (/chat/completions) qua proxy bảo mật loopback.</div>
           </div>
 
           <div class="card" id="sysOllamaCard">
             <div class="card-hdr">
-              <h2 class="card-title">3. Cấu hình AI Cục bộ Offline (Ollama)</h2>
+              <h2 class="card-title">3. Cấu hình AI Cục bộ Offline (Ollama) &amp; Quét Phần cứng</h2>
+              <button type="button" class="btn btn-primary btn-sm" id="btnScanHardware">🔍 Quét máy tính &amp; Đề xuất</button>
             </div>
             <div class="field">
               <label for="sysOllamaUrl">Địa chỉ máy chủ Ollama nội bộ:</label>
               <input type="url" id="sysOllamaUrl" value="http://127.0.0.1:11434" />
             </div>
             <div class="field">
-              <label for="sysOllamaModel">Model AI cục bộ (tối ưu cho máy 4GB VRAM):</label>
+              <label for="sysOllamaModel">Model AI cục bộ đang chọn:</label>
               <div style="display:flex;gap:6px;">
                 <select id="sysOllamaModel" style="flex:1;">
                   <option value="qwen3:4b">qwen3:4b (Khuyên dùng — Chuẩn tiếng Việt)</option>
@@ -765,7 +888,18 @@
                 </select>
                 <button type="button" class="btn" id="btnSysFetchOllama">🔄 Quét model</button>
               </div>
-              <div class="hint">Tải model bằng lệnh Terminal: <code>ollama pull qwen3:4b</code> hoặc <code>ollama pull gemma4:e4b</code>.</div>
+            </div>
+
+            <div id="sysHwSummary" style="display:none;padding:8px 10px;background:#f8fbff;border:1px solid #bfdbfe;border-radius:8px;margin-bottom:8px;font-size:12px;"></div>
+            <div id="sysOllamaInstallWrap" style="display:none;margin-bottom:8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnInstallOllama">📦 Tải &amp; Cài đặt Ollama ngay</button>
+            </div>
+            <div id="sysOllamaRecsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div id="ollamaPullProgressWrap" style="display:none;margin-top:8px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;">
+              <div id="ollamaPullProgressText" style="font-size:11.5px;font-weight:700;color:#166534;margin-bottom:4px;">Đang tải mô hình...</div>
+              <div style="height:8px;background:#dcfce7;border-radius:99px;overflow:hidden;">
+                <div id="ollamaPullProgressBar" style="height:100%;width:0%;background:#16a34a;transition:width 0.2s;"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -826,6 +960,105 @@
             </div>
             <div id="sysIgnoreList" style="max-height: 170px; overflow-y: auto;"></div>
           </div>
+
+          <!-- 4. TRI THỨC CHỨC NĂNG, NHIỆM VỤ PHÒNG/BAN -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">4. Tri thức Chức năng, Nhiệm vụ Phòng/Ban (config/chuc-nang-nhiem-vu.txt)</h2>
+              <span id="sysDutiesMeta" style="font-size:11px;color:var(--muted);">0 ký tự</span>
+            </div>
+            <div class="hint" style="margin-top:0;margin-bottom:6px;">
+              AI dùng hồ sơ này để tự động phân công đúng <strong>Phòng/Ban chủ trì, phối hợp</strong> khi soạn Kế hoạch, Tờ trình, Báo cáo. Hỗ trợ nạp trực tiếp từ file <code>.docx</code>, <code>.doc</code>, <code>.pdf</code>, <code>.txt</code>.
+            </div>
+            <div class="field">
+              <textarea id="sysDutiesTextarea" rows="7" placeholder="Nhập tóm tắt chức năng nhiệm vụ từng Phòng/Ban và Đơn vị trực thuộc..."></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="btnSysLoadDutiesFile">📥 Nạp từ .docx / .pdf / .txt</button>
+              <button type="button" class="btn btn-sm" id="btnSysReloadServerDuties">🔄 Đọc lại config/chuc-nang-nhiem-vu.txt</button>
+              <input type="file" id="sysDutiesFileInput" accept=".txt,.md,.docx,.doc,.pdf,.rtf,.odt" style="display:none;" />
+            </div>
+          </div>
+
+          <!-- 5. QUẢN LÝ THƯ VIỆN MẪU PROMPT (config/mau-prompt.json) -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">5. Thư viện Mẫu Prompt Soạn thảo AI (<span id="sysPromptCount">0</span> mẫu)</h2>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btnSysNewPrompt">+ Thêm mới</button>
+                <button type="button" class="btn btn-sm" id="btnSysResetPrompts">↺ Khôi phục 12 mẫu gốc</button>
+              </div>
+            </div>
+            <div class="grid-2 field">
+              <div>
+                <label for="sysPromptSelect">Chọn mẫu Prompt để xem / sửa:</label>
+                <select id="sysPromptSelect"></select>
+              </div>
+              <div>
+                <label for="sysPromptBloc">Thuộc khối:</label>
+                <select id="sysPromptBloc">
+                  <option value="pcdt">Chuyên môn (PCĐT)</option>
+                  <option value="internal">Nội bộ D-Office</option>
+                  <option value="team">Các Tổ trực thuộc</option>
+                  <option value="form">Biểu mẫu / Tổng hợp</option>
+                  <option value="dang">Đảng ủy / Chi bộ</option>
+                  <option value="congdoan">Công đoàn / Đoàn TN</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3 field">
+              <div>
+                <label for="sysPromptTitle">Tên mẫu Prompt:</label>
+                <input type="text" id="sysPromptTitle" placeholder="VD: Kế hoạch triển khai..." />
+              </div>
+              <div>
+                <label for="sysPromptDocType">Loại văn bản:</label>
+                <input type="text" id="sysPromptDocType" placeholder="Kế hoạch / Công văn..." />
+              </div>
+              <div>
+                <label for="sysPromptSuffix">Hậu tố Số/Ký hiệu:</label>
+                <input type="text" id="sysPromptSuffix" placeholder="KH-PCĐT" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="sysPromptDirective">Yêu cầu bổ sung mặc định:</label>
+              <textarea id="sysPromptDirective" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label for="sysPromptSystem">Nội dung chỉ dẫn hệ thống (System Prompt):</label>
+              <textarea id="sysPromptSystem" rows="5"></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSysSavePrompt">💾 Lưu mẫu Prompt</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnSysDeletePrompt">🗑️ Xóa mẫu đang chọn</button>
+            </div>
+          </div>
+
+          <!-- 6. CẤU HÌNH BẢO MẬT ẨN DANH 7 LỚP -->
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">6. Bảo mật Ẩn danh 7 lớp 2 chiều (Trước khi gửi Cloud AI)</h2>
+            </div>
+            <div class="grid-2 field">
+              <label class="chk-row"><input type="checkbox" id="sysShieldEnabled" checked /> <strong>Bật Bảo mật 7 lớp (Cloud AI)</strong></label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldForceLan" /> Bắt buộc bật cả trên Ollama / vLLM LAN</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL1" checked /> Lớp 1: Tên tắt &amp; nhân xưng (ông Nam → [DOI_TUONG_01])</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL2" checked /> Lớp 2: Chuyên án, vụ việc, hồ sơ mật</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL3" checked /> Lớp 3: Họ tên cá nhân &amp; danh bạ nhân sự</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL4" checked /> Lớp 4: Nhà thầu, doanh nghiệp, gói thầu</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL5" checked /> Lớp 5: Địa chỉ số nhà, đường, thửa đất</label>
+              <label class="chk-row"><input type="checkbox" id="sysShieldL6" checked /> Lớp 6: SĐT, CCCD, STK, Biển số, MST, Email, Key</label>
+              <label class="chk-row" style="grid-column:span 2;"><input type="checkbox" id="sysShieldL7" checked /> Lớp 7: Chặn gửi ảnh/PDF scan thô lên Cloud AI</label>
+            </div>
+            <div class="field" style="padding-top:8px;border-top:1px dashed var(--border);">
+              <label for="sysShieldTestInput">Kiểm thử nhanh ẩn danh &amp; giải mã:</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="sysShieldTestInput" value="Ông Nguyễn Văn Nam (CCCD 087091001234, SĐT 0912345678) đại diện Công ty TNHH An Phát." style="flex:1;" />
+                <button type="button" class="btn btn-sm" id="btnSysTestShield">🛡️ Chạy thử</button>
+              </div>
+              <div class="hint" id="sysShieldTestOutput" style="white-space:pre-line;color:#0f172a;margin-top:6px;"></div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -834,6 +1067,9 @@
     <footer class="ftr">
       <span id="sysStatus">Sẵn sàng cấu hình hệ thống &amp; phòng ban mặc định.</span>
       <div class="btn-row">
+        <button type="button" class="btn" id="btnSysExportPreset" title="Xuất toàn bộ cấu hình, danh mục, tri thức & mẫu Prompt ra tệp JSON">📤 Xuất Preset (.json)</button>
+        <button type="button" class="btn" id="btnSysImportPreset" title="Nhập tệp Preset JSON để đồng bộ nhanh cho máy khác">📥 Nhập Preset (.json)</button>
+        <input type="file" id="sysPresetFileInput" accept=".json" style="display:none;" />
         <button type="button" class="btn btn-primary" id="btnSysSave">💾 Lưu cài đặt</button>
         <button type="button" class="btn" id="btnSysClose">Đóng</button>
       </div>
@@ -849,11 +1085,13 @@
     </div>
   </div>
 
-  <script src="js/word-utils.js?v=30"></script>
-  <script src="js/storage-manager.js?v=30"></script>
-  <script src="js/catalog-loader.js?v=35"></script>
-  <script src="js/profiles-config.js?v=35"></script>
-  <script src="js/checker-ai.js?v=30"></script>
-  <script src="js/system-settings.js?v=35"></script>
+  <script src="js/word-utils.js?v=37"></script>
+  <script src="js/storage-manager.js?v=37"></script>
+  <script src="js/catalog-loader.js?v=37"></script>
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/privacy-shield.js?v=37"></script>
+  <script src="js/ai-composer-engine.js?v=37"></script>
+  <script src="js/checker-ai.js?v=37"></script>
+  <script src="js/system-settings.js?v=37"></script>
 </body>
 </html>

@@ -111,22 +111,20 @@
   }
 
   async function requestCloseGalDialog() {
-    if (!galDirty) {
-      sendToParent({ type: "CLOSE_DIALOG" });
-      return;
-    }
     const buttons = [
-      { label: "↩️ Ở lại chỉnh tiếp", value: "stay", className: "btn" },
-      { label: "🚪 Thoát không lưu", value: "discard", className: "btn btn-remove-row" }
+      { label: "↩️ Ở lại", value: "stay", className: "btn" },
+      { label: galDirty ? "🚪 Thoát không lưu" : "🚪 Đóng cửa sổ", value: "discard", className: galDirty ? "btn btn-remove-row" : "btn btn-primary" }
     ];
-    if (stdOrgGroup === "team") {
+    if (galDirty && stdOrgGroup === "team") {
       buttons.push({ label: "💾 Lưu vị trí Tổ & Thoát", value: "save", className: "btn btn-primary" });
     }
     const choice = await openGalModal({
-      title: "⚠️ Bạn có thay đổi chưa lưu",
-      message: stdOrgGroup === "team"
-        ? "Bạn đã chỉnh sửa thứ tự/thành viên hoặc bố cục của Tổ nhưng chưa lưu hoặc chèn vào Word.\nBạn muốn xử lý thế nào?"
-        : "Bạn đang chỉnh sửa biểu mẫu chưa chèn vào Word.\nBạn có muốn thoát không?",
+      title: galDirty ? "⚠️ Bạn có thay đổi chưa lưu" : "Đóng Thư viện Mẫu",
+      message: galDirty
+        ? (stdOrgGroup === "team"
+            ? "Bạn đã chỉnh sửa thứ tự/thành viên hoặc bố cục của Tổ nhưng chưa lưu hoặc chèn vào Word.\nBạn muốn xử lý thế nào?"
+            : "Bạn đang chỉnh sửa biểu mẫu chưa chèn vào Word.\nBạn có muốn thoát không?")
+        : "Bạn có chắc chắn muốn đóng cửa sổ này?",
       buttons
     });
     if (choice === "save") {
@@ -928,11 +926,17 @@
     const curTeam = teams.find((t) => t.id === stdUnitId);
     const teamName = (curTeam && curTeam.name) || "TỔ THẨM ĐỊNH";
     const recTxt = (document.getElementById("stdRecipientsText")?.value || "").trim();
+    const colsPerRow = Number(document.getElementById("stdTeamColsSel")?.value || (curTeam && curTeam.colsPerRow) || 2) || 2;
+    const leaderAtBottom = document.getElementById("chkTeamLeaderBottom")
+      ? document.getElementById("chkTeamLeaderBottom").checked
+      : (curTeam ? Boolean(curTeam.leaderAtBottom) : true);
     return {
       layout: stdTeamLayout,
       teamName,
       showHeading: stdTeamShowHeading,
       headingText: stdTeamHeadingText,
+      colsPerRow,
+      leaderAtBottom,
       includeRecipients: selectedCode !== "BM18" && Boolean(recTxt),
       members: active
     };
@@ -953,11 +957,53 @@
         opt.textContent = r.label;
         roleSel.appendChild(opt);
       });
-      stdSignerRoleKey = roles.some((r) => r.key === stdSignerRoleKey) ? stdSignerRoleKey : (roles[0] ? roles[0].key : "gd");
+      const optOther = document.createElement("option");
+      optOther.value = "__other_role__";
+      optOther.textContent = "✏️ Với vai trò khác (tự nhập)...";
+      roleSel.appendChild(optOther);
+
+      // Áp dụng gợi ý thông minh theo Chức danh hiện tại của người dùng mặc định
+      const smart = PCDT.resolveSmartDefaultSignerForActiveRole
+        ? PCDT.resolveSmartDefaultSignerForActiveRole(stdOrgGroup, stdProfileId, stdLevelId, stdUnitId, roles)
+        : null;
+      if (smart && smart.isCustomMode) {
+        stdSignerRoleKey = "__other_role__";
+      } else if (smart && smart.signerRoleKey && roles.some((r) => r.key === smart.signerRoleKey)) {
+        stdSignerRoleKey = smart.signerRoleKey;
+      } else {
+        stdSignerRoleKey = roles.some((r) => r.key === stdSignerRoleKey) ? stdSignerRoleKey : (roles[0] ? roles[0].key : "gd");
+      }
+
       roleSel.value = stdSignerRoleKey;
-      const spec = roles.find((r) => r.key === stdSignerRoleKey) || roles[0];
-      if (badge && spec) badge.textContent = spec.issuingTitle.replace(/\n/g, " / ");
-      populateNameDropdownFromSpec(nameSel, manualInp, spec);
+      const manTitleWrap = document.getElementById("stdSignerManualTitleWrap");
+      const manTitleInp = document.getElementById("stdSignerManualTitle");
+      if (stdSignerRoleKey === "__other_role__") {
+        if (manTitleWrap) manTitleWrap.style.display = "block";
+        const typedTitle = (manTitleInp && manTitleInp.value.trim()) || "NGƯỜI KÝ";
+        if (badge) badge.textContent = typedTitle.replace(/\s*\|\s*/g, " / ").toUpperCase();
+        populateNameDropdownFromSpec(nameSel, manualInp, null);
+        if (nameSel && manualInp) {
+          nameSel.value = OPT_MANUAL;
+          manualInp.style.display = "block";
+        }
+      } else {
+        if (manTitleWrap) manTitleWrap.style.display = "none";
+        const spec = roles.find((r) => r.key === stdSignerRoleKey) || roles[0];
+        if (badge && spec) badge.textContent = spec.issuingTitle.replace(/\n/g, " / ");
+        populateNameDropdownFromSpec(nameSel, manualInp, spec);
+        if (smart && smart.preferredSignerName && nameSel) {
+          if (Array.from(nameSel.options).some((o) => o.value === smart.preferredSignerName)) {
+            nameSel.value = smart.preferredSignerName;
+            if (manualInp) manualInp.style.display = "none";
+          } else {
+            nameSel.value = OPT_MANUAL;
+            if (manualInp) {
+              manualInp.style.display = "block";
+              manualInp.value = smart.preferredSignerName;
+            }
+          }
+        }
+      }
     }
 
     renderTeamSignMembersUI();
@@ -985,11 +1031,12 @@
     if (resetRecipients) {
       const recEl = document.getElementById("stdRecipientsText");
       if (recEl) {
+        const copyCount = (document.getElementById("stdCopyCountInput")?.value || "").trim();
         if (selectedCode === "BM12" && mode !== "signature" && mode !== "header") {
           recEl.value = "- Thành phần tham dự;\n- Lưu: VT, Hồ sơ.";
         } else {
           let suggested = PCDT.buildSuggestedRecipientsForUnit
-            ? PCDT.buildSuggestedRecipientsForUnit(stdProfileId, stdLevelId, stdUnitId)
+            ? PCDT.buildSuggestedRecipientsForUnit(stdProfileId, stdLevelId, stdUnitId, "", copyCount)
             : "- Như trên;\n- Lưu: VT.";
           if (selectedCode === "BM1" && mode !== "signature" && mode !== "header" && !/Như\s+Điều/i.test(suggested)) {
             suggested = "- Như Điều 3;\n" + suggested;
@@ -1381,18 +1428,29 @@
           (teamCfg.includeRecipients ? `<div style="margin-top:8px;border-top:1px dotted #cbd5e1;padding-top:4px;">${recBlock}</div>` : "")
         );
       }
-      // Kiểu 1: Lưới 2 cột (Tổ Thẩm định — Ảnh 2)
+      // Kiểu 1: Lưới 1..4 cột + tùy chọn Tổ trưởng cuối (bên phải Nơi nhận)
       let gridHtml = "";
       if (teamCfg.showHeading && String(teamCfg.headingText || "").trim()) {
         gridHtml += `<div style="text-align:center;font-weight:bold;font-size:12.5px;margin-bottom:6px;">${esc(teamCfg.headingText.toUpperCase())}</div>`;
       }
+      const colsPerRow = Math.min(4, Math.max(1, Number(teamCfg.colsPerRow) || 2));
       const list = teamCfg.members;
-      for (let i = 0; i < list.length; i += 2) {
-        if (i + 1 < list.length) {
-          gridHtml += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">${formatPreviewSignerBlock(list[i].title, list[i].name)}${formatPreviewSignerBlock(list[i + 1].title, list[i + 1].name)}</div>`;
-        } else {
-          gridHtml += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;"><div></div>${formatPreviewSignerBlock(list[i].title, list[i].name)}</div>`;
+      const leaderIdx = teamCfg.leaderAtBottom && list.length >= 2
+        ? list.findIndex((m) => /tổ\s*trưởng|chủ\s*tịch/i.test(String(m.teamRole || m.title || "")))
+        : -1;
+      const leaderMember = leaderIdx >= 0 ? list[leaderIdx] : null;
+      const gridList = leaderMember ? list.filter((_, idx) => idx !== leaderIdx) : list;
+      for (let i = 0; i < gridList.length; i += colsPerRow) {
+        let cells = "";
+        for (let c = 0; c < colsPerRow; c++) {
+          const m = gridList[i + c];
+          cells += m ? formatPreviewSignerBlock(m.title, m.name) : `<div></div>`;
         }
+        gridHtml += `<div style="display:grid;grid-template-columns:repeat(${colsPerRow},1fr);gap:8px;margin-top:6px;">${cells}</div>`;
+      }
+      if (leaderMember) {
+        gridHtml += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:start;">${teamCfg.includeRecipients ? recBlock : "<div></div>"}${formatPreviewSignerBlock(leaderMember.title, leaderMember.name)}</div>`;
+        return `<div style="margin-top:8px;border-top:1px dotted #cbd5e1;padding-top:6px;">${gridHtml}</div>`;
       }
       return (
         `<div style="margin-top:8px;border-top:1px dotted #cbd5e1;padding-top:6px;">${gridHtml}</div>` +
@@ -1400,7 +1458,11 @@
       );
     }
     const roles = getStandardRoleChoicesForContext(stdOrgGroup, stdProfileId, stdLevelId, stdUnitId);
-    const spec = roles.find((r) => r.key === stdSignerRoleKey) || (PCDT.findSignerRoleSpec ? PCDT.findSignerRoleSpec(stdSignerRoleKey) : null);
+    const isCustomRole = stdSignerRoleKey === "__other_role__";
+    const manTitleRaw = (document.getElementById("stdSignerManualTitle")?.value || "").trim().replace(/\s*\|\s*/g, "\n").toUpperCase();
+    const spec = isCustomRole
+      ? { issuingTitle: manTitleRaw || "NGƯỜI KÝ", approvalTitle: manTitleRaw || "Người ký" }
+      : (roles.find((r) => r.key === stdSignerRoleKey) || (PCDT.findSignerRoleSpec ? PCDT.findSignerRoleSpec(stdSignerRoleKey) : null));
     const sigNameObj = readNameDropdownValue(document.getElementById("stdSignerNameSel"), document.getElementById("stdSignerManualName"));
     return (
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;border-top:1px dotted #cbd5e1;padding-top:6px;">` +
@@ -1634,7 +1696,11 @@
     }
 
     const roles = getStandardRoleChoicesForContext(stdOrgGroup, stdProfileId, stdLevelId, stdUnitId);
-    const primarySpec = roles.find((r) => r.key === stdSignerRoleKey) || roles[0];
+    const isCustomRole = stdSignerRoleKey === "__other_role__";
+    const manTitleRaw = (document.getElementById("stdSignerManualTitle")?.value || "").trim().replace(/\s*\|\s*/g, "\n").toUpperCase();
+    const primarySpec = isCustomRole
+      ? { group: stdLevelId === "dept" ? "dept" : "approver", khoi: stdProfileId, deptCode: String(stdUnitId || "").replace(/^dept_/i, ""), issuingTitle: manTitleRaw || "NGƯỜI KÝ", approvalTitle: manTitleRaw || "Người ký" }
+      : (roles.find((r) => r.key === stdSignerRoleKey) || roles[0]);
     const sigVal = readNameDropdownValue(document.getElementById("stdSignerNameSel"), document.getElementById("stdSignerManualName"));
     const signerOverride = {
       title: (primarySpec && primarySpec.issuingTitle) || "GIÁM ĐỐC",
@@ -1809,14 +1875,70 @@
     document.getElementById("intAppBlanks").value = savedAppBlanks;
 
     const userProf = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : { defaultProfileId: "pcdt", defaultLevel: "company", defaultUnitId: "vp" };
-    const homeSlug = String(userProf.defaultUnitId || "vp").replace(/^dept_/i, "");
+    const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    const homeSlug = String((activeRole && activeRole.unitId) || userProf.defaultUnitId || "vp").replace(/^dept_/i, "");
     const defaultRole = APPROVER_ROLES.find((r) => normText(r) === normText(userProf.defaultApprovalRole)) || "Giám đốc";
-    const initOrgGroup = userProf.defaultLevel === "team" ? "team" : (userProf.defaultProfileId || "pcdt");
+    const initOrgGroup = activeRole ? activeRole.orgGroup : (userProf.defaultLevel === "team" ? "team" : (userProf.defaultProfileId || "pcdt"));
+    const initLevel = activeRole ? activeRole.level : (userProf.defaultLevel || "company");
+    const initUnit = activeRole ? activeRole.unitId : (userProf.defaultUnitId || "vp");
+
+    function renderGalUserRoleBar() {
+      const bar = document.getElementById("galUserRoleBar");
+      const pills = document.getElementById("galUserRolePills");
+      const nmLbl = document.getElementById("galUserRoleNameLbl");
+      if (!bar || !pills) return;
+      const curProf = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : {};
+      const uRoles = PCDT.getUserRoles ? PCDT.getUserRoles() : [];
+      if (uRoles.length === 0) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "block";
+      if (nmLbl) nmLbl.textContent = `👤 ${curProf.userName || "Chức danh của bạn"} — Chọn vai trò mặc định:`;
+      pills.innerHTML = "";
+      const grpIco = { pcdt: "⚡", dang: "🚩", congdoan: "🤝", doan: "🔵", team: "👥" };
+      const curAct = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+      const isOther = Boolean(curProf.customRoleActive);
+      uRoles.forEach((r) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "grp-pill" + (!isOther && curAct && curAct.id === r.id ? " active" : "");
+        b.textContent = `${grpIco[r.orgGroup] || "📌"} ${r.roleTitle}${r.saveCode ? ` (${r.saveCode})` : ""}`;
+        b.onclick = () => {
+          if (PCDT.setActiveUserRole) PCDT.setActiveUserRole(r.id);
+          renderGalUserRoleBar();
+          switchStdOrgGroup(r.orgGroup, r.level, r.unitId);
+          if (["BM19", "BM20", "BM21", "BM22", "BM23"].includes(selectedCode) && r.orgGroup === "pcdt") {
+            const slug = String(r.unitId || "vp").replace(/^dept_/i, "");
+            intDeptsList[0] = createDeptItem(slug, "truong");
+            intSpecialistName = curProf.userName || loadSavedSpecialistName();
+            renderInternalDeptsUI();
+            updateTemplatePreview();
+          }
+        };
+        pills.appendChild(b);
+      });
+      const bOther = document.createElement("button");
+      bOther.type = "button";
+      bOther.className = "grp-pill" + (isOther ? " active" : "");
+      bOther.textContent = "✏️ Với vai trò khác...";
+      bOther.onclick = () => {
+        if (PCDT.setActiveUserRole) PCDT.setActiveUserRole("__other__");
+        renderGalUserRoleBar();
+        stdSignerRoleKey = "__other_role__";
+        syncStdSignerRolesAndRecipients(false);
+        updateTemplatePreview();
+        const manTitle = document.getElementById("stdSignerManualTitle");
+        if (manTitle) manTitle.focus();
+      };
+      pills.appendChild(bOther);
+    }
+    renderGalUserRoleBar();
 
     approvalOnlyList = [createApproverItem(defaultRole)];
     intDeptsList = [createDeptItem(homeSlug, "truong")];
-    intSpecialistEnabled = false;
-    intSpecialistName = loadSavedSpecialistName();
+    intSpecialistEnabled = Boolean(activeRole && activeRole.orgGroup === "pcdt" && PCDT.isDirectSigningUserRole && !PCDT.isDirectSigningUserRole(activeRole.roleTitle) && userProf.userName);
+    intSpecialistName = (userProf.userName || "").trim() || loadSavedSpecialistName();
     intApproversList = [createApproverItem(defaultRole)];
 
     // Events: 5 nhóm tổ chức pill bar
@@ -1844,10 +1966,33 @@
     document.getElementById("stdSignerRoleSel").onchange = (e) => {
       stdSignerRoleKey = e.target.value;
       const roles = getStandardRoleChoicesForContext(stdOrgGroup, stdProfileId, stdLevelId, stdUnitId);
-      const spec = roles.find((r) => r.key === stdSignerRoleKey) || roles[0];
       const badge = document.getElementById("stdIssuingTitleBadge");
-      if (badge && spec) badge.textContent = spec.issuingTitle.replace(/\n/g, " / ");
-      populateNameDropdownFromSpec(document.getElementById("stdSignerNameSel"), document.getElementById("stdSignerManualName"), spec);
+      const manTitleWrap = document.getElementById("stdSignerManualTitleWrap");
+      const manTitleInp = document.getElementById("stdSignerManualTitle");
+      const nameSel = document.getElementById("stdSignerNameSel");
+      const manualNameInp = document.getElementById("stdSignerManualName");
+      if (stdSignerRoleKey === "__other_role__") {
+        if (manTitleWrap) manTitleWrap.style.display = "block";
+        const t = (manTitleInp && manTitleInp.value.trim()) || "NGƯỜI KÝ";
+        if (badge) badge.textContent = t.replace(/\s*\|\s*/g, " / ").toUpperCase();
+        populateNameDropdownFromSpec(nameSel, manualNameInp, null);
+        if (nameSel && manualNameInp) {
+          nameSel.value = OPT_MANUAL;
+          manualNameInp.style.display = "block";
+        }
+        if (manTitleInp) manTitleInp.focus();
+      } else {
+        if (manTitleWrap) manTitleWrap.style.display = "none";
+        const spec = roles.find((r) => r.key === stdSignerRoleKey) || roles[0];
+        if (badge && spec) badge.textContent = spec.issuingTitle.replace(/\n/g, " / ");
+        populateNameDropdownFromSpec(nameSel, manualNameInp, spec);
+      }
+      updateTemplatePreview();
+    };
+    document.getElementById("stdSignerManualTitle").oninput = () => {
+      const badge = document.getElementById("stdIssuingTitleBadge");
+      const raw = document.getElementById("stdSignerManualTitle").value.trim().replace(/\s*\|\s*/g, " / ").toUpperCase();
+      if (badge) badge.textContent = raw || "NGƯỜI KÝ";
       updateTemplatePreview();
     };
     document.getElementById("stdSignerNameSel").onchange = (e) => {
@@ -1931,6 +2076,33 @@
     document.getElementById("stdChairManualName").oninput = updateTemplatePreview;
     document.getElementById("stdSecretaryName").oninput = updateTemplatePreview;
     document.getElementById("stdRecipientsText").oninput = updateTemplatePreview;
+    if (document.getElementById("stdCopyCountInput")) {
+      document.getElementById("stdCopyCountInput").oninput = () => {
+        syncStdSignerRolesAndRecipients(true);
+        updateTemplatePreview();
+      };
+    }
+    if (document.getElementById("stdTeamColsSel")) {
+      document.getElementById("stdTeamColsSel").onchange = () => {
+        markGalDirty();
+        updateTemplatePreview();
+      };
+    }
+    if (document.getElementById("chkTeamLeaderBottom")) {
+      document.getElementById("chkTeamLeaderBottom").onchange = () => {
+        markGalDirty();
+        updateTemplatePreview();
+      };
+    }
+    if (document.getElementById("btnGalFullscreen")) {
+      document.getElementById("btnGalFullscreen").onclick = () => {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+          else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+        } catch (_e) {}
+        sendToParent({ type: "TOGGLE_FULLSCREEN" });
+      };
+    }
 
     // Events: Chèn Ý kiến phê duyệt độc lập
     document.getElementById("btnAddApprovalOnly").onclick = () => {
@@ -1995,8 +2167,8 @@
       }
     });
 
-    // Khởi tạo nhóm tổ chức mặc định từ ⭐ Phòng của tôi
-    switchStdOrgGroup(initOrgGroup, userProf.defaultLevel || "company", userProf.defaultUnitId || "vp");
+    // Khởi tạo nhóm tổ chức mặc định từ Vai trò đang chọn / ⭐ Phòng của tôi
+    switchStdOrgGroup(initOrgGroup, initLevel, initUnit);
 
     // Chuyển giao diện theo mode
     if (mode === "approval") {

@@ -731,12 +731,87 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  const VN_POINT_ALPHABET = [
+    "a", "b", "c", "d", "đ", "e", "g", "h", "i", "k", "l", "m",
+    "n", "o", "ô", "ơ", "p", "q", "r", "s", "t", "u", "ư", "v", "x", "y"
+  ];
+
+  async function applyVietnamesePointNumbering() {
+    try {
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        const paras = sel.paragraphs;
+        paras.load("items/text");
+        await context.sync();
+
+        const items = paras.items || [];
+        if (items.length === 0) {
+          PCDT.setStatus("⚠️ Hãy đặt con trỏ hoặc bôi đen các đoạn cần đánh thứ tự điểm a, b, c, d, đ...");
+          return;
+        }
+
+        // Trường hợp con trỏ đặt tại 1 dòng trống: dò đoạn phía trên để chèn ký tự kế tiếp (VD: d) -> đ))
+        if (items.length === 1 && !String(items[0].text || "").trim()) {
+          const bodyParas = context.document.body.paragraphs;
+          bodyParas.load("items/text");
+          await context.sync();
+          const all = bodyParas.items || [];
+          const curP = items[0];
+          curP.load("text");
+          await context.sync();
+          let prevIdx = -1;
+          for (let i = 1; i < all.length; i++) {
+            const r1 = all[i].getRange();
+            const r2 = curP.getRange();
+            const cmp = r1.compareLocationWith(r2);
+            await context.sync();
+            if (cmp.value === Word.LocationRelation.equal || cmp.value === "Equal") {
+              prevIdx = i - 1;
+              break;
+            }
+          }
+          let nextIdx = 0;
+          if (prevIdx >= 0) {
+            const prevTxt = String(all[prevIdx].text || "").trim();
+            const m = prevTxt.match(/^([a-zđôơư])\s*[\)\.]/i);
+            if (m) {
+              const foundPos = VN_POINT_ALPHABET.indexOf(m[1].toLowerCase());
+              if (foundPos >= 0 && foundPos + 1 < VN_POINT_ALPHABET.length) {
+                nextIdx = foundPos + 1;
+              }
+            }
+          }
+          const prefix = `${VN_POINT_ALPHABET[nextIdx]}) `;
+          curP.insertText(prefix, Word.InsertLocation.start);
+          await context.sync();
+          PCDT.setStatus(`✅ Đã chèn điểm "${prefix.trim()}" theo bảng chữ cái tiếng Việt NĐ 30!`);
+          return;
+        }
+
+        let count = 0;
+        items.forEach((p) => {
+          const raw = String(p.text || "");
+          if (!raw.trim()) return;
+          const letter = VN_POINT_ALPHABET[count % VN_POINT_ALPHABET.length];
+          const cleaned = raw.replace(/^\s*(?:[a-zđôơư]\s*[\)\.]|\d+\s*[\)\.]|[-•–])\s*/i, "");
+          p.insertText(`${letter}) ${cleaned}`, Word.InsertLocation.replace);
+          count++;
+        });
+        await context.sync();
+        PCDT.setStatus(`✅ Đã đánh thứ tự ${count} điểm chuẩn NĐ 30 (a, b, c, d, đ, e...)!`);
+      });
+    } catch (err) {
+      PCDT.setStatus("❌ Lỗi đánh thứ tự điểm NĐ 30: " + err.message);
+    }
+  }
+
   PCDT.readVndAmountToWords = readVndAmountToWords;
   PCDT.convertSelectedVndToWords = convertSelectedVndToWords;
   PCDT.convertLegacyTextToUnicode = convertLegacyTextToUnicode;
   PCDT.convertDocumentLegacyFonts = convertDocumentLegacyFonts;
   PCDT.cleanMarkdownAndBlankLines = cleanMarkdownAndBlankLines;
   PCDT.applyPageNumbersND30 = applyPageNumbersND30;
+  PCDT.applyVietnamesePointNumbering = applyVietnamesePointNumbering;
   PCDT.condenseSelectedParagraph = condenseSelectedParagraph;
   PCDT.deleteCommentsInWord = deleteCommentsInWord;
   PCDT.generateQrMatrix = generateQrMatrix;

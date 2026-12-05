@@ -5,11 +5,11 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>8a1b2c3d-4e5f-6789-abcd-ef0123456789</Id>
-  <Version>2.6.0.0</Version>
+  <Version>3.0.0.0</Version>
   <ProviderName>PC Đồng Tháp</ProviderName>
   <DefaultLocale>vi-VN</DefaultLocale>
   <DisplayName DefaultValue="Rà soát văn bản (PC Đồng Tháp)" />
-  <Description DefaultValue="Phiên bản v2.6: Tách Chèn Thể thức &amp; Tạo Mẫu VB (22 mẫu QĐ 739/EVN), Tờ trình nội bộ đồng trình D-Office, Phân cấp Cơ quan 4 cấp và Danh bạ Người ký CSV." />
+  <Description DefaultValue="Phiên bản v3.0: Trợ lý Soạn thảo AI 2 cột &amp; Điền biểu mẫu, Bảo mật 7 lớp, Đọc đa định dạng + OCR tiếng Việt ngoại tuyến, 22 mẫu QĐ 739/EVN &amp; D-Office." />
   <IconUrl DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icon-80.png" />
   <SupportUrl DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/taskpane.html" />
@@ -478,6 +478,21 @@
                   <bt:Image size="32" resid="Ico.AiCheck.32" />
                   <bt:Image size="80" resid="Ico.AiCheck.80" />
                 </Icon>
+                <Control xsi:type="Button" id="PCDT.BtnAiComposer">
+                  <Label resid="Btn.AiComposer.Label" />
+                  <Supertip>
+                    <Title resid="Btn.AiComposer.Label" />
+                    <Description resid="Btn.AiComposer.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.AiCompose.16" />
+                    <bt:Image size="32" resid="Ico.AiCompose.32" />
+                    <bt:Image size="80" resid="Ico.AiCompose.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdOpenAiComposer</FunctionName>
+                  </Action>
+                </Control>
                 <Control xsi:type="Menu" id="PCDT.MenuAiCheck">
                   <Label resid="Menu.AiCheck.Label" />
                   <Supertip>
@@ -591,6 +606,21 @@
                   </Icon>
                   <Action xsi:type="ExecuteFunction">
                     <FunctionName>cmdPageNumbers</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="PCDT.BtnPointNum">
+                  <Label resid="Btn.PointNum.Label" />
+                  <Supertip>
+                    <Title resid="Btn.PointNum.Label" />
+                    <Description resid="Item.PointNum.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ico.PageNum.16" />
+                    <bt:Image size="32" resid="Ico.PageNum.32" />
+                    <bt:Image size="80" resid="Ico.PageNum.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>cmdPointNumbering</FunctionName>
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="PCDT.BtnCleanMd">
@@ -831,6 +861,9 @@
         <bt:Image id="Ico.MarginQ.16" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/margin-quick-16.png"/>
         <bt:Image id="Ico.MarginQ.32" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/margin-quick-32.png"/>
         <bt:Image id="Ico.MarginQ.80" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/margin-quick-80.png"/>
+        <bt:Image id="Ico.AiCompose.16" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-compose-16.png"/>
+        <bt:Image id="Ico.AiCompose.32" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-compose-32.png"/>
+        <bt:Image id="Ico.AiCompose.80" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-compose-80.png"/>
         <bt:Image id="Ico.AiCheck.16" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-check-16.png"/>
         <bt:Image id="Ico.AiCheck.32" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-check-32.png"/>
         <bt:Image id="Ico.AiCheck.80" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icons/ai-check-80.png"/>
@@ -888,7 +921,7 @@
         <bt:Url id="Commands.Url" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="PC Đồng Tháp - Văn bản v2.6"/>
+        <bt:String id="GetStarted.Title" DefaultValue="PC Đồng Tháp - Văn bản v3.0"/>
         <bt:String id="PCDT.CustomTabLabel" DefaultValue="PC Đồng Tháp"/>
         <bt:String id="Grp.Control.Label" DefaultValue="Điều khiển"/>
         <bt:String id="Btn.OpenPane.Label" DefaultValue="Rà soát &amp; Bảng điều khiển"/>
@@ -924,6 +957,7 @@
         <bt:String id="Item.PagePort.Label" DefaultValue="Thêm trang dọc (A4 Đứng)"/>
         <bt:String id="Item.Studio.Label" DefaultValue="Cài đặt mẫu thể thức..."/>
         <bt:String id="Grp.AiCheck.Label" DefaultValue="Kiểm tra &amp; AI"/>
+        <bt:String id="Btn.AiComposer.Label" DefaultValue="Soạn thảo AI"/>
         <bt:String id="Menu.AiCheck.Label" DefaultValue="Kiểm tra AI"/>
         <bt:String id="Item.QuickSpell.Label" DefaultValue="Quét nhanh Chính tả"/>
         <bt:String id="Item.QuickStep1.Label" DefaultValue="Quét nhanh Thể thức (Bước 1)"/>
@@ -936,6 +970,7 @@
         <bt:String id="Item.DelAllCmt.Label" DefaultValue="Xóa toàn bộ Comment"/>
         <bt:String id="Btn.QuickQr.Label" DefaultValue="Tạo mã QR"/>
         <bt:String id="Btn.PageNum.Label" DefaultValue="Đánh số trang"/>
+        <bt:String id="Btn.PointNum.Label" DefaultValue="a-đ) Điểm NĐ 30"/>
         <bt:String id="Btn.CleanMd.Label" DefaultValue="Làm sạch AI"/>
         <bt:String id="Grp.System.Label" DefaultValue="Hệ thống"/>
         <bt:String id="Menu.System.Label" DefaultValue="Cài đặt"/>
@@ -944,7 +979,7 @@
         <bt:String id="Item.SysRules.Label" DefaultValue="Quy định nội bộ &amp; Từ điển..."/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'PC Đồng Tháp' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v2.6."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'PC Đồng Tháp' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v3.0 (gồm Trợ lý Soạn thảo AI)."/>
         <bt:String id="Btn.OpenPane.Tip" DefaultValue="Mở bảng điều khiển 3 tab: Chuẩn hóa &amp; Mẫu, Rà soát 3 bước tùy chọn, Cài đặt AI cục bộ / Online."/>
         <bt:String id="Menu.Format.Tip" DefaultValue="Các thao tác chuẩn hóa NĐ 30 nhanh không cần mở bảng điều khiển."/>
         <bt:String id="Item.FmtAll.Tip" DefaultValue="Chuẩn hóa đồng loạt 7 mục mặc định (lề A4, phông chữ, giãn dòng, căn đều, dấu câu, đánh số trang, xóa dòng trống) theo quy chuẩn đang chọn."/>
@@ -952,6 +987,7 @@
         <bt:String id="Item.FmtPunct.Tip" DefaultValue="Chỉ chuẩn hóa phông chữ Times New Roman và sửa lỗi khoảng trắng thừa trước dấu câu (.,;:?!)."/>
         <bt:String id="Item.CleanMd.Tip" DefaultValue="Xóa ký tự Markdown thừa (**, ##, ---) và dòng trống dư khi dán nội dung từ AI."/>
         <bt:String id="Item.PageNum.Tip" DefaultValue="Đánh số trang Times New Roman 13pt, căn giữa mép trên, tự động ẩn số trang 1 theo NĐ 30."/>
+        <bt:String id="Item.PointNum.Tip" DefaultValue="Đánh thứ tự điểm theo bảng chữ cái tiếng Việt chuẩn NĐ 30: a) b) c) d) đ) e) g)..."/>
         <bt:String id="Item.LegacyFont.Tip" DefaultValue="Chuyển mã tự động các đoạn văn dùng font .VnTime (TCVN3) hoặc VNI-Times sang Unicode chuẩn."/>
         <bt:String id="Item.Condense.Tip" DefaultValue="Ép gọn khoảng cách ký tự (-0.2pt) cho đoạn văn đang chọn để kéo chữ lẻ rớt dòng lên trên."/>
         <bt:String id="Menu.Margins.Tip" DefaultValue="Áp dụng nhanh lề A4 hợp chuẩn hoặc mở cửa sổ thiết lập lề, khổ giấy, lề gáy trực quan."/>
@@ -975,6 +1011,7 @@
         <bt:String id="Item.PageLand.Tip" DefaultValue="Chèn ngắt phần (Next Page Section Break) và tự chuyển phần mới sang khổ giấy A4 Ngang cho bảng biểu rộng."/>
         <bt:String id="Item.PagePort.Tip" DefaultValue="Chèn ngắt phần (Next Page Section Break) và chuyển phần tiếp theo về khổ giấy A4 Đứng chuẩn."/>
         <bt:String id="Item.Studio.Tip" DefaultValue="Mở cửa sổ Cài đặt Hệ thống &amp; Mẫu Thể thức: tùy biến chi tiết 4 quy chuẩn, cơ quan ban hành (CSV), loại VB, chữ ký và dấu mật/khẩn."/>
+        <bt:String id="Btn.AiComposer.Tip" DefaultValue="Mở Trợ lý Soạn thảo AI 2 cột &amp; Điền biểu mẫu Word: hỗ trợ đính kèm PDF scan/DOCX/XLSX, 12 Mẫu Prompt 5 khối và Bảo mật Ẩn danh 7 lớp."/>
         <bt:String id="Menu.AiCheck.Tip" DefaultValue="Quét chính tả &amp; thể thức trực tiếp trên văn bản Word (tự tô màu và gắn Comment [PCĐT]) hoặc mở bảng Rà soát chi tiết."/>
         <bt:String id="Item.QuickSpell.Tip" DefaultValue="Quét nhanh lỗi chính tả (AI đang cấu hình hoặc Từ điển 3 lớp Offline), tự tô màu vàng và gắn Comment [PCĐT] ngay trên Word."/>
         <bt:String id="Item.QuickStep1.Tip" DefaultValue="Tự nhận diện hệ thống (PCĐT/Đảng/Đoàn/Công đoàn) và loại văn bản theo CSV, soát kỹ thuật Bước 1 và gắn Comment [PCĐT]."/>

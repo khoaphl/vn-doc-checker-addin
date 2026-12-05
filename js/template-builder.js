@@ -556,6 +556,7 @@ window.PCDT = window.PCDT || {};
       };
 
       let outXml = "";
+      let recHandled = false;
 
       if (layout === "split2") {
         // Kiểu 2 (Ảnh 3 - Tổ Chuyên gia): Cột trái liệt kê Thành viên (- Ông/Bà ...), Cột phải Tổ trưởng ký
@@ -599,7 +600,7 @@ window.PCDT = window.PCDT || {};
           cellPadTBTwips: 20
         });
       } else {
-        // Kiểu 1 (Ảnh 2 - Tổ Thẩm định): Tiêu đề căn giữa đậm (tùy chọn) + Lưới 2 cột đúng thứ tự người dùng đã sắp xếp
+        // Kiểu 1 (Tổ Thẩm định): Tiêu đề căn giữa đậm (tùy chọn) + Lưới 1..4 cột + tùy chọn Tổ trưởng ở cuối (bên phải Nơi nhận)
         if (teamSigners.showHeading && String(teamSigners.headingText || "").trim()) {
           outXml += buildParagraphXml(String(teamSigners.headingText).trim().toUpperCase(), {
             size: signerTitleSize,
@@ -610,25 +611,58 @@ window.PCDT = window.PCDT || {};
             keepNext: true
           });
         }
-        const wL = Math.round(usableTwips * 0.5);
-        const wR = usableTwips - wL;
-        let rowsXml = "";
-        for (let i = 0; i < members.length; i += 2) {
-          if (i + 1 < members.length) {
-            rowsXml += `<w:tr>${buildCellXml(wL, makeSigCell(members[i]))}${buildCellXml(wR, makeSigCell(members[i + 1]))}</w:tr>`;
-          } else {
-            // Số thành viên lẻ: đặt người cuối cùng (thường là Tổ trưởng) ở cột bên PHẢI
-            rowsXml += `<w:tr>${buildCellXml(wL, buildParagraphXml("", { size: 6 }))}${buildCellXml(wR, makeSigCell(members[i]))}</w:tr>`;
+        const colsPerRow = Math.min(4, Math.max(1, Number(teamSigners.colsPerRow) || 2));
+        const leaderAtBottom = Boolean(teamSigners.leaderAtBottom);
+        const leaderIdx = leaderAtBottom && members.length >= 2
+          ? members.findIndex((m) => /tổ\s*trưởng|chủ\s*tịch/i.test(String(m.teamRole || m.title || "")))
+          : -1;
+        const leaderMember = leaderIdx >= 0 ? members[leaderIdx] : null;
+        const gridMembers = leaderMember ? members.filter((_, idx) => idx !== leaderIdx) : members;
+
+        if (gridMembers.length > 0) {
+          const colWidths = [];
+          const baseW = Math.floor(usableTwips / colsPerRow);
+          for (let c = 0; c < colsPerRow; c++) {
+            colWidths.push(c === colsPerRow - 1 ? usableTwips - baseW * (colsPerRow - 1) : baseW);
           }
+          let rowsXml = "";
+          for (let i = 0; i < gridMembers.length; i += colsPerRow) {
+            let cells = "";
+            for (let c = 0; c < colsPerRow; c++) {
+              const m = gridMembers[i + c];
+              cells += buildCellXml(colWidths[c], m ? makeSigCell(m) : buildParagraphXml("", { size: 6 }));
+            }
+            rowsXml += `<w:tr>${cells}</w:tr>`;
+          }
+          outXml += buildFixedTableXml(colWidths, rowsXml, {
+            bordered: false,
+            cellPadLRTwips: 20,
+            cellPadTBTwips: 22
+          });
         }
-        outXml += buildFixedTableXml([wL, wR], rowsXml, {
-          bordered: false,
-          cellPadLRTwips: 24,
-          cellPadTBTwips: 24
-        });
+
+        if (leaderMember) {
+          const wRec = Math.round(usableTwips * 0.45);
+          const wLead = usableTwips - wRec;
+          let recCellXml = "";
+          if (showRec) {
+            recCellXml += buildParagraphXml("Nơi nhận:", { size: recTitleSize, bold: recTitleBold, italic: recTitleItalic, align: "left", spaceAfterPt: 2 });
+            recLines.forEach((line) => {
+              recCellXml += buildParagraphXml(line, { size: recItemSize, align: "left", spaceAfterPt: 1 });
+            });
+            recHandled = true;
+          } else {
+            recCellXml = buildParagraphXml("", { size: 6 });
+          }
+          outXml += buildFixedTableXml([wRec, wLead], `<w:tr>${buildCellXml(wRec, recCellXml)}${buildCellXml(wLead, makeSigCell(leaderMember))}</w:tr>`, {
+            bordered: false,
+            cellPadLRTwips: 20,
+            cellPadTBTwips: 20
+          });
+        }
       }
 
-      if (showRec) {
+      if (showRec && !recHandled) {
         outXml += buildParagraphXml("", { size: 6, spaceAfterPt: 4 });
         outXml += buildParagraphXml("Nơi nhận:", { size: recTitleSize, bold: recTitleBold, italic: recTitleItalic, align: "left", spaceAfterPt: 2 });
         recLines.forEach((line) => {

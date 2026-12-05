@@ -25,6 +25,9 @@ window.PCDT = window.PCDT || {};
     if (aiCfg.provider === "ollama") {
       badge.textContent = `Ollama: ${aiCfg.ollamaModel || "local"}`;
       badge.className = "conn-badge conn-ollama";
+    } else if (aiCfg.provider === "openai_compat") {
+      badge.textContent = `OpenAI: ${aiCfg.openaiModel || "gateway"}`;
+      badge.className = "conn-badge conn-online";
     } else if (aiCfg.provider === "offline") {
       badge.textContent = "Offline 100%";
       badge.className = "conn-badge conn-offline";
@@ -34,6 +37,25 @@ window.PCDT = window.PCDT || {};
     } else {
       badge.textContent = "Offline";
       badge.className = "conn-badge conn-offline";
+    }
+    updateTaskpaneShieldPill();
+  }
+
+  function updateTaskpaneShieldPill() {
+    const pill = document.getElementById("taskpaneShieldPill");
+    if (!pill || !PCDT.PrivacyShield) return;
+    const cfgShield = PCDT.PrivacyShield.getShieldSettings();
+    const aiCfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini" };
+    const active = PCDT.PrivacyShield.isShieldActiveForAiConfig(aiCfg);
+    pill.classList.remove("off", "lan");
+    if (!cfgShield.enabled) {
+      pill.classList.add("off");
+      pill.textContent = "🛡️ Ẩn danh: TẮT";
+    } else if (active) {
+      pill.textContent = "🛡️ Ẩn danh 7 lớp";
+    } else {
+      pill.classList.add("lan");
+      pill.textContent = "🛡️ LAN nội bộ";
     }
   }
 
@@ -488,16 +510,47 @@ window.PCDT = window.PCDT || {};
     if (sumEl) {
       if (cfg.provider === "ollama") {
         sumEl.textContent = `🖥️ Ollama cục bộ: ${cfg.ollamaModel || "qwen3:4b"} (${cfg.ollamaUrl || "http://127.0.0.1:11434"}).`;
+      } else if (cfg.provider === "openai_compat") {
+        sumEl.textContent = `🌐 OpenAI-compatible: ${cfg.openaiModel || "gpt-4o-mini"} (${cfg.openaiUrl || ""}).`;
       } else if (cfg.provider === "offline") {
         sumEl.textContent = "📴 Chế độ Chỉ Offline: Bước 2 dùng từ điển tiếng Việt 3 lớp + tusai, không gửi dữ liệu ra mạng.";
       } else {
         const hasKey = Boolean((localStorage.getItem("gemini_api_key") || "").trim());
         sumEl.textContent = hasKey
-          ? "☁️ Gemini Online: Đã lưu API Key cá nhân (bấm 'AI & Key' để đổi)."
+          ? `☁️ Gemini Online (${cfg.geminiModel || "gemini-2.5-flash"}): Đã lưu API Key.`
           : "⚠️ Gemini Online: Chưa nhập API Key (bấm 'AI & Key' ở trên để nhập).";
       }
     }
     updateConnectionBadge();
+  }
+
+  function renderTaskpaneUserRoleSwitcher() {
+    const wrap = document.getElementById("taskpaneUserRoleWrap");
+    const sel = document.getElementById("taskpaneUserRoleSel");
+    const lbl = document.getElementById("taskpaneUserRoleNameLbl");
+    if (!wrap || !sel) return;
+    const prof = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : {};
+    const roles = PCDT.getUserRoles ? PCDT.getUserRoles() : [];
+    if (roles.length === 0) {
+      wrap.style.display = "none";
+      sel.innerHTML = "";
+      return;
+    }
+    const active = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    wrap.style.display = "flex";
+    if (lbl) {
+      const shortName = String(prof.userName || "").trim().split(/\s+/).slice(-2).join(" ");
+      lbl.textContent = shortName ? `👤 ${shortName}:` : "👤 Vai trò:";
+    }
+    sel.innerHTML =
+      roles
+        .map((r) => {
+          const prefix = r.isPrimary ? "⭐ " : "";
+          const code = r.saveCode ? ` (${r.saveCode})` : "";
+          return `<option value="${r.id}">${prefix}${r.roleTitle || r.unitId}${code}</option>`;
+        })
+        .join("") + `<option value="__other__">✏️ Với vai trò khác...</option>`;
+    sel.value = prof.customRoleActive ? "__other__" : active ? active.id : roles[0].id;
   }
 
   function renderTab3SummaryUI() {
@@ -505,6 +558,7 @@ window.PCDT = window.PCDT || {};
     if (homeEl && PCDT.getUserDeptSummaryText) {
       homeEl.textContent = `⭐ ${PCDT.getUserDeptSummaryText()}`;
     }
+    renderTaskpaneUserRoleSwitcher();
     if (PCDT.updateRulesStatusUI) PCDT.updateRulesStatusUI();
     const dictEl = document.getElementById("dictSummaryText");
     if (dictEl) {
@@ -998,7 +1052,7 @@ window.PCDT = window.PCDT || {};
 
   function openPageSetupDialog() {
     try {
-      const url = new URL("page-setup-dialog.html?v=29", window.location.href).href;
+      const url = new URL("page-setup-dialog.html?v=37", window.location.href).href;
       Office.context.ui.displayDialogAsync(
         url,
         { height: 76, width: 68, displayInIframe: false },
@@ -1031,7 +1085,7 @@ window.PCDT = window.PCDT || {};
     try {
       const safeMode = ["gallery", "internal", "approval", "header", "signature"].includes(mode) ? mode : "gallery";
       const size = safeMode === "approval" || safeMode === "header" || safeMode === "signature" ? { height: 76, width: 64 } : { height: 84, width: 82 };
-      const url = new URL(`template-gallery.html?mode=${safeMode}&v=35`, window.location.href).href;
+      const url = new URL(`template-gallery.html?mode=${safeMode}&v=36`, window.location.href).href;
       Office.context.ui.displayDialogAsync(
         url,
         { ...size, displayInIframe: false },
@@ -1077,19 +1131,30 @@ window.PCDT = window.PCDT || {};
     }
   }
 
-  function openSystemSettingsDialog(tabName = "general") {
+  function openSystemSettingsDialog(tabName = "general", opts = {}) {
     try {
       const safeTab = ["general", "org", "signers", "ai", "rules"].includes(tabName) ? tabName : "general";
-      const url = new URL(`system-settings.html?tab=${safeTab}&v=35`, window.location.href).href;
+      const url = new URL(`system-settings.html?tab=${safeTab}&v=37`, window.location.href).href;
+      let returned = false;
+      const maybeReturnParent = () => {
+        if (returned) return;
+        returned = true;
+        if (opts && opts.returnTo === "ai-composer") {
+          setTimeout(() => openAiComposerDialog(), 220);
+        }
+      };
       Office.context.ui.displayDialogAsync(
         url,
-        { height: 82, width: 78, displayInIframe: false },
+        { height: 84, width: 82, displayInIframe: false },
         (asyncResult) => {
           if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
             PCDT.setStatus("⚠️ Không mở được Cài đặt Hệ thống: " + (asyncResult.error?.message || ""));
             return;
           }
           const dialog = asyncResult.value;
+          if (Office.EventType && Office.EventType.DialogEventReceived) {
+            dialog.addHandler(Office.EventType.DialogEventReceived, () => maybeReturnParent());
+          }
           dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
             let msg = {};
             try {
@@ -1103,10 +1168,11 @@ window.PCDT = window.PCDT || {};
               PCDT.setStatus(
                 msg.savedRulesToDisk
                   ? "✅ Đã đồng bộ Cài đặt Hệ thống & ghi config/quy-dinh-noi-bo.txt!"
-                  : "✅ Đã cập nhật Cài đặt Hệ thống & Phòng ban mặc định!"
+                  : "✅ Đã cập nhật Cài đặt Hệ thống & Hồ sơ người dùng!"
               );
             } else if (msg.type === "CLOSE_DIALOG") {
               try { dialog.close(); } catch (_e) {}
+              maybeReturnParent();
             }
           });
         }
@@ -1118,7 +1184,7 @@ window.PCDT = window.PCDT || {};
 
   function openSettingsStudioDialog() {
     try {
-      const url = new URL("settings-studio.html?v=29", window.location.href).href;
+      const url = new URL("settings-studio.html?v=37", window.location.href).href;
       Office.context.ui.displayDialogAsync(
         url,
         { height: 85, width: 85, displayInIframe: false },
@@ -1152,6 +1218,59 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  async function openAiComposerDialog() {
+    try {
+      if (PCDT.AiComposerEngine && PCDT.AiComposerEngine.captureWordContextForComposer) {
+        await PCDT.AiComposerEngine.captureWordContextForComposer();
+      }
+      const url = new URL("ai-composer.html?v=37", window.location.href).href;
+      Office.context.ui.displayDialogAsync(
+        url,
+        { height: 88, width: 90, displayInIframe: false },
+        (asyncResult) => {
+          if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
+            PCDT.setStatus("⚠️ Không mở được Trợ lý Soạn thảo AI: " + (asyncResult.error?.message || ""));
+            return;
+          }
+          const dialog = asyncResult.value;
+          const replyChild = (obj) => {
+            try {
+              if (dialog && typeof dialog.messageChild === "function") {
+                dialog.messageChild(JSON.stringify(obj));
+              }
+            } catch (_e) {}
+          };
+          dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+            let msg = {};
+            try {
+              msg = JSON.parse(arg.message || "{}");
+            } catch (_e) {}
+            if (msg.type === "CAPTURE_WORD_SELECTION" && PCDT.AiComposerEngine) {
+              const ctx = await PCDT.AiComposerEngine.captureWordContextForComposer();
+              replyChild({ type: "WORD_CONTEXT", ctx });
+            } else if (
+              (msg.type === "INSERT_COMPOSED_DOC" || msg.type === "REPLACE_SELECTION_OOXML" || msg.type === "APPLY_TABLE_FILL_PLAN") &&
+              PCDT.AiComposerEngine
+            ) {
+              try {
+                await PCDT.AiComposerEngine.handleComposerDialogMessage(msg);
+                replyChild({ type: "ACTION_RESULT", ok: true, message: "✅ Đã cập nhật vào tài liệu Word!" });
+              } catch (err) {
+                replyChild({ type: "ACTION_RESULT", ok: false, message: "Lỗi khi ghi vào Word: " + err.message });
+              }
+            } else if (msg.type === "OPEN_SYSTEM_SETTINGS") {
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => openSystemSettingsDialog(msg.tab || "ai", { returnTo: msg.returnTo || "ai-composer" }), 220);
+            } else if (msg.type === "CLOSE_DIALOG") {
+              try { dialog.close(); } catch (_e) {}
+            }
+          });
+        }
+      );
+    } catch (err) {
+      PCDT.setStatus("Lỗi mở Trợ lý Soạn thảo AI: " + err.message);
+    }
+  }
   // --- QUY TRÌNH KIỂM TRA 3 BƯỚC LINH HOẠT ---
   async function runSequentialCheck() {
     const { s1, s2, s3 } = getSelectedSteps();
@@ -1243,6 +1362,7 @@ window.PCDT = window.PCDT || {};
         PCDT.setStepState(2, "active");
         const canCallAi =
           aiCfg.provider === "ollama" ||
+          (aiCfg.provider === "openai_compat" && navigator.onLine) ||
           (aiCfg.provider === "gemini" && navigator.onLine && !!apiKey);
 
         if (aiCfg.provider === "offline") {
@@ -1289,6 +1409,7 @@ window.PCDT = window.PCDT || {};
       if (s3) {
         const canRunStep3 =
           aiCfg.provider === "ollama" ||
+          (aiCfg.provider === "openai_compat" && navigator.onLine) ||
           (aiCfg.provider === "gemini" && navigator.onLine && !!apiKey);
 
         if (aiCfg.provider === "offline" || !canRunStep3) {
@@ -1319,6 +1440,8 @@ window.PCDT = window.PCDT || {};
         ? "(Offline 3 lớp)"
         : aiCfg.provider === "ollama"
         ? `(Ollama: ${aiCfg.ollamaModel})`
+        : aiCfg.provider === "openai_compat"
+        ? `(${aiCfg.openaiModel || "OpenAI-compat"})`
         : "(Gemini AI)";
 
       PCDT.lastRawGroups = [
@@ -1419,6 +1542,50 @@ window.PCDT = window.PCDT || {};
       window.addEventListener("online", updateConnectionBadge);
       window.addEventListener("offline", updateConnectionBadge);
 
+      // Thanh mở nhanh Trợ lý Soạn thảo AI & Công tắc Bảo mật 7 lớp
+      const btnOpenComposer = document.getElementById("btnOpenAiComposer");
+      if (btnOpenComposer) btnOpenComposer.onclick = openAiComposerDialog;
+      const btnShieldPill = document.getElementById("taskpaneShieldPill");
+      if (btnShieldPill) {
+        btnShieldPill.onclick = () => {
+          if (!PCDT.PrivacyShield) return;
+          const cur = PCDT.PrivacyShield.getShieldSettings();
+          const next = PCDT.PrivacyShield.saveShieldSettings({ enabled: !cur.enabled });
+          updateTaskpaneShieldPill();
+          PCDT.setStatus(next.enabled ? "🛡️ Đã BẬT Bảo mật ẩn danh 7 lớp trước khi gửi Cloud AI." : "⚠️ Đã TẮT Bảo mật ẩn danh 7 lớp.");
+        };
+      }
+      const userRoleSel = document.getElementById("taskpaneUserRoleSel");
+      if (userRoleSel) {
+        userRoleSel.onchange = async () => {
+          const val = userRoleSel.value;
+          if (PCDT.setActiveUserRole) PCDT.setActiveUserRole(val);
+          renderTaskpaneUserRoleSwitcher();
+          await refreshCatalogUI(false);
+          applyHomeSignerAndApprovalToUI();
+          renderTab3SummaryUI();
+          if (val === "__other__") {
+            const sigSel = document.getElementById("signerPresetSelect");
+            if (sigSel) sigSel.value = "";
+            PCDT.setStatus("✏️ Đã chuyển sang chế độ Với vai trò khác — bạn có thể chọn hoặc nhập tay chức danh ký.");
+          } else {
+            const active = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+            if (active) PCDT.setStatus(`👤 Đã chuyển sang vai trò: ${active.roleTitle}${active.saveCode ? ` (Lưu: ${active.saveCode})` : ""}`);
+          }
+        };
+      }
+      window.addEventListener("storage", async (ev) => {
+        if (ev.key === "pcdt_privacy_shield_v30" || ev.key === "pcdt_ai_settings_v2" || ev.key === "gemini_api_key") {
+          updateConnectionBadge();
+        }
+        if (ev.key === "pcdt_user_dept_profile_v25") {
+          renderTaskpaneUserRoleSwitcher();
+          await refreshCatalogUI(false);
+          applyHomeSignerAndApprovalToUI();
+          renderTab3SummaryUI();
+        }
+      });
+
       // --- Tab 1: Chuẩn hóa & Mẫu ---
       document.getElementById("profileSelect").onchange = (e) => loadProfileToUI(e.target.value);
 
@@ -1457,6 +1624,10 @@ window.PCDT = window.PCDT || {};
         applyPillsStateToUI(allOff);
         savePillsState();
       };
+      const btnQuickPage = document.getElementById("btnQuickPageNumNd30");
+      if (btnQuickPage) btnQuickPage.onclick = () => PCDT.applyPageNumbersND30 && PCDT.applyPageNumbersND30();
+      const btnQuickPoint = document.getElementById("btnQuickPointNd30");
+      if (btnQuickPoint) btnQuickPoint.onclick = () => PCDT.applyVietnamesePointNumbering && PCDT.applyVietnamesePointNumbering();
 
       // Sticky Footer Tab 1
       document.getElementById("runPillFormatBtn").onclick = async () => {

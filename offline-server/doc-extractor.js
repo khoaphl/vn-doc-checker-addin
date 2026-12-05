@@ -5,6 +5,68 @@ const zlib = require("zlib");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
+const TESSDATA_DIR = path.join(__dirname, "tessdata");
+let _tesseractPkg = null;
+function loadTesseractPkg() {
+  if (_tesseractPkg !== null) return _tesseractPkg || null;
+  try {
+    _tesseractPkg = require("tesseract.js");
+  } catch (_e) {
+    _tesseractPkg = false;
+  }
+  return _tesseractPkg || null;
+}
+
+function getLocalVieTessdataSpec() {
+  const gzPath = path.join(TESSDATA_DIR, "vie.traineddata.gz");
+  if (fs.existsSync(gzPath)) return { available: true, gzip: true, langPath: TESSDATA_DIR };
+  const rawPath = path.join(TESSDATA_DIR, "vie.traineddata");
+  if (fs.existsSync(rawPath)) return { available: true, gzip: false, langPath: TESSDATA_DIR };
+  return { available: false, gzip: true, langPath: TESSDATA_DIR };
+}
+
+async function runTesseractViOcrOnPages(pages) {
+  const list = (Array.isArray(pages) ? pages : []).filter((p) => p && (p.pngBase64 || p.imageBase64));
+  if (list.length === 0) return { available: false, pages: [] };
+  const pkg = loadTesseractPkg();
+  const spec = getLocalVieTessdataSpec();
+  if (!pkg || typeof pkg.createWorker !== "function" || !spec.available) {
+    return { available: false, pages: [] };
+  }
+
+  let worker = null;
+  try {
+    worker = await pkg.createWorker("vie", 1, {
+      langPath: spec.langPath,
+      cacheMethod: "none",
+      gzip: spec.gzip
+    });
+    const outPages = [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      const b64 = String(p.pngBase64 || p.imageBase64 || "");
+      const imgBuf = Buffer.from(b64, "base64");
+      if (imgBuf.length === 0) {
+        outPages.push({ page: p.page || i + 1, text: "" });
+        continue;
+      }
+      const res = await worker.recognize(imgBuf);
+      const txt = String(res && res.data && res.data.text ? res.data.text : "")
+        .replace(/\r/g, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      outPages.push({ page: p.page || i + 1, text: txt });
+    }
+    return { available: true, pages: outPages };
+  } finally {
+    if (worker && typeof worker.terminate === "function") {
+      try {
+        await worker.terminate();
+      } catch (_e) {}
+    }
+  }
+}
+
 function decodeXmlEntities(str) {
   return String(str || "")
     .replace(/&lt;/g, "<")
@@ -983,27 +1045,49 @@ async function extractSingleFile({ name, base64, forceOcr = false, maxOcrPages =
         ocrUsed: false
       };
     }
-    // PDF scan dấu đỏ / lỗi font CID / ép OCR -> dùng WinRT PDF Renderer + OCR
+    // PDF scan dấu đỏ / lỗi font CID / ép OCR -> dùng WinRT PDF Renderer + chuỗi OCR (WinRT vi -> Tesseract vie cục bộ)
     try {
       const winrt = await renderAndWinRtOcrFile(buf, ".pdf", {
         maxPages: maxOcrPages,
         includeImages: includePageImages || true,
-        renderWidth: 1500
+        renderWidth: 1600
       });
-      const ocrText = (winrt.pages || [])
-        .map((p) => (p.text ? `--- Trang ${p.page} ---\n${p.text.trim()}` : ""))
+      const renderedPages = (winrt.pages || []).map((p) => ({ page: p.page, pngBase64: p.pngBase64 }));
+      let ocrEngine = winrt.hasViWinRtOcr ? "winrt-vi" : "";
+      let pageTexts = (winrt.pages || []).map((p) => ({
+        page: p.page,
+        text: String(p.text || "").trim()
+      }));
+
+      // Nếu Windows chưa cài gói OCR tiếng Việt (vi-VN) -> tự động fallback sang tesseract.js + vie.traineddata cục bộ
+      if (!winrt.hasViWinRtOcr && (forceOcr || digital.needsOcr)) {
+        try {
+          const tess = await runTesseractViOcrOnPages(renderedPages);
+          if (tess.available && tess.pages.some((tp) => tp.text)) {
+            pageTexts = tess.pages;
+            ocrEngine = "tesseract-vie";
+          }
+        } catch (_tessErr) {}
+      }
+
+      const ocrText = pageTexts
+        .map((p) => (p.text ? `--- Trang ${p.page} ---\n${p.text}` : ""))
         .filter(Boolean)
         .join("\n\n");
+      const hasLocalViOcr = Boolean(winrt.hasViWinRtOcr || ocrEngine === "tesseract-vie");
+      const enoughText = ocrText.replace(/\s+/g, "").length >= 25;
       return {
         name: fileName,
         ext,
         text: ocrText || digital.text,
         tables: [],
         pageCount: winrt.totalPages || digital.pageCount,
-        needsOcr: !winrt.hasViWinRtOcr,
+        needsOcr: !hasLocalViOcr || !enoughText,
         hasViWinRtOcr: Boolean(winrt.hasViWinRtOcr),
+        hasLocalViOcr,
+        ocrEngine,
         ocrUsed: Boolean(ocrText),
-        renderedPages: (winrt.pages || []).map((p) => ({ page: p.page, pngBase64: p.pngBase64 }))
+        renderedPages
       };
     } catch (err) {
       return {
@@ -1021,27 +1105,56 @@ async function extractSingleFile({ name, base64, forceOcr = false, maxOcrPages =
     try {
       const winrt = await renderAndWinRtOcrFile(buf, ext, { maxPages: 1, includeImages: true });
       const p0 = (winrt.pages && winrt.pages[0]) || {};
+      let imgText = String(p0.text || "").trim();
+      let ocrEngine = winrt.hasViWinRtOcr ? "winrt-vi" : "";
+      const pngB64 = p0.pngBase64 || buf.toString("base64");
+
+      if (!winrt.hasViWinRtOcr) {
+        try {
+          const tess = await runTesseractViOcrOnPages([{ page: 1, pngBase64: pngB64 }]);
+          if (tess.available && tess.pages[0] && tess.pages[0].text) {
+            imgText = tess.pages[0].text;
+            ocrEngine = "tesseract-vie";
+          }
+        } catch (_tessErr) {}
+      }
+
+      const hasLocalViOcr = Boolean(winrt.hasViWinRtOcr || ocrEngine === "tesseract-vie");
       return {
         name: fileName,
         ext,
-        text: String(p0.text || "").trim(),
+        text: imgText,
         tables: [],
         pageCount: 1,
-        needsOcr: !winrt.hasViWinRtOcr,
+        needsOcr: !hasLocalViOcr || imgText.replace(/\s+/g, "").length < 20,
         hasViWinRtOcr: Boolean(winrt.hasViWinRtOcr),
-        ocrUsed: Boolean(p0.text),
+        hasLocalViOcr,
+        ocrEngine,
+        ocrUsed: Boolean(imgText),
         renderedPages: p0.pngBase64 ? [{ page: 1, pngBase64: p0.pngBase64 }] : []
       };
     } catch (err) {
+      let fallbackText = "";
+      let ocrEngine = "";
+      try {
+        const tess = await runTesseractViOcrOnPages([{ page: 1, pngBase64: buf.toString("base64") }]);
+        if (tess.available && tess.pages[0] && tess.pages[0].text) {
+          fallbackText = tess.pages[0].text;
+          ocrEngine = "tesseract-vie";
+        }
+      } catch (_tessErr) {}
       return {
         name: fileName,
         ext,
-        text: "",
+        text: fallbackText,
         tables: [],
         pageCount: 1,
-        needsOcr: true,
+        needsOcr: !fallbackText,
+        hasLocalViOcr: Boolean(ocrEngine),
+        ocrEngine,
+        ocrUsed: Boolean(fallbackText),
         renderedPages: [{ page: 1, pngBase64: buf.toString("base64") }],
-        warning: err.message
+        warning: fallbackText ? "" : err.message
       };
     }
   }
@@ -1053,6 +1166,8 @@ async function extractSingleFile({ name, base64, forceOcr = false, maxOcrPages =
 module.exports = {
   extractSingleFile,
   renderAndWinRtOcrFile,
+  runTesseractViOcrOnPages,
+  getLocalVieTessdataSpec,
   extractDocxBuffer,
   extractXlsxBuffer,
   extractPptxBuffer,

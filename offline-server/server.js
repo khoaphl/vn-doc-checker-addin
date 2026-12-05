@@ -2,6 +2,8 @@ const https = require("https");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+const { execFile, spawn } = require("child_process");
 const docExtractor = require("./doc-extractor.js");
 
 const PORT = Number(process.env.PORT) || 8443;
@@ -221,6 +223,23 @@ async function handleRenderPdfPages(req, res) {
     });
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify({ ok: true, ...out }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleDocsOcr(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép gọi từ máy cục bộ (localhost)." }));
+  }
+  try {
+    const body = await readJsonBody(req, 45 * 1024 * 1024);
+    const pages = Array.isArray(body.pages) ? body.pages : [];
+    const tess = await docExtractor.runTesseractViOcrOnPages(pages);
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok: true, ...tess }));
   } catch (err) {
     res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ error: err.message }));
@@ -475,6 +494,253 @@ function handleSaveConfigCsv(req, res) {
   });
 }
 
+function runExecFileText(cmd, args, timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    try {
+      execFile(cmd, args, { timeout: timeoutMs, windowsHide: true }, (err, stdout, stderr) => {
+        resolve({ ok: !err, stdout: String(stdout || ""), stderr: String(stderr || "") });
+      });
+    } catch (_e) {
+      resolve({ ok: false, stdout: "", stderr: "" });
+    }
+  });
+}
+
+function fetchLocalOllamaTags() {
+  return new Promise((resolve) => {
+    const req = http.get("http://127.0.0.1:11434/api/tags", { timeout: 2500 }, (r) => {
+      let body = "";
+      r.on("data", (c) => (body += c));
+      r.on("end", () => {
+        try {
+          const parsed = JSON.parse(body || "{}");
+          const models = Array.isArray(parsed.models) ? parsed.models.map((m) => String(m.name || "").trim()).filter(Boolean) : [];
+          resolve({ running: true, models });
+        } catch (_e) {
+          resolve({ running: false, models: [] });
+        }
+      });
+    });
+    req.on("error", () => resolve({ running: false, models: [] }));
+    req.on("timeout", () => {
+      req.destroy();
+      resolve({ running: false, models: [] });
+    });
+  });
+}
+
+async function handleScanHardware(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Chỉ cho phép quét phần cứng từ máy cục bộ." }));
+  }
+  try {
+    const cpus = os.cpus() || [];
+    const totalRamGb = Math.round((os.totalmem() / (1024 ** 3)) * 10) / 10;
+    const freeRamGb = Math.round((os.freemem() / (1024 ** 3)) * 10) / 10;
+
+    let gpus = [];
+    let diskFreeGb = null;
+    if (process.platform === "win32") {
+      const nv = await runExecFileText("nvidia-smi", ["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], 3500);
+      if (nv.ok && nv.stdout.trim()) {
+        gpus = nv.stdout.trim().split(/\r?\n/).map((line) => {
+          const [name, mb] = line.split(",").map((s) => s.trim());
+          return { name: name || "NVIDIA GPU", vramGb: mb ? Math.round((Number(mb) / 1024) * 10) / 10 : 0, vendor: "nvidia" };
+        });
+      }
+      const psScript =
+        "$g = Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM; " +
+        "$d = Get-PSDrive -Name C,D -ErrorAction SilentlyContinue | Select-Object Name,Free; " +
+        "@{ gpus = @($g); drives = @($d) } | ConvertTo-Json -Compress";
+      const ps = await runExecFileText("powershell.exe", ["-NoProfile", "-Command", psScript], 5000);
+      if (ps.ok && ps.stdout.trim()) {
+        try {
+          const info = JSON.parse(ps.stdout.trim());
+          if (gpus.length === 0 && info.gpus) {
+            const list = Array.isArray(info.gpus) ? info.gpus : [info.gpus];
+            gpus = list.filter((x) => x && x.Name).map((x) => ({
+              name: String(x.Name),
+              vramGb: x.AdapterRAM ? Math.round((Number(x.AdapterRAM) / (1024 ** 3)) * 10) / 10 : 0,
+              vendor: /nvidia/i.test(x.Name) ? "nvidia" : /amd|radeon/i.test(x.Name) ? "amd" : "integrated"
+            }));
+          }
+          if (info.drives) {
+            const drvs = Array.isArray(info.drives) ? info.drives : [info.drives];
+            const best = drvs.find((d) => String(d.Name).toUpperCase() === "C") || drvs[0];
+            if (best && best.Free) diskFreeGb = Math.round((Number(best.Free) / (1024 ** 3)) * 10) / 10;
+          }
+        } catch (_e) {}
+      }
+    }
+
+    const verRes = await runExecFileText("ollama", ["--version"], 3000);
+    const tagsRes = await fetchLocalOllamaTags();
+    const ollamaInstalled = verRes.ok || tagsRes.running;
+    const maxVramGb = gpus.reduce((mx, g) => Math.max(mx, Number(g.vramGb) || 0), 0);
+
+    let tier = "light";
+    let tierLabel = "Máy nhẹ / CPU phổ thông";
+    if (maxVramGb >= 10 || totalRamGb >= 30) {
+      tier = "heavy";
+      tierLabel = "Máy mạnh (RAM lớn / GPU VRAM ≥ 10 GB)";
+    } else if (maxVramGb >= 4 || totalRamGb >= 14) {
+      tier = "medium";
+      tierLabel = "Máy tầm trung (RAM ~16 GB / GPU 4–8 GB)";
+    }
+
+    const installedSet = new Set(tagsRes.models.map((m) => m.toLowerCase()));
+    const isInstalled = (name) => installedSet.has(name.toLowerCase()) || installedSet.has(`${name.toLowerCase()}:latest`);
+
+    const catalog = [
+      {
+        name: "qwen2.5:1.5b",
+        sizeText: "~1.0 GB",
+        minTier: "light",
+        purpose: "Nhẹ nhất — soạn nhanh & sửa chính tả trên máy RAM 8 GB",
+        recommended: tier === "light"
+      },
+      {
+        name: "qwen3:1.7b",
+        sizeText: "~1.4 GB",
+        minTier: "light",
+        purpose: "Thế hệ mới nhỏ gọn, tiếng Việt tốt trên CPU",
+        recommended: tier === "light"
+      },
+      {
+        name: "qwen3:4b",
+        sizeText: "~2.6 GB",
+        minTier: "medium",
+        purpose: "Cân bằng nhất cho máy 16 GB RAM — văn phong hành chính mượt",
+        recommended: tier === "medium"
+      },
+      {
+        name: "qwen2.5:7b",
+        sizeText: "~4.7 GB",
+        minTier: "heavy",
+        purpose: "Chuyên sâu phân tích & soạn văn bản dài, độ chính xác cao",
+        recommended: tier === "heavy"
+      },
+      {
+        name: "qwen3:8b",
+        sizeText: "~5.2 GB",
+        minTier: "heavy",
+        purpose: "Suy luận sâu tiếng Việt rất tốt (RAM ≥ 16–32 GB / GPU ≥ 6 GB)",
+        recommended: tier === "heavy"
+      },
+      {
+        name: "qwen2.5vl:3b",
+        sizeText: "~3.2 GB",
+        minTier: "medium",
+        purpose: "Vision OCR cục bộ — đọc ảnh chụp & PDF scan không cần mạng",
+        recommended: tier !== "light"
+      }
+    ].map((m) => ({ ...m, installed: isInstalled(m.name) }));
+
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({
+      hardware: {
+        cpuModel: cpus[0] ? cpus[0].model.trim() : "CPU",
+        cpuCores: cpus.length,
+        totalRamGb,
+        freeRamGb,
+        gpus,
+        maxVramGb,
+        diskFreeGb,
+        tier,
+        tierLabel
+      },
+      ollamaInstalled,
+      ollamaRunning: tagsRes.running,
+      ollamaVersion: verRes.stdout.trim(),
+      installedModels: tagsRes.models,
+      recommendations: catalog
+    }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleOllamaInstall(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Forbidden" }));
+  }
+  try {
+    const tmpInstaller = path.join(os.tmpdir(), "OllamaSetup.exe");
+    const wg = await runExecFileText("winget", ["--version"], 2500);
+    if (wg.ok) {
+      const child = spawn("winget", ["install", "-e", "--id", "Ollama.Ollama", "--accept-package-agreements", "--accept-source-agreements"], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: false
+      });
+      child.unref();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ ok: true, method: "winget", message: "Đã khởi chạy cài đặt Ollama qua winget. Vui lòng chờ hoàn tất rồi bấm Quét lại." }));
+    }
+    const psCmd = `Invoke-WebRequest -Uri 'https://ollama.com/download/OllamaSetup.exe' -OutFile '${tmpInstaller.replace(/'/g, "''")}'; Start-Process '${tmpInstaller.replace(/'/g, "''")}'`;
+    const child = spawn("powershell.exe", ["-NoProfile", "-Command", psCmd], { detached: true, stdio: "ignore" });
+    child.unref();
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true, method: "installer", message: "Đang tải OllamaSetup.exe chính thức và mở trình cài đặt Windows..." }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}
+
+async function handleOllamaPull(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ error: "Forbidden" }));
+  }
+  try {
+    const body = await readJsonBody(req, 64 * 1024);
+    const modelName = String(body.name || "").trim();
+    if (!modelName || !/^[a-zA-Z0-9._:/-]+$/.test(modelName)) {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: "Tên mô hình không hợp lệ." }));
+    }
+
+    const payload = JSON.stringify({ name: modelName, stream: true });
+    const proxyReq = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: 11434,
+        path: "/api/pull",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload)
+        }
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 200, {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "Access-Control-Allow-Origin": "*"
+        });
+        proxyRes.pipe(res);
+      }
+    );
+    proxyReq.on("error", (err) => {
+      if (!res.headersSent) {
+        res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      }
+      res.end(JSON.stringify({ error: "Không kết nối được Ollama tại 127.0.0.1:11434: " + err.message }));
+    });
+    proxyReq.write(payload);
+    proxyReq.end();
+  } catch (err) {
+    if (!res.headersSent) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
+}
+
 function handleRequest(req, res) {
   const rawUrl = (req.url || "/").split("?")[0];
 
@@ -490,11 +756,23 @@ function handleRequest(req, res) {
   if (rawUrl === "/api/ai/models" && req.method === "POST") {
     return handleAiModelsList(req, res);
   }
+  if (rawUrl === "/api/ai/scan-hardware" && req.method === "GET") {
+    return handleScanHardware(req, res);
+  }
+  if (rawUrl === "/api/ai/ollama-install" && req.method === "POST") {
+    return handleOllamaInstall(req, res);
+  }
+  if (rawUrl === "/api/ai/ollama-pull" && req.method === "POST") {
+    return handleOllamaPull(req, res);
+  }
   if (rawUrl === "/api/docs/extract" && req.method === "POST") {
     return handleDocsExtract(req, res);
   }
   if (rawUrl === "/api/docs/render-pdf-pages" && req.method === "POST") {
     return handleRenderPdfPages(req, res);
+  }
+  if (rawUrl === "/api/docs/ocr" && req.method === "POST") {
+    return handleDocsOcr(req, res);
   }
   if (rawUrl === "/api/config/save-csv" && req.method === "POST") {
     return handleSaveConfigCsv(req, res);
