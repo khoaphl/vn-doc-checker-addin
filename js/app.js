@@ -1334,7 +1334,7 @@ window.PCDT = window.PCDT || {};
       if (PCDT.AiComposerEngine && PCDT.AiComposerEngine.captureWordContextForComposer) {
         await PCDT.AiComposerEngine.captureWordContextForComposer();
       }
-      const url = new URL(`ai-composer.html?fs=${isFull ? 1 : 0}&v=47`, window.location.href).href;
+      const url = new URL(`ai-composer.html?fs=${isFull ? 1 : 0}&v=55`, window.location.href).href;
       const size = isFull ? { height: 100, width: 100 } : { height: 88, width: 90 };
       Office.context.ui.displayDialogAsync(
         url,

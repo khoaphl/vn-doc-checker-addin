@@ -652,16 +652,33 @@ window.PCDT = window.PCDT || {};
   }
 
   async function postExtract(filesPayload) {
-    const resp = await fetch("/api/docs/extract", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ files: filesPayload })
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) {
-      throw new Error(data.error || `Máy chủ trích xuất trả lỗi HTTP ${resp.status}. Hãy kiểm tra offline-server đang chạy (bản mới nhất).`);
+    const isLocal = window.PCDT && typeof window.PCDT.isLocalOfflineServer === "function"
+      ? window.PCDT.isLocalOfflineServer()
+      : ["localhost", "127.0.0.1", "[::1]"].includes((window.location.hostname || "").toLowerCase());
+
+    if (isLocal) {
+      const resp = await fetch("/api/docs/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: filesPayload })
+      });
+      if (resp.status !== 404 && resp.status !== 405) {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `Máy chủ trích xuất trả lỗi HTTP ${resp.status}. Hãy kiểm tra offline-server đang chạy (bản mới nhất).`);
+        }
+        return data.files || [];
+      }
     }
-    return data.files || [];
+
+    if (window.PCDT && typeof window.PCDT.extractDocClientSide === "function") {
+      const results = [];
+      for (const item of filesPayload || []) {
+        results.push(await window.PCDT.extractDocClientSide(item));
+      }
+      return results;
+    }
+    throw new Error("Không hỗ trợ trích xuất tệp trên máy chủ tĩnh khi thiếu offline-server.");
   }
 
   function isVisualExt(name) {

@@ -2838,14 +2838,24 @@
             r.onerror = () => reject(new Error("Không đọc được tệp."));
             r.readAsDataURL(f);
           });
-          const resp = await fetch("/api/docs/extract", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ files: [{ name: f.name, base64: b64 }] })
-          });
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-          text = (data.files && data.files[0] && data.files[0].text) || "";
+          if (isLocalOfflineServer()) {
+            const resp = await fetch("/api/docs/extract", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ files: [{ name: f.name, base64: b64 }] })
+            });
+            if (resp.status === 404 || resp.status === 405) {
+              const res = await PCDT.extractDocClientSide({ name: f.name, base64: b64 });
+              text = res.text || "";
+            } else {
+              const data = await resp.json().catch(() => ({}));
+              if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+              text = (data.files && data.files[0] && data.files[0].text) || "";
+            }
+          } else {
+            const res = await PCDT.extractDocClientSide({ name: f.name, base64: b64 });
+            text = res.text || "";
+          }
         }
         if (!text.trim()) throw new Error("Tệp không có nội dung văn bản.");
         document.getElementById("sysDutiesTextarea").value = text.trim();

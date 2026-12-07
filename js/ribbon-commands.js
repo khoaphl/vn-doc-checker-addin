@@ -329,7 +329,7 @@ window.PCDT = window.PCDT || {};
         }
       } catch (_e) {}
 
-      openRibbonDialog(event, "ai-composer.html?v=48", { height: 88, width: 90 }, async (msg, dialog, curFull) => {
+      openRibbonDialog(event, "ai-composer.html?v=55", { height: 88, width: 90 }, async (msg, dialog, curFull) => {
         const replyChild = (obj) => {
           try {
             if (dialog && typeof dialog.messageChild === "function") {

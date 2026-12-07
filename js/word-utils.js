@@ -442,6 +442,155 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  function isLocalOfflineServer() {
+    const h = ((window.location && window.location.hostname) || "").toLowerCase();
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+  }
+
+  function base64ToUint8Array(b64) {
+    const bin = atob(String(b64 || ""));
+    const len = bin.length;
+    const out = new Uint8Array(len);
+    for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function unzipEntries(bytes, filterFn) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset < 0) throw new Error("Tệp ZIP/Office không hợp lệ.");
+    const cdSize = view.getUint32(eocdOffset + 12, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    const dec = new TextDecoder("utf-8");
+    const out = {};
+    let pos = cdOffset;
+    const cdEnd = cdOffset + cdSize;
+    while (pos + 46 <= cdEnd && pos + 46 <= bytes.length) {
+      if (view.getUint32(pos, true) !== 0x02014b50) break;
+      const method = view.getUint16(pos + 10, true);
+      const compSize = view.getUint32(pos + 20, true);
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const localOffset = view.getUint32(pos + 42, true);
+      const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      pos += 46 + nameLen + extraLen + commentLen;
+      if (filterFn && !filterFn(name)) continue;
+      if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) continue;
+      const lNameLen = view.getUint16(localOffset + 26, true);
+      const lExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+      if (method === 0) {
+        out[name] = compSlice;
+      } else if (method === 8 && typeof DecompressionStream === "function") {
+        const ab = await new Response(new Blob([compSlice]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+        out[name] = new Uint8Array(ab);
+      }
+    }
+    return out;
+  }
+
+  function extractTextFromWordXml(xmlStr) {
+    const doc = new DOMParser().parseFromString(xmlStr, "application/xml");
+    const lines = [];
+    const paras = doc.getElementsByTagNameNS("*", "p");
+    for (let i = 0; i < paras.length; i++) {
+      const p = paras[i];
+      const texts = p.getElementsByTagNameNS("*", "t");
+      let line = "";
+      for (let j = 0; j < texts.length; j++) {
+        line += texts[j].textContent || "";
+      }
+      if (line.trim()) lines.push(line.replace(/\s+/g, " ").trim());
+    }
+    return lines.join("\n");
+  }
+
+  function extractTextFromXlsxEntries(entries, dec) {
+    const shared = [];
+    if (entries["xl/sharedStrings.xml"]) {
+      const ssDoc = new DOMParser().parseFromString(dec.decode(entries["xl/sharedStrings.xml"]), "application/xml");
+      const sis = ssDoc.getElementsByTagNameNS("*", "si");
+      for (let i = 0; i < sis.length; i++) {
+        const ts = sis[i].getElementsByTagNameNS("*", "t");
+        let s = "";
+        for (let j = 0; j < ts.length; j++) s += ts[j].textContent || "";
+        shared.push(s);
+      }
+    }
+    const sheetNames = Object.keys(entries)
+      .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+      .sort();
+    const parts = [];
+    for (const sName of sheetNames) {
+      const sDoc = new DOMParser().parseFromString(dec.decode(entries[sName]), "application/xml");
+      const rows = sDoc.getElementsByTagNameNS("*", "row");
+      const rowLines = [];
+      for (let r = 0; r < rows.length; r++) {
+        const cells = rows[r].getElementsByTagNameNS("*", "c");
+        const vals = [];
+        for (let c = 0; c < cells.length; c++) {
+          const cell = cells[c];
+          const t = cell.getAttribute("t");
+          let val = "";
+          if (t === "s") {
+            const vEl = cell.getElementsByTagNameNS("*", "v")[0];
+            val = vEl ? (shared[Number(vEl.textContent)] || "") : "";
+          } else if (t === "inlineStr") {
+            const ts = cell.getElementsByTagNameNS("*", "t");
+            for (let k = 0; k < ts.length; k++) val += ts[k].textContent || "";
+          } else {
+            const vEl = cell.getElementsByTagNameNS("*", "v")[0];
+            val = vEl ? (vEl.textContent || "") : "";
+          }
+          if (val.trim()) vals.push(val.trim());
+        }
+        if (vals.length) rowLines.push(vals.join("\t"));
+      }
+      if (rowLines.length) parts.push(rowLines.join("\n"));
+    }
+    return parts.join("\n\n");
+  }
+
+  async function extractDocClientSide({ name, base64 }) {
+    const lower = String(name || "").toLowerCase();
+    const bytes = base64ToUint8Array(base64);
+    const dec = new TextDecoder("utf-8");
+    if (/\.(txt|md|csv|json|xml|html?|log)$/i.test(lower)) {
+      return { text: dec.decode(bytes).replace(/^\uFEFF/, "").trim() };
+    }
+    if (/\.docx$/i.test(lower)) {
+      const entries = await unzipEntries(bytes, (n) => /^word\/(document|header\d+|footer\d+)\.xml$/i.test(n));
+      const order = ["word/document.xml", ...Object.keys(entries).filter((k) => k !== "word/document.xml").sort()];
+      const chunks = order.filter((k) => entries[k]).map((k) => extractTextFromWordXml(dec.decode(entries[k])));
+      return { text: chunks.filter(Boolean).join("\n\n").trim() };
+    }
+    if (/\.xlsx$/i.test(lower)) {
+      const entries = await unzipEntries(bytes, (n) => n === "xl/sharedStrings.xml" || /^xl\/worksheets\/sheet\d+\.xml$/i.test(n));
+      return { text: extractTextFromXlsxEntries(entries, dec).trim() };
+    }
+    if (/\.doc$/i.test(lower)) {
+      throw new Error("Định dạng .doc cũ cần offline-server hoặc đổi sang .docx.");
+    }
+    if (/\.(pdf|png|jpe?g|webp|bmp|tiff?)$/i.test(lower)) {
+      return {
+        text: "",
+        needsOcr: true,
+        warning: "Bản Online: tệp PDF/ảnh chưa trích xuất tự động — hãy dùng Gemini AI Vision hoặc dán nội dung."
+      };
+    }
+    throw new Error(`Chưa hỗ trợ trích xuất trực tiếp tệp "${name}" trên bản Online.`);
+  }
+
+  PCDT.isLocalOfflineServer = isLocalOfflineServer;
+  PCDT.extractDocClientSide = extractDocClientSide;
   PCDT.setStatus = setStatus;
   PCDT.setStepState = setStepState;
   PCDT.resetStepsUI = resetStepsUI;
