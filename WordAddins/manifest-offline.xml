@@ -968,7 +968,7 @@
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Soạn thảo &amp; Rà soát VB v0.9"/>
-        <bt:String id="PCDT.CustomTabLabel" DefaultValue="Soạn thảo VB"/>
+        <bt:String id="PCDT.CustomTabLabel" DefaultValue="PC Đồng Tháp"/>
         <bt:String id="Grp.Control.Label" DefaultValue="Điều khiển"/>
         <bt:String id="Btn.OpenPane.Label" DefaultValue="Rà soát &amp; Bảng điều khiển"/>
         <bt:String id="Grp.Format.Label" DefaultValue="Chuẩn hóa NĐ 30"/>
@@ -1029,7 +1029,7 @@
         <bt:String id="Item.SysRules.Label" DefaultValue="Quy định nội bộ &amp; Từ điển..."/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'Soạn thảo VB' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v3.0 (gồm Trợ lý Soạn thảo AI)."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'PC Đồng Tháp' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ (gồm Trợ lý Soạn thảo AI)."/>
         <bt:String id="Btn.OpenPane.Tip" DefaultValue="Mở bảng điều khiển 3 tab: Chuẩn hóa &amp; Mẫu, Rà soát 3 bước tùy chọn, Cài đặt AI cục bộ / Online."/>
         <bt:String id="Menu.Format.Tip" DefaultValue="Các thao tác chuẩn hóa NĐ 30 nhanh không cần mở bảng điều khiển."/>
         <bt:String id="Item.FmtAll.Tip" DefaultValue="Chuẩn hóa đồng loạt 7 mục mặc định (lề A4, phông chữ, giãn dòng, căn đều, dấu câu, đánh số trang, xóa dòng trống) theo quy chuẩn đang chọn."/>
