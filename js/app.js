@@ -18,6 +18,16 @@ window.PCDT = window.PCDT || {};
 
   PCDT.lastRawGroups = null;
 
+  try {
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === "pcdt_cache_bust" && ev.newValue) {
+        const u = new URL(window.location.href);
+        u.searchParams.set("_cb", String(ev.newValue));
+        window.location.replace(u.href);
+      }
+    });
+  } catch (_e) {}
+
   function updateConnectionBadge() {
     const badge = document.getElementById("connBadge");
     if (!badge) return;

@@ -34,9 +34,9 @@
   <div class="card">
     <div class="hdr">
       <h1 class="title">Rà soát &amp; Soạn thảo Văn bản (Word Add-in)</h1>
-      <span class="ver-pill">v0.9.0.0</span>
+      <span class="ver-pill">v0.9.0.1</span>
     </div>
-    <div class="row"><span>Phiên bản hiện tại</span><strong id="curVerText">0.9.0.0</strong></div>
+    <div class="row"><span>Phiên bản hiện tại</span><strong id="curVerText">0.9.0.1</strong></div>
     <div class="row"><span>Chế độ máy chủ</span><strong id="modeVal">Đang kiểm tra...</strong></div>
     <div class="row"><span>Chuẩn thể thức</span><strong>NĐ 30/2020/NĐ-CP &amp; Khối Đoàn thể</strong></div>
     <div class="row"><span>Tính năng chính</span><strong>Chuẩn hóa · Rà soát 3 bước · Trợ lý AI · CSDL Tổ chức</strong></div>
@@ -48,7 +48,7 @@
   </div>
   <script>
     (function () {
-      var CURRENT_VERSION = "0.9.0.0";
+      var CURRENT_VERSION = "0.9.0.1";
       var REMOTE_VERSION_URL = "https://khoaphl.github.io/vn-doc-checker-addin/version.json";
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
       document.getElementById("modeVal").textContent = isLocal
@@ -86,8 +86,45 @@
               ? "<ul style='margin:4px 0 0 16px;padding:0;'>" + data.changelog.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>"
               : "";
             box.className = "update-box new";
-            box.innerHTML = "<strong>🆕 Đã có phiên bản mới v" + remoteVer + "</strong>" + (data.releasedAt ? " (" + data.releasedAt + ")" : "") + notes +
-              "<div style='margin-top:4px;'>" + (isLocal ? "Bản Offline: tải lại mã nguồn mới từ GitHub để cập nhật." : "Bản Online: đóng mở lại Word để tự cập nhật.") + "</div>";
+            if (isLocal) {
+              box.innerHTML = "<strong>🆕 Đã có phiên bản mới v" + remoteVer + "</strong>" + (data.releasedAt ? " (" + data.releasedAt + ")" : "") + notes +
+                "<div style='margin-top:6px;'>Bản Offline: chạy <code>git pull</code> hoặc tải lại mã nguồn mới từ GitHub để cập nhật.</div>";
+            } else {
+              box.innerHTML = "<strong>🆕 Đã có phiên bản mới v" + remoteVer + "</strong>" + (data.releasedAt ? " (" + data.releasedAt + ")" : "") + notes +
+                "<div style='margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;'>" +
+                "<button type='button' class='btn btn-primary' id='btnApplyOnlineUpdate'>🆕 Cập nhật ngay (Nạp lại Add-in)</button>" +
+                "<span style='font-size:11px;color:#475569;'>Tự xóa cache &amp; nạp bản mới không cần tắt mở Word.</span>" +
+                "</div>";
+              var applyBtn = document.getElementById("btnApplyOnlineUpdate");
+              if (applyBtn) {
+                applyBtn.onclick = async function () {
+                  applyBtn.disabled = true;
+                  applyBtn.textContent = "⏳ Đang xóa cache & nạp lại...";
+                  var ts = String(Date.now());
+                  try {
+                    if (window.caches && typeof window.caches.keys === "function") {
+                      var keys = await window.caches.keys();
+                      await Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+                    }
+                  } catch (_e) {}
+                  try { localStorage.setItem("pcdt_cache_bust", ts); } catch (_e) {}
+                  try {
+                    if (window.Office && Office.context && Office.context.ui && typeof Office.context.ui.messageParent === "function") {
+                      Office.context.ui.messageParent(JSON.stringify({ type: "FORCE_UPDATE_RELOAD", ts: ts }));
+                    }
+                  } catch (_e) {}
+                  setTimeout(function () {
+                    try {
+                      var u = new URL(window.location.href);
+                      u.searchParams.set("_cb", ts);
+                      window.location.replace(u.href);
+                    } catch (_e) {
+                      window.location.reload();
+                    }
+                  }, 300);
+                };
+              }
+            }
           } else {
             box.className = "update-box ok";
             box.textContent = "✅ Bạn đang dùng phiên bản mới nhất (v" + CURRENT_VERSION + ").";

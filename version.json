@@ -1,11 +1,10 @@
 {
-  "version": "0.9.0.0",
+  "version": "0.9.0.1",
   "releasedAt": "2026-12-07",
-  "title": "Phiên bản thử nghiệm nội bộ v0.9",
+  "title": "Phiên bản thử nghiệm nội bộ v0.9.0.1",
   "changelog": [
-    "Chuẩn hóa thể thức NĐ 30/2020/NĐ-CP & hỗ trợ 4 khối tổ chức",
-    "Cơ sở dữ liệu Cây đơn vị – Chức danh – Danh bạ người ký",
-    "Trợ lý Soạn thảo AI 2 cột, OCR & Bảo mật 7 lớp",
+    "Hỗ trợ gọi trực tiếp Gemini AI & trích xuất .docx/.xlsx/.txt trên bản Online (GitHub Pages)",
+    "Thêm nút Cập nhật ngay trong hộp thoại Phiên bản để nạp lại Add-in không cần tắt mở Word",
     "Tùy chỉnh Căn cứ nền tảng & Kiểm tra phiên bản mới"
   ],
   "downloadUrl": "https://github.com/khoaphl/vn-doc-checker-addin"

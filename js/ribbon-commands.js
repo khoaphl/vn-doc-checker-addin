@@ -48,6 +48,10 @@ window.PCDT = window.PCDT || {};
     try {
       const u = new URL(relativeUrl, window.location.href);
       u.searchParams.set("fs", isFull ? "1" : "0");
+      try {
+        const cb = localStorage.getItem("pcdt_cache_bust");
+        if (cb) u.searchParams.set("_cb", cb);
+      } catch (_e) {}
       const fullUrl = u.href;
       const dialogOpts = Object.assign({ displayInIframe: false }, options || {}, isFull ? { height: 100, width: 100 } : {});
       Office.context.ui.displayDialogAsync(
@@ -76,6 +80,22 @@ window.PCDT = window.PCDT || {};
             try {
               msg = JSON.parse(arg.message || "{}");
             } catch (_e) {}
+
+            if (msg.type === "FORCE_UPDATE_RELOAD") {
+              closedHandled = true;
+              try { if (msg.ts) localStorage.setItem("pcdt_cache_bust", String(msg.ts)); } catch (_e) {}
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => {
+                try {
+                  const u = new URL(window.location.href);
+                  u.searchParams.set("_cb", String(msg.ts || Date.now()));
+                  window.location.replace(u.href);
+                } catch (_e) {
+                  window.location.reload();
+                }
+              }, 120);
+              return;
+            }
 
             if (msg.type === "TOGGLE_FULLSCREEN") {
               closedHandled = true;
@@ -313,7 +333,7 @@ window.PCDT = window.PCDT || {};
     openSystemSettingsAtTab(event, "rules");
   }
   function cmdOpenAboutVersion(event) {
-    openRibbonDialog(event, "about-dialog.html?v=53", { height: 38, width: 42 }, async () => {});
+    openRibbonDialog(event, "about-dialog.html?v=55", { height: 42, width: 44 }, async () => {});
   }
 
   // =========================================================================
