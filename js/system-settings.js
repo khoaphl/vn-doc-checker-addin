@@ -1468,17 +1468,63 @@
     updateAiCardsVisibility();
   }
 
-  async function fetchModelsViaProxy(provider, gatewayUrl, apiKey, datalistId, statusLabel) {
-    const resp = await fetch("/api/ai/models", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, gatewayUrl, apiKey })
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) {
-      throw new Error(data.error || `HTTP ${resp.status}`);
+  function isLocalOfflineServer() {
+    const h = (window.location && window.location.hostname || "").toLowerCase();
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+  }
+
+  async function fetchModelsDirect(provider, gatewayUrl, apiKey) {
+    if (provider === "gemini") {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      const text = await resp.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (_e) {}
+      if (!resp.ok) {
+        throw new Error(data.error?.message || `HTTP ${resp.status}`);
+      }
+      return (Array.isArray(data.models) ? data.models : [])
+        .filter((m) => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent"))
+        .map((m) => String(m.name || "").replace(/^models\//, ""))
+        .filter(Boolean);
     }
-    const models = Array.isArray(data.models) ? data.models : [];
+    if (provider === "openai_compat") {
+      const base = (gatewayUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+      const headers = {};
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const resp = await fetch(`${base}/models`, { headers });
+      const text = await resp.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (_e) {}
+      if (!resp.ok) {
+        throw new Error(data.error?.message || `HTTP ${resp.status}`);
+      }
+      return (Array.isArray(data.data) ? data.data : [])
+        .map((m) => m.id || m.name)
+        .filter(Boolean);
+    }
+    throw new Error("Không hỗ trợ tải danh sách mô hình trực tiếp cho nhà cung cấp này.");
+  }
+
+  async function fetchModelsViaProxy(provider, gatewayUrl, apiKey, datalistId, statusLabel) {
+    let models = [];
+    if (isLocalOfflineServer()) {
+      const resp = await fetch("/api/ai/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, gatewayUrl, apiKey })
+      });
+      if (resp.status === 404 || resp.status === 405) {
+        models = await fetchModelsDirect(provider, gatewayUrl, apiKey);
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        models = Array.isArray(data.models) ? data.models : [];
+      }
+    } else {
+      models = await fetchModelsDirect(provider, gatewayUrl, apiKey);
+    }
     const targetEl = document.getElementById(datalistId);
     if (targetEl && models.length > 0) {
       if (targetEl.tagName === "SELECT") {
@@ -1547,13 +1593,30 @@
     const sumEl = document.getElementById("sysHwSummary");
     const instWrap = document.getElementById("sysOllamaInstallWrap");
     const recsWrap = document.getElementById("sysOllamaRecsList");
+    if (!isLocalOfflineServer()) {
+      if (sumEl) {
+        sumEl.style.display = "block";
+        sumEl.innerHTML =
+          `<div><strong>ℹ️ Đang chạy bản Online (${esc(window.location.hostname)}):</strong> Tính năng quét phần cứng máy tính &amp; tự động cài đặt Ollama chỉ khả dụng khi chạy kèm <strong>offline-server</strong> cục bộ (<code>https://localhost:8443</code>).</div>` +
+          `<div style="margin-top:4px;color:#475569;">• Để dùng ngay không cần cài đặt: chọn <strong>Gemini AI (Online)</strong> và nhập API Key.<br>• Nếu máy đã cài sẵn Ollama, bạn vẫn có thể bấm <strong>🔄 Quét model</strong> bên cạnh.</div>`;
+      }
+      if (instWrap) instWrap.style.display = "none";
+      setStatus("ℹ️ Quét phần cứng chỉ hỗ trợ khi chạy offline-server cục bộ (localhost:8443).", true);
+      return;
+    }
     if (btn) {
       btn.disabled = true;
       btn.textContent = "⏳ Đang quét...";
     }
     try {
       const resp = await fetch("/api/ai/scan-hardware");
-      const data = await resp.json();
+      const rawText = await resp.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch (_e) {
+        throw new Error(`Máy chủ không trả về JSON hợp lệ (HTTP ${resp.status}). Hãy đảm bảo đang chạy offline-server.`);
+      }
       if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
       const hw = data.hardware || {};
       const gpuTxt = (hw.gpus || []).map((g) => `${g.name}${g.vramGb ? ` (${g.vramGb} GB VRAM)` : ""}`).join(", ") || "Đồ họa tích hợp";
@@ -2666,10 +2729,16 @@
     document.getElementById("btnSysFetchOllama").onclick = handleFetchOllamaModels;
     document.getElementById("btnScanHardware").onclick = handleScanHardwareAndRecommend;
     document.getElementById("btnInstallOllama").onclick = async () => {
+      if (!isLocalOfflineServer()) {
+        return setStatus("ℹ️ Tự động cài Ollama chỉ hoạt động trên offline-server cục bộ (localhost:8443). Bạn có thể tải trực tiếp tại https://ollama.com.", true);
+      }
       try {
         setStatus("⏳ Đang khởi chạy cài đặt Ollama trên Windows...");
         const resp = await fetch("/api/ai/ollama-install", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        const d = await resp.json();
+        const rawText = await resp.text();
+        let d = {};
+        try { d = JSON.parse(rawText); } catch (_e) {}
+        if (!resp.ok) throw new Error(d.error || `HTTP ${resp.status}`);
         setStatus(d.message || "Đã mở trình cài đặt Ollama.");
       } catch (err) {
         setStatus("❌ Lỗi khởi chạy cài đặt Ollama: " + err.message, true);

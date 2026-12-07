@@ -70,11 +70,22 @@ window.PCDT = window.PCDT || {};
   }
 
   async function fetchOllamaModels(ollamaUrl) {
-    const base = (ollamaUrl || "http://127.0.0.1:11434").trim();
-    const res = await fetch("/api/ollama/tags", {
-      method: "GET",
-      headers: { "x-ollama-url": base }
-    });
+    const base = (ollamaUrl || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
+    const h = (window.location && window.location.hostname || "").toLowerCase();
+    const isLocal = h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+    let res;
+    if (isLocal) {
+      res = await fetch("/api/ollama/tags", {
+        method: "GET",
+        headers: { "x-ollama-url": base }
+      });
+    } else {
+      try {
+        res = await fetch(`${base}/api/tags`, { method: "GET" });
+      } catch (_netErr) {
+        throw new Error("Không kết nối được Ollama từ bản Online (GitHub Pages). Hãy chạy offline-server cục bộ hoặc bật OLLAMA_ORIGINS=*.");
+      }
+    }
     const text = await res.text();
     let data = {};
     try {

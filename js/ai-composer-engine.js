@@ -276,6 +276,78 @@ window.PCDT = window.PCDT || {};
     };
   }
 
+  function isLocalOfflineServer() {
+    const h = (window.location && window.location.hostname || "").toLowerCase();
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+  }
+
+  async function fetchDirectAiChat(ep, { messages, temperature, jsonMode, useStream, signal }) {
+    const temp = temperature !== undefined ? temperature : ep.temperature;
+    if (ep.provider === "gemini") {
+      const systemTexts = [];
+      const contents = [];
+      (messages || []).forEach((m) => {
+        if (!m || !m.content) return;
+        if (m.role === "system") {
+          systemTexts.push(String(m.content));
+        } else {
+          contents.push({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: String(m.content) }]
+          });
+        }
+      });
+      const body = {
+        contents,
+        generationConfig: {
+          temperature: temp,
+          ...(jsonMode ? { responseMimeType: "application/json" } : {})
+        }
+      };
+      if (systemTexts.length) {
+        body.systemInstruction = { parts: [{ text: systemTexts.join("\n\n") }] };
+      }
+      const action = useStream ? "streamGenerateContent?alt=sse&" : "generateContent?";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ep.model)}:${action}key=${encodeURIComponent(ep.apiKey)}`;
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify(body)
+      });
+    }
+    if (ep.provider === "ollama") {
+      const base = (ep.gatewayUrl || "http://127.0.0.1:11434").replace(/\/+$/, "");
+      return fetch(`${base}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({
+          model: ep.model,
+          messages,
+          stream: useStream,
+          ...(jsonMode ? { format: "json" } : {}),
+          options: { temperature: temp }
+        })
+      });
+    }
+    const base = (ep.gatewayUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+    const headers = { "Content-Type": "application/json" };
+    if (ep.apiKey) headers.Authorization = `Bearer ${ep.apiKey}`;
+    return fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        model: ep.model,
+        messages,
+        stream: useStream,
+        temperature: temp,
+        ...(jsonMode ? { response_format: { type: "json_object" } } : {})
+      })
+    });
+  }
+
   async function streamChatCompletion({ messages, temperature, jsonMode = false, onDelta = null, signal = null, endpointOverride = null }) {
     const ep = endpointOverride || resolveRuntimeAiEndpoint();
     if (ep.provider === "gemini" && !ep.apiKey) {
@@ -283,21 +355,29 @@ window.PCDT = window.PCDT || {};
     }
 
     const useStream = Boolean(onDelta) && !jsonMode;
-    const resp = await fetch("/api/ai/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal,
-      body: JSON.stringify({
-        provider: ep.provider,
-        gatewayUrl: ep.gatewayUrl,
-        apiKey: ep.apiKey,
-        model: ep.model,
-        stream: useStream,
-        jsonMode,
-        temperature: temperature !== undefined ? temperature : ep.temperature,
-        messages
-      })
-    });
+    let resp;
+    if (isLocalOfflineServer()) {
+      resp = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({
+          provider: ep.provider,
+          gatewayUrl: ep.gatewayUrl,
+          apiKey: ep.apiKey,
+          model: ep.model,
+          stream: useStream,
+          jsonMode,
+          temperature: temperature !== undefined ? temperature : ep.temperature,
+          messages
+        })
+      });
+      if (resp.status === 404 || resp.status === 405) {
+        resp = await fetchDirectAiChat(ep, { messages, temperature, jsonMode, useStream, signal });
+      }
+    } else {
+      resp = await fetchDirectAiChat(ep, { messages, temperature, jsonMode, useStream, signal });
+    }
 
     if (!resp.ok) {
       const errTxt = await resp.text();
