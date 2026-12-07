@@ -39,7 +39,8 @@ window.PCDT = window.PCDT || {};
     lastFocusedInput: null,
     peDirty: false,
     renderPending: false,
-    streaming: false
+    streaming: false,
+    scope: "external"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -156,8 +157,21 @@ window.PCDT = window.PCDT || {};
           : "Đơn vị trực thuộc ban hành"
         : "Đơn vị ban hành";
     const def = PCDT.getProfileDefinition ? PCDT.getProfileDefinition(state.bloc) : { levels: [] };
-    const levels = (def.levels || []).filter((l) => l.id !== "team");
+    let levels = (def.levels || []).filter((l) => l.id !== "team");
     if (levels.length === 0) levels.push({ id: "company", label: "Cấp Công ty" });
+
+    const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    const rule = PCDT.resolveAllowedContextForRoleAndScope
+      ? PCDT.resolveAllowedContextForRoleAndScope(activeRole, state.scope, state.bloc)
+      : { constrained: false };
+    if (rule.constrained && Array.isArray(rule.allowedLevels)) {
+      const filtered = levels.filter((l) => rule.allowedLevels.includes(l.id));
+      if (filtered.length > 0) levels = filtered;
+      if (state.scope === "internal" && rule.allowTeamInInternal && !levels.some((l) => l.id === "team")) {
+        levels.push({ id: "team", label: "Tổ trực thuộc Công ty (Tổ Thẩm định / CG)" });
+      }
+    }
+
     levels.forEach((l) => {
       const o = document.createElement("option");
       o.value = l.id;
@@ -243,6 +257,22 @@ window.PCDT = window.PCDT || {};
         ];
       } else {
         base = catalog.filter((r) => r.key === "gd" || r.key === "pgd");
+      }
+    }
+    const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    const rule = PCDT.resolveAllowedContextForRoleAndScope
+      ? PCDT.resolveAllowedContextForRoleAndScope(activeRole, state.scope, state.bloc)
+      : { constrained: false };
+    if (rule.constrained) {
+      if (rule.signerMode === "bgd") {
+        const bgdOnly = base.filter((r) => r.key === "gd" || r.key === "pgd" || /^(?:giám đốc|phó giám đốc)$/i.test(String(r.approvalTitle || "").trim()));
+        if (bgdOnly.length > 0) return bgdOnly;
+      } else if (rule.signerMode === "dept_head") {
+        const headOnly = base.filter((r) => /^(?:trưởng phòng|phó trưởng phòng|chánh văn phòng|phó chánh văn phòng|tổ trưởng|tổ phó)/i.test(String(r.approvalTitle || r.label || "").trim()));
+        if (headOnly.length > 0) return headOnly;
+      } else if (rule.signerMode === "unit_head") {
+        const unitOnly = base.filter((r) => /^(?:giám đốc|phó giám đốc)/i.test(String(r.approvalTitle || r.label || "").trim()));
+        if (unitOnly.length > 0) return unitOnly;
       }
     }
     return base;
@@ -420,7 +450,7 @@ window.PCDT = window.PCDT || {};
     if (!el) return;
     const docType = $("fmtDocTypeSel")?.value || "Kế hoạch";
     const info = getIssuingInfo();
-    const unitName = info.agencyName || $("fmtUnitSel")?.selectedOptions?.[0]?.textContent || "PC Đồng Tháp";
+    const unitName = info.agencyName || $("fmtUnitSel")?.selectedOptions?.[0]?.textContent || "Đơn vị";
     const sp = getSignerPayload();
     const signerTitle = sp && sp.teamSigners
       ? (sp.teamSigners.teamName || "Tổ ký")
@@ -431,8 +461,9 @@ window.PCDT = window.PCDT || {};
   }
 
   function getIssuingInfo() {
-    if (!PCDT.resolveIssuingInfo) return {};
-    return PCDT.resolveIssuingInfo(profileIdForBloc(), state.level, state.unit) || {};
+    if (!PCDT.resolveIssuingInfo) return { scope: state.scope || "external", issueLevel: state.level || "" };
+    const base = PCDT.resolveIssuingInfo(profileIdForBloc(), state.level, state.unit) || {};
+    return { ...base, scope: state.scope || "external", issueLevel: state.level || base.issueLevel || "" };
   }
 
   function buildTeamSignersPayload() {
@@ -462,7 +493,7 @@ window.PCDT = window.PCDT || {};
   }
 
   function getSignerPayload() {
-    if (state.bloc === "team") {
+    if (state.bloc === "team" || state.level === "team") {
       const teamSigners = buildTeamSignersPayload();
       return {
         signerOverride: teamSigners ? teamSigners.members[0] : { title: "TỔ TRƯỞNG", name: "" },
@@ -675,6 +706,9 @@ window.PCDT = window.PCDT || {};
   function renderAttachments() {
     const list = $("attachList");
     list.innerHTML = "";
+    if (state.attachments.length === 0) {
+      list.innerHTML = '<span class="acc-hint" style="white-space:nowrap;">Kéo-thả hoặc bấm + Tệp (PDF, Word, Excel, Ảnh)</span>';
+    }
     state.attachments.forEach((a) => {
       const row = document.createElement("div");
       row.className = "attach-item";
@@ -731,27 +765,30 @@ window.PCDT = window.PCDT || {};
   }
 
   function updateOcrBanner() {
-    const banner = $("ocrBanner");
+    const visionBtn = $("btnVisionOcr");
+    if (!visionBtn) return;
+    const defaultTip = "Nhận diện chữ từ PDF / ảnh bằng AI Vision (ưu tiên Ollama Vision nội bộ).";
     const visuals = state.attachments.filter((a) => a.status === "ok" && isVisualExt(a.name) && a.result);
     const scans = visuals.filter((a) => a.result.needsOcr);
     if (scans.length === 0) {
       const localOcrFiles = visuals.filter((a) => a.result.ocrUsed && a.result.ocrEngine === "tesseract-vie");
+      visionBtn.style.borderColor = "";
+      visionBtn.style.background = "";
       if (localOcrFiles.length > 0) {
-        $("ocrBannerText").innerHTML =
-          `✅ Đã tự động nhận diện tiếng Việt ngoại tuyến (<strong>Tesseract vi</strong>) cho ${localOcrFiles.length} tệp. Nếu bảng biểu phức tạp/mờ, có thể dùng thêm <em>AI Vision</em>.`;
-        banner.style.display = "block";
+        visionBtn.title = `Đã tự động nhận diện tiếng Việt ngoại tuyến (Tesseract vi) cho ${localOcrFiles.length} tệp. Nếu bảng biểu phức tạp/mờ, bấm để dùng thêm AI Vision.`;
         return;
       }
-      banner.style.display = "none";
+      visionBtn.title = defaultTip;
       return;
     }
     const noLocal = scans.some((a) => !a.result.hasLocalViOcr && !a.result.hasViWinRtOcr);
-    $("ocrBannerText").innerHTML =
-      `<strong>${scans.length} tệp là bản scan / ảnh chụp</strong> (${scans.map((a) => esc(a.name)).join(", ")}) cần tăng cường nhận diện chữ.` +
+    visionBtn.style.borderColor = "#f59e0b";
+    visionBtn.style.background = "#fffbeb";
+    visionBtn.title =
+      `${scans.length} tệp là bản scan / ảnh chụp (${scans.map((a) => a.name).join(", ")}) cần tăng cường nhận diện chữ.` +
       (noLocal
-        ? `<br/>Chưa có bộ OCR tiếng Việt. Dùng nút <em>AI Vision</em> bên dưới (ưu tiên Ollama Vision nội bộ), hoặc cài gói OCR tiếng Việt Windows rồi bấm <em>Ép OCR</em>.`
+        ? " Chưa có bộ OCR tiếng Việt: bấm để dùng AI Vision (ưu tiên Ollama Vision nội bộ), hoặc cài gói OCR tiếng Việt Windows rồi bấm Ép OCR."
         : "");
-    banner.style.display = "block";
   }
 
   async function forceOcrAll() {
@@ -1123,11 +1160,15 @@ window.PCDT = window.PCDT || {};
       const m = String(state.draft || "").match(/^\s*(?:#\s*)?(V\/v\s+[^\r\n]+)/im);
       vv = `<div style="font-size:12px;margin-top:3px;">${esc(m ? stripMd(m[1]) : "V/v [Trích yếu]")}</div>`;
     }
+    const soLine = PCDT.getDocCodeByType
+      ? PCDT.getDocCodeByType(profileIdForBloc(), { ...info, scope: state.scope, issueLevel: state.level }, docType)
+      : `Số: .../${info.codeSuffix || ""}`;
+    const soDisplay = esc(soLine).replace(/\.\.\./g, "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;");
     return (
       `<div class="pp-hdr">` +
       `<div>${parent ? `<div class="parent" style="white-space:pre-line;">${esc(parent)}</div>` : ""}<div class="agency" style="white-space:pre-line;">${esc(agency || "TÊN CƠ QUAN BAN HÀNH")}</div><div class="rule"></div>` +
-      `<div class="code">Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/${esc(info.codeSuffix || "")}</div>${vv}</div>` +
-      `<div>${motto}<div class="date">${esc(info.location || "Đồng Tháp")}, ngày &nbsp;&nbsp; tháng &nbsp;&nbsp; năm ${year}</div></div>` +
+      `<div class="code">${soDisplay}</div>${vv}</div>` +
+      `<div>${motto}<div class="date">${esc(info.location || "Địa danh")}, ngày &nbsp;&nbsp; tháng &nbsp;&nbsp; năm ${year}</div></div>` +
       `</div>`
     );
   }
@@ -1284,7 +1325,7 @@ window.PCDT = window.PCDT || {};
     return {
       parentAgency: info.parentAgency || "",
       agencyName: info.agencyName || "",
-      location: info.location || "Đồng Tháp",
+      location: info.location || "Địa danh",
       codeSuffix: info.codeSuffix || ""
     };
   }
@@ -1324,7 +1365,7 @@ window.PCDT = window.PCDT || {};
     if (state.mode === "freeform") {
       promptTemplate = {
         systemPrompt:
-          "Bạn là chuyên gia tham mưu tổng hợp của Công ty Điện lực Đồng Tháp. Trả lời câu hỏi / phân tích tài liệu chính xác, súc tích, có dẫn chứng từ tài liệu nguồn; trình bày Markdown rõ ràng (đề mục, gạch đầu dòng, bảng khi cần). Không bịa số liệu."
+          "Bạn là chuyên gia tham mưu tổng hợp của Đơn vị. Trả lời câu hỏi / phân tích tài liệu chính xác, súc tích, có dẫn chứng từ tài liệu nguồn; trình bày Markdown rõ ràng (đề mục, gạch đầu dòng, bảng khi cần). Không bịa số liệu."
       };
     }
 
@@ -1656,7 +1697,7 @@ window.PCDT = window.PCDT || {};
     renderPromptSelect("pcdt_kehoach");
     $("srcTextArea").value =
       "===== TỆP: CV-mau-cap-tren.txt =====\n" +
-      "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM\nSố: 1234/EVNSPC-KD\nV/v triển khai đợt cao điểm tiết kiệm điện năm 2026\n\n" +
+      "CƠ QUAN CẤP TRÊN\nSố: 1234/CẤP TRÊN-KD\nV/v triển khai đợt cao điểm tiết kiệm điện năm 2026\n\n" +
       "Kính gửi: Các Công ty Điện lực trực thuộc.\n\n" +
       "1. Tổ chức tuyên truyền tiết kiệm điện đến 100% khách hàng sử dụng điện ngoài sinh hoạt trước ngày 30/6/2026.\n" +
       "2. Phấn đấu tiết kiệm tối thiểu 2,5% tổng điện thương phẩm so với cùng kỳ.\n" +
@@ -1698,7 +1739,31 @@ window.PCDT = window.PCDT || {};
     } catch (_e) {}
   }
 
+  const FS_SNAPSHOT_KEY = "pcdt_composer_fs_snapshot_v1";
+
   async function offerAutosaveRestore() {
+    let fsSnap = null;
+    try {
+      fsSnap = JSON.parse(localStorage.getItem(FS_SNAPSHOT_KEY) || "null");
+      localStorage.removeItem(FS_SNAPSHOT_KEY);
+    } catch (_e) {}
+    if (fsSnap && Date.now() - Number(fsSnap.ts || 0) < 30000) {
+      if (fsSnap.bloc && fsSnap.bloc !== state.bloc) {
+        $("cmpBlocSel").value = fsSnap.bloc;
+        onBlocChange();
+      }
+      setMode(fsSnap.mode || "standard");
+      if (fsSnap.promptId) renderPromptSelect(fsSnap.promptId);
+      if (typeof fsSnap.srcText === "string") $("srcTextArea").value = fsSnap.srcText;
+      $("directiveInput").value = fsSnap.directive || "";
+      state.historyId = fsSnap.historyId || "";
+      if (fsSnap.draft) {
+        setDraft(fsSnap.draft);
+        state.dirty = true;
+      }
+      return;
+    }
+
     let saved = null;
     try {
       saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || "null");
@@ -1795,7 +1860,10 @@ window.PCDT = window.PCDT || {};
   }
 
   function onBlocChange(opts = {}) {
-    state.bloc = $("cmpBlocSel").value;
+    state.bloc = $("cmpBlocSel").value === "team" ? "pcdt" : ($("cmpBlocSel").value || "pcdt");
+    if ($("cmpBlocLogo") && PCDT.getBlocLogoPath) {
+      $("cmpBlocLogo").src = PCDT.getBlocLogoPath(state.bloc);
+    }
     if (!opts.fromUserRole && PCDT.getUserRoles && PCDT.setActiveUserRole) {
       const roles = PCDT.getUserRoles();
       if (roles.length > 0) {
@@ -1810,10 +1878,17 @@ window.PCDT = window.PCDT || {};
     }
     const prof = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : {};
     const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    const rule = PCDT.resolveAllowedContextForRoleAndScope
+      ? PCDT.resolveAllowedContextForRoleAndScope(activeRole, state.scope, state.bloc)
+      : { constrained: false };
     const roleMatch = activeRole && (activeRole.orgGroup === state.bloc || activeRole.profileId === state.bloc);
     const isHome = prof && prof.configured && prof.defaultProfileId === state.bloc;
-    const prefLevel = roleMatch ? activeRole.level : isHome ? prof.defaultLevel : "company";
-    const prefUnit = roleMatch ? activeRole.unitId : isHome ? prof.defaultUnitId : "";
+    const prefLevel = rule.constrained && rule.allowedLevels && rule.allowedLevels.length
+      ? rule.allowedLevels[0]
+      : (roleMatch ? activeRole.level : isHome ? prof.defaultLevel : "company");
+    const prefUnit = rule.constrained && rule.fixedUnitId
+      ? rule.fixedUnitId
+      : (roleMatch ? activeRole.unitId : isHome ? prof.defaultUnitId : "");
     populateLevels(prefLevel);
     $("fmtUnitLabel").textContent =
       state.bloc === "pcdt"
@@ -1921,24 +1996,52 @@ window.PCDT = window.PCDT || {};
     };
 
     const dz = $("dropZone");
+    const colLeft = document.querySelector(".col-left");
     dz.onclick = () => $("attachInput").click();
+    dz.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        $("attachInput").click();
+      }
+    };
     $("attachInput").onchange = (e) => {
       addFiles(e.target.files);
       e.target.value = "";
     };
-    ["dragenter", "dragover"].forEach((ev) =>
-      dz.addEventListener(ev, (e) => {
+    // Chặn trình duyệt / WebView2 tự mở file khi kéo-thả vào bất kỳ vị trí nào
+    ["dragover", "drop"].forEach((ev) => {
+      window.addEventListener(ev, (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
+          e.preventDefault();
+        }
+      });
+    });
+    const dropTargets = [dz, colLeft].filter(Boolean);
+    dropTargets.forEach((target) => {
+      ["dragenter", "dragover"].forEach((ev) =>
+        target.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+          dz.classList.add("drag");
+          if (colLeft) colLeft.classList.add("drag-over");
+        })
+      );
+      target.addEventListener("dragleave", (e) => {
         e.preventDefault();
-        dz.classList.add("drag");
-      })
-    );
-    ["dragleave", "drop"].forEach((ev) =>
-      dz.addEventListener(ev, (e) => {
-        e.preventDefault();
+        if (e.relatedTarget && target.contains(e.relatedTarget)) return;
         dz.classList.remove("drag");
-      })
-    );
-    dz.addEventListener("drop", (e) => addFiles(e.dataTransfer && e.dataTransfer.files));
+        if (colLeft) colLeft.classList.remove("drag-over");
+      });
+      target.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove("drag");
+        if (colLeft) colLeft.classList.remove("drag-over");
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) addFiles(files);
+      });
+    });
 
     $("srcTabText").onclick = () => setSourceTab("text");
     $("srcTabPdf").onclick = () => setSourceTab("pdf");
@@ -2006,26 +2109,18 @@ window.PCDT = window.PCDT || {};
     };
     if ($("btnFmtScopeExternal")) {
       $("btnFmtScopeExternal").onclick = () => {
+        state.scope = "external";
         if (state.bloc === "team") {
           $("cmpBlocSel").value = "pcdt";
           return onBlocChange({ fromUserRole: false });
         }
-        const opts = Array.from($("fmtLevelSel").options).map((o) => o.value);
-        const target = state.level === "unit" && opts.includes("unit") ? "unit" : (opts.includes("company") ? "company" : opts[0]);
-        if (target) {
-          $("fmtLevelSel").value = target;
-          $("fmtLevelSel").onchange();
-        }
+        onBlocChange({ fromUserRole: true });
       };
     }
     if ($("btnFmtScopeInternal")) {
       $("btnFmtScopeInternal").onclick = () => {
-        const opts = Array.from($("fmtLevelSel").options).map((o) => o.value);
-        const target = opts.find((v) => v === "dept" || v === "branch") || opts[opts.length - 1];
-        if (target) {
-          $("fmtLevelSel").value = target;
-          $("fmtLevelSel").onchange();
-        }
+        state.scope = "internal";
+        onBlocChange({ fromUserRole: true });
       };
     }
     $("fmtUnitSel").onchange = () => {
@@ -2072,25 +2167,62 @@ window.PCDT = window.PCDT || {};
       state.historyId = "";
       renderHistoryList();
     };
+    const saveFsSnap = () => {
+      try {
+        localStorage.setItem(
+          FS_SNAPSHOT_KEY,
+          JSON.stringify({
+            ts: Date.now(),
+            draft: state.draft,
+            srcText: $("srcTextArea").value,
+            directive: $("directiveInput").value,
+            promptId: state.currentPromptId,
+            mode: state.mode,
+            bloc: state.bloc,
+            historyId: state.historyId
+          })
+        );
+      } catch (_e) {}
+    };
     $("btnPromptMgr").onclick = () => {
       scheduleAutosave();
+      saveFsSnap();
       if (!sendToParent({ type: "OPEN_SYSTEM_SETTINGS", tab: "rules", returnTo: "ai-composer" })) {
-        window.open("system-settings.html?tab=rules&v=37", "_blank");
+        window.open("system-settings.html?tab=rules&v=47", "_blank");
       }
     };
     $("btnAiSettings").onclick = () => {
       scheduleAutosave();
+      saveFsSnap();
       if (!sendToParent({ type: "OPEN_SYSTEM_SETTINGS", tab: "ai", returnTo: "ai-composer" })) {
-        window.open("system-settings.html?tab=ai&v=37", "_blank");
+        window.open("system-settings.html?tab=ai&v=47", "_blank");
       }
     };
     if ($("btnCmpFullscreen")) {
+      const isFs = new URLSearchParams(window.location.search).get("fs") === "1";
+      if (isFs) $("btnCmpFullscreen").title = "Thu nhỏ về kích thước mặc định";
       $("btnCmpFullscreen").onclick = () => {
         try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-          else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+          localStorage.setItem(
+            FS_SNAPSHOT_KEY,
+            JSON.stringify({
+              ts: Date.now(),
+              draft: state.draft,
+              srcText: $("srcTextArea").value,
+              directive: $("directiveInput").value,
+              promptId: state.currentPromptId,
+              mode: state.mode,
+              bloc: state.bloc,
+              historyId: state.historyId
+            })
+          );
         } catch (_e) {}
-        sendToParent({ type: "TOGGLE_FULLSCREEN" });
+        if (!sendToParent({ type: "TOGGLE_FULLSCREEN" })) {
+          try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+            else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+          } catch (_e) {}
+        }
       };
     }
     $("shieldToggleBtn").onclick = toggleShield;
@@ -2187,10 +2319,11 @@ window.PCDT = window.PCDT || {};
     const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
     renderUserRoleSwitcher();
     const qs = new URLSearchParams(location.search);
-    const startBloc =
+    const rawStartBloc =
       qs.get("bloc") ||
-      (activeRole ? (activeRole.orgGroup === "team" ? "team" : activeRole.profileId) : prof && prof.configured ? prof.defaultProfileId : "pcdt");
-    $("cmpBlocSel").value = ["pcdt", "dang", "congdoan", "doan", "team"].includes(startBloc) ? startBloc : "pcdt";
+      (activeRole ? (activeRole.orgGroup === "team" ? "pcdt" : activeRole.profileId) : prof && prof.configured ? prof.defaultProfileId : "pcdt");
+    const startBloc = rawStartBloc === "team" ? "pcdt" : rawStartBloc;
+    $("cmpBlocSel").value = ["pcdt", "dang", "congdoan", "doan"].includes(startBloc) ? startBloc : "pcdt";
     populateDocTypes("Kế hoạch");
     onBlocChange();
 

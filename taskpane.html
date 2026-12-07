@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PC Đồng Tháp - Văn bản v3.1</title>
-  <link rel="stylesheet" href="css/themes.css?v=37" />
+  <title>Soạn thảo &amp; Rà soát VB - Văn bản v0.9</title>
+  <link rel="stylesheet" href="css/themes.css?v=43" />
+  <link rel="stylesheet" href="css/unslop-theme.css?v=43" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -123,20 +124,20 @@
       flex: 1;
       margin: 0;
       padding: 7px 10px;
-      border: none;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #1d5bd6 0%, #6d28d9 100%);
-      color: #ffffff;
+      border: 1px solid var(--primary-border, #B4D6FA);
+      border-radius: 6px;
+      background: var(--primary-soft, #EBF3FC);
+      color: var(--primary, #0F6CBD);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      box-shadow: 0 2px 6px rgba(29, 91, 214, 0.22);
+      gap: 6px;
+      box-shadow: none;
     }
-    .btn-ai-hero:hover { filter: brightness(1.06); }
+    .btn-ai-hero:hover { filter: brightness(0.97); }
     .shield-pill {
       padding: 6px 8px;
       border-radius: 8px;
@@ -193,7 +194,7 @@
     /* Segmented 3-Tab Switcher (VBTM style) */
     .nav-tabs {
       display: grid;
-      grid-template-columns: 1.15fr 1.1fr 0.85fr;
+      grid-template-columns: 1fr 1fr;
       gap: 3px;
       background: #f1f5f9;
       border: 1px solid var(--color-border);
@@ -358,37 +359,55 @@
     .pill-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
+      gap: 6px 8px;
     }
     .pill-toggle {
       width: 100%;
       margin: 0;
-      padding: 6px 7px;
-      border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 600;
+      padding: 3px 4px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary, #0F172A);
+      font-size: 11.5px;
+      font-weight: 400;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 3px;
-      text-align: center;
+      justify-content: flex-start;
+      gap: 6px;
+      text-align: left;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: all var(--transition);
+      transition: background var(--transition);
     }
-    .pill-toggle:hover { border-color: #93c5fd; color: var(--color-primary); }
+    .pill-toggle:hover { background: var(--bg-subtle, #F1F5F9); color: var(--primary, #0F6CBD); }
     .pill-toggle.active {
-      border-color: var(--color-primary-border);
-      background: var(--color-primary-soft);
-      color: var(--color-primary);
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-primary, #0F172A);
+      font-weight: 500;
     }
-    .pill-toggle .chk-mark { display: none; font-weight: 800; }
-    .pill-toggle.active .chk-mark { display: inline; }
+    .pill-toggle .chk-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong, #CBD5E1);
+      background: #FFFFFF;
+      color: transparent;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .pill-toggle.active .chk-mark {
+      border-color: var(--primary, #0F6CBD);
+      background: var(--primary, #0F6CBD);
+      color: #FFFFFF;
+    }
 
     /* 4-Row Insert Thể Thức ([Dropdown] + [Chèn]) */
     .insert-row {
@@ -666,6 +685,76 @@
       border-radius: 7px;
     }
     .qr-preview-wrap img { max-width: 116px; max-height: 116px; image-rendering: pixelated; }
+
+    /* Custom Dropdown chống bung tràn đè con trỏ chuột trên Taskpane hẹp */
+    .tp-select-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+    .tp-select-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      min-height: 30px;
+    }
+    .tp-select-btn:hover { border-color: #94a3b8; }
+    .tp-select-btn:focus { outline: 2px solid #93c5fd; outline-offset: 0; border-color: #2563eb; }
+    .tp-select-lbl {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tp-select-arrow {
+      flex-shrink: 0;
+      font-size: 10px;
+      color: #64748b;
+    }
+    .tp-select-menu {
+      position: fixed;
+      z-index: 9999;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .16);
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 4px;
+      display: none;
+    }
+    .tp-select-menu.open { display: block; }
+    .tp-select-item {
+      display: block;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 11.8px;
+      line-height: 1.35;
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .tp-select-item:hover { background: #eff6ff; color: #1d4ed8; }
+    .tp-select-item.active { background: #dbeafe; color: #1e3a8a; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -675,14 +764,14 @@
       <header class="app-header">
         <div class="app-brand">
           <span class="brand-accent" aria-hidden="true"></span>
-          <h1 class="app-title">PC Đồng Tháp</h1>
-          <span class="version-pill">v3.0</span>
+          <h1 class="app-title">Soạn thảo &amp; Rà soát VB</h1>
+          <span class="version-pill">v0.9</span>
         </div>
         <span id="connBadge" class="conn-badge conn-online">Gemini Online</span>
       </header>
 
       <div class="ai-hero-bar">
-        <button type="button" class="btn-ai-hero" id="btnOpenAiComposer" title="Mở Trợ lý Soạn thảo AI 2 cột, Đọc đa định dạng & Điền bảng Word">✨ Trợ lý Soạn thảo AI &amp; Điền biểu mẫu</button>
+        <button type="button" class="btn-ai-hero" id="btnOpenAiComposer" title="Mở Trợ lý Soạn thảo AI 2 cột, Đọc đa định dạng & Điền bảng Word"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg> Trợ lý Soạn thảo AI &amp; Điền biểu mẫu</button>
         <button type="button" class="shield-pill" id="taskpaneShieldPill" title="Bấm để BẬT / TẮT Bảo mật ẩn danh 7 lớp trước khi gửi Cloud AI">🛡️ Ẩn danh 7 lớp</button>
       </div>
 
@@ -691,10 +780,19 @@
         <select id="taskpaneUserRoleSel" title="Chuyển nhanh chức danh đang làm việc"></select>
       </div>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="panelFormat" role="tab" aria-selected="true">Chuẩn hóa &amp; Mẫu</button>
+      <div class="user-role-bar" id="taskpaneAiBar" style="margin-top:4px;">
+        <span class="role-lbl" style="min-width:68px;">Động cơ AI:</span>
+        <select id="aiProviderSelect" title="Chuyển nhanh chế độ xử lý AI (Bước 2 &amp; 3)">
+          <option value="gemini">☁️ Gemini AI (Online — API Key)</option>
+          <option value="openai_compat">🌐 API tương thích OpenAI / DeepSeek / vLLM</option>
+          <option value="ollama">🖥️ AI Cục bộ Offline (Ollama)</option>
+          <option value="offline">📴 Chỉ Offline (Từ điển 3 lớp)</option>
+        </select>
+      </div>
+
+      <nav class="nav-tabs" id="taskpaneNavTabs" role="tablist">
+        <button class="nav-tab active" data-tab="panelFormat" role="tab" aria-selected="true">Chuẩn hóa</button>
         <button class="nav-tab" data-tab="panelCheck" role="tab" aria-selected="false">Rà soát &amp; Chính tả</button>
-        <button class="nav-tab" data-tab="panelSettings" role="tab" aria-selected="false">Cài đặt &amp; AI</button>
       </nav>
     </div>
 
@@ -708,19 +806,16 @@
         <div class="card">
           <div class="section-hdr">
             <h2 class="section-title">Quy chuẩn và bố cục</h2>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <button class="link-btn" id="btnOpenPageSetup" title="Mở cửa sổ thiết lập căn lề &amp; khổ giấy A4 trực quan">📐 Lề A4...</button>
-              <button class="link-btn" id="toggleNd30ConfigBtn">Cài đặt...</button>
-            </div>
+            <button class="link-btn" id="toggleNd30ConfigBtn">Thiết lập thông số &amp; Lề A4...</button>
           </div>
 
           <div class="profile-box">
             <div class="profile-box-top">
               <span>● Mục tiêu thể thức (4 khối)</span>
-              <span id="toolsProfileTag">PCĐT / NĐ 30</span>
+              <span id="toolsProfileTag">Chuyên môn / NĐ 30</span>
             </div>
             <select id="profileSelect" style="margin-top: 0;">
-              <option value="pcdt">⚡ PC Đồng Tháp (NĐ 30, QĐ 739/EVN &amp; CV 9975)</option>
+              <option value="pcdt">⚡ Soạn thảo &amp; Rà soát VB (NĐ 30/2020/NĐ-CP)</option>
               <option value="dang">🚩 Đảng ủy / Chi bộ (HD 05-HD/VPTW &amp; QĐ 4148)</option>
               <option value="doan">🔵 Đoàn Thanh niên (HD 29-HD/TWĐTN)</option>
               <option value="congdoan">🤝 Công đoàn Công ty (QĐ 933/QĐ-TLĐ)</option>
@@ -746,21 +841,21 @@
           </div>
 
           <div class="pill-grid" id="formatPillGrid">
-            <button type="button" class="pill-toggle active" data-pill="margins"><span class="chk-mark">✓</span>1. Lề &amp; khổ giấy A4</button>
-            <button type="button" class="pill-toggle active" data-pill="font"><span class="chk-mark">✓</span>2. Phông &amp; cỡ chữ</button>
-            <button type="button" class="pill-toggle active" data-pill="spacing"><span class="chk-mark">✓</span>3. Giãn dòng &amp; lề đoạn</button>
-            <button type="button" class="pill-toggle active" data-pill="align"><span class="chk-mark">✓</span>4. Căn đều &amp; bảng biểu</button>
-            <button type="button" class="pill-toggle active" data-pill="punctuation"><span class="chk-mark">✓</span>5. Dấu câu &amp; dấu cách</button>
-            <button type="button" class="pill-toggle active" data-pill="pageNum"><span class="chk-mark">✓</span>6. Đánh số trang</button>
-            <button type="button" class="pill-toggle active" data-pill="cleanBlank"><span class="chk-mark">✓</span>7. Xóa dòng/trang trống</button>
-            <button type="button" class="pill-toggle" data-pill="condense"><span class="chk-mark">✓</span>8. Chống rớt chữ lẻ</button>
-            <button type="button" class="pill-toggle" data-pill="cleanMd"><span class="chk-mark">✓</span>9. Làm sạch Markdown AI</button>
-            <button type="button" class="pill-toggle" data-pill="legacyFont"><span class="chk-mark">✓</span>10. Đổi VNI / TCVN3</button>
+            <button type="button" class="pill-toggle active" data-pill="margins"><span class="chk-mark">✓</span>Lề &amp; khổ giấy A4</button>
+            <button type="button" class="pill-toggle active" data-pill="font"><span class="chk-mark">✓</span>Phông &amp; cỡ chữ</button>
+            <button type="button" class="pill-toggle active" data-pill="spacing"><span class="chk-mark">✓</span>Giãn dòng &amp; lề đoạn</button>
+            <button type="button" class="pill-toggle active" data-pill="align"><span class="chk-mark">✓</span>Căn đều &amp; bảng biểu</button>
+            <button type="button" class="pill-toggle active" data-pill="punctuation"><span class="chk-mark">✓</span>Dấu câu &amp; dấu cách</button>
+            <button type="button" class="pill-toggle active" data-pill="pageNum"><span class="chk-mark">✓</span>Đánh số trang</button>
+            <button type="button" class="pill-toggle active" data-pill="cleanBlank"><span class="chk-mark">✓</span>Xóa dòng/trang trống</button>
+            <button type="button" class="pill-toggle" data-pill="condense"><span class="chk-mark">✓</span>Chống rớt chữ lẻ</button>
+            <button type="button" class="pill-toggle" data-pill="cleanMd"><span class="chk-mark">✓</span>Làm sạch Markdown AI</button>
+            <button type="button" class="pill-toggle" data-pill="legacyFont"><span class="chk-mark">✓</span>Đổi VNI / TCVN3</button>
           </div>
 
           <div class="io-row" style="margin-top:6px;gap:6px;">
-            <button type="button" class="btn-secondary" id="btnQuickPageNumNd30" title="Đánh số trang chuẩn NĐ 30 (Times New Roman 13pt, căn giữa mép trên)">📄 Đánh số trang</button>
-            <button type="button" class="btn-secondary" id="btnQuickPointNd30" title="Đánh thứ tự điểm theo bảng chữ cái tiếng Việt chuẩn NĐ 30: a) b) c) d) đ) e)...">🔤 a–đ) Điểm NĐ 30</button>
+            <button type="button" class="btn-secondary" id="btnQuickPageNumNd30" title="Đánh số trang chuẩn NĐ 30 (Times New Roman 13pt, căn giữa mép trên)"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Đánh số trang</button>
+            <button type="button" class="btn-secondary" id="btnQuickPointNd30" title="Đánh thứ tự điểm theo bảng chữ cái tiếng Việt chuẩn NĐ 30: a) b) c) d) đ) e)..."><svg class="ui-icon" viewBox="0 0 24 24"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg> a–đ) Điểm NĐ 30</button>
           </div>
 
           <!-- Khung 8 thông số mặc định NĐ 30 (ẩn gọn, bấm "Cài đặt..." để mở) -->
@@ -839,7 +934,7 @@
 
         <!-- Khung Kết quả Quét kỹ thuật NĐ 30 (hiện khi bấm "Soát thể thức") -->
         <section id="formatReviewPanel" class="card format-panel">
-          <h3>🔎 Kết quả soát kỹ thuật (NĐ 30 &amp; QĐ 739/EVN)</h3>
+          <h3>🔎 Kết quả soát kỹ thuật (NĐ 30 &amp; Chuẩn NĐ 30)</h3>
           <div id="formatIssuesList"></div>
           <div class="io-row" style="margin-top:8px;">
             <button class="btn-format" id="confirmFormatBtn">✅ Xác nhận chuẩn hóa lỗi</button>
@@ -847,260 +942,6 @@
           </div>
         </section>
 
-        <!-- Card 2: CHÈN THỂ THỨC (Bộ chọn 2 cấp độ + 4 dòng [Dropdown] + [Chèn]) -->
-        <div class="card">
-          <div class="section-hdr">
-            <h2 class="section-title">Chèn thể thức</h2>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <button class="link-btn" id="btnOpenSettingsStudio" title="Mở cửa sổ Studio Cài đặt Hệ thống &amp; Mẫu Thể thức">⚙️ Studio mẫu...</button>
-              <button class="link-btn" id="toggleProfileEditorBtn" style="color:var(--color-muted);">Sửa nhanh</button>
-            </div>
-          </div>
-
-          <!-- Hàng 1a: Cấp ban hành -->
-          <div class="field-group">
-            <label for="issueLevelSelect">Cấp ban hành:</label>
-            <select id="issueLevelSelect"></select>
-          </div>
-
-          <!-- Hàng 1b: Phòng/Ban soạn thảo hoặc Đơn vị + nút Chèn Quốc hiệu -->
-          <div class="field-group">
-            <label for="pcdtPresetSelect" id="pcdtUnitSelectLabel">Phòng/Ban tham mưu &amp; Quốc hiệu:</label>
-            <div class="insert-row">
-              <select id="pcdtPresetSelect"></select>
-              <button class="btn-insert-sm" id="btnInsertHeader">Chèn</button>
-            </div>
-            <div id="issuingPreviewTag" class="hint" style="color: var(--color-primary); font-weight: 600;"></div>
-          </div>
-
-          <!-- Hàng 2: Ký hiệu mật & khẩn cấp -->
-          <div class="field-group">
-            <label for="urgencyMarkSelect">Ký hiệu mật &amp; khẩn cấp:</label>
-            <div class="insert-row">
-              <select id="urgencyMarkSelect">
-                <option value="KHẨN">KHẨN</option>
-                <option value="THƯỢNG KHẨN">THƯỢNG KHẨN</option>
-                <option value="HỎA TỐC">HỎA TỐC</option>
-                <option value="MẬT">MẬT</option>
-                <option value="TỐI MẬT">TỐI MẬT</option>
-                <option value="TUYỆT MẬT">TUYỆT MẬT</option>
-              </select>
-              <button class="btn-insert-sm" id="btnInsertUrgency">Chèn</button>
-            </div>
-          </div>
-
-          <!-- Hàng 3: Tên loại, Khung mẫu & 3 Căn cứ CV 9975 -->
-          <div class="field-group">
-            <label for="tplDocTypeSelect">Tên loại, Khung mẫu &amp; Căn cứ:</label>
-            <div class="insert-row">
-              <select id="tplDocTypeSelect">
-                <option value="3_CAN_CU">📌 3 Căn cứ nền tảng (CV 9975/PCĐT-VP)</option>
-                <option value="TPL:Công văn">1. Khung Công văn đầy đủ</option>
-                <option value="TPL:Quyết định">2. Khung Quyết định đầy đủ</option>
-                <option value="TPL:Tờ trình">3. Khung Tờ trình đầy đủ</option>
-                <option value="TPL:Báo cáo">4. Khung Báo cáo đầy đủ</option>
-                <option value="TPL:Kế hoạch">5. Khung Kế hoạch đầy đủ</option>
-                <option value="TPL:Nghị quyết">6. Khung Nghị quyết đầy đủ</option>
-                <option value="TITLE:Quyết định">Chỉ chèn Tên loại: QUYẾT ĐỊNH</option>
-                <option value="TITLE:Tờ trình">Chỉ chèn Tên loại: TỜ TRÌNH</option>
-                <option value="TITLE:Báo cáo">Chỉ chèn Tên loại: BÁO CÁO</option>
-                <option value="TITLE:Công văn">Chỉ chèn Trích yếu: V/v ...</option>
-              </select>
-              <button class="btn-insert-sm" id="btnInsertDocBlock">Chèn</button>
-            </div>
-            <div class="io-row" style="margin-top: 5px;">
-              <button type="button" class="btn-small-info" id="btnOpenTemplateGallery" style="margin-top:0;">📚 Thư viện 22 mẫu QĐ 739...</button>
-              <button type="button" class="btn-secondary" id="btnOpenInternalProposal" style="margin-top:0;">📑 Tờ trình nội bộ...</button>
-            </div>
-          </div>
-
-          <!-- Hàng 4: Chữ ký & Nơi nhận (tự nạp từ Danh bạ người ký) + Ý kiến phê duyệt Lãnh đạo -->
-          <div class="field-group">
-            <label for="signerPresetSelect">Chữ ký &amp; Nơi nhận:</label>
-            <div class="insert-row">
-              <select id="signerPresetSelect"></select>
-              <button class="btn-insert-sm" id="btnInsertSignature">Chèn</button>
-            </div>
-            <div style="margin-top: 6px; padding: 6px 8px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 7px;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;color:var(--color-text);font-size:11px;">
-                <input type="checkbox" id="chkIncludeApproval" style="width:auto;margin:0;" />
-                <span>Kèm <strong>“Ý kiến phê duyệt của Lãnh đạo”</strong> (VB nội bộ)</span>
-              </label>
-              <div id="approvalLeaderBox" style="display:none; margin-top:6px;">
-                <div class="grid-2" style="gap:5px;">
-                  <select id="approvalRoleSelect" style="margin-top:0;">
-                    <option value="Giám đốc">Giám đốc</option>
-                    <option value="Phó Giám đốc" selected>Phó Giám đốc</option>
-                  </select>
-                  <input type="text" id="approvalNameInput" placeholder="Họ tên (VD: Hà Thanh Phong)" style="margin-top:0;" />
-                </div>
-                <div class="insert-row" style="margin-top:5px;">
-                  <select id="approvalPresetSelect" style="margin-top:0;">
-                    <option value="">— Chọn nhanh từ Danh bạ người ký —</option>
-                  </select>
-                  <button type="button" class="btn-insert-sm" id="btnInsertApprovalOnly" title="Chèn riêng dòng Ý kiến phê duyệt tại vị trí con trỏ">Chèn riêng</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Khung Quản lý mẫu, Thông số chèn, Danh bạ người ký & Xuất/Nhập JSON -->
-          <div id="profileEditorPanel" class="collapsible-panel">
-            <!-- A. Thông số chèn thể thức -->
-            <div class="format-options" style="margin-top: 0; margin-bottom: 8px;">
-              <div class="format-options-title">⚙️ Thông số chèn thể thức (đồng bộ cả Ribbon):</div>
-              <div class="opt-grid">
-                <div class="opt-field">
-                  <label for="tplDateModeSelect">Kiểu ngày tháng</label>
-                  <select id="tplDateModeSelect">
-                    <option value="today" selected>Tự điền ngày hôm nay</option>
-                    <option value="blank">Để trống (chờ D-Office)</option>
-                  </select>
-                </div>
-                <div class="opt-field">
-                  <label for="tplHeaderFontSelect">Cỡ chữ Quốc hiệu/CQ</label>
-                  <select id="tplHeaderFontSelect">
-                    <option value="12" selected>12 pt (chuẩn tên dài)</option>
-                    <option value="13">13 pt</option>
-                  </select>
-                </div>
-                <div class="opt-field">
-                  <label for="tplHeaderRatioSelect">Tỉ lệ 2 cột Quốc hiệu</label>
-                  <select id="tplHeaderRatioSelect">
-                    <option value="41.5" selected>41,5% / 58,5% (Chuẩn)</option>
-                    <option value="40">40% / 60% (QH rộng hơn)</option>
-                    <option value="45">45% / 55% (CQ rộng hơn)</option>
-                  </select>
-                </div>
-                <div class="opt-field">
-                  <label for="tplSignBlanksSelect">Dòng trống ký tên</label>
-                  <select id="tplSignBlanksSelect">
-                    <option value="3">3 dòng (ký số gọn)</option>
-                    <option value="4" selected>4 dòng (mặc định)</option>
-                    <option value="5">5 dòng (ký giấy rộng)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- B. Chi tiết Cơ quan & Lưu mẫu tự đặt -->
-            <div class="field-group">
-              <label for="profParentAgency">Cơ quan chủ quản</label>
-              <input type="text" id="profParentAgency" />
-            </div>
-            <div class="field-group">
-              <label for="profAgencyName">Đơn vị ban hành</label>
-              <input type="text" id="profAgencyName" />
-            </div>
-            <div class="grid-2 field-group">
-              <div>
-                <label for="profLocation">Địa danh</label>
-                <input type="text" id="profLocation" />
-              </div>
-              <div>
-                <label for="profCodeSuffix">Ký hiệu Công văn</label>
-                <input type="text" id="profCodeSuffix" />
-              </div>
-            </div>
-            <div class="grid-2 field-group">
-              <div>
-                <label for="profDecisionSuffix">Ký hiệu QĐ</label>
-                <input type="text" id="profDecisionSuffix" />
-              </div>
-              <div>
-                <label for="profSignerName">Họ tên người ký mặc định</label>
-                <input type="text" id="profSignerName" placeholder="(Tùy chọn)" />
-              </div>
-            </div>
-            <div class="field-group">
-              <label for="profSignerTitle">Chức vụ ký mặc định</label>
-              <textarea id="profSignerTitle" rows="2"></textarea>
-            </div>
-            <div class="field-group">
-              <label for="profAuthorityTitle">Thẩm quyền ban hành QĐ</label>
-              <textarea id="profAuthorityTitle" rows="2"></textarea>
-            </div>
-            <div class="field-group">
-              <label for="profRecipients">Nơi nhận mặc định</label>
-              <textarea id="profRecipients" rows="3"></textarea>
-            </div>
-
-            <div class="io-row">
-              <button class="btn-primary" id="saveProfileInfoBtn">💾 Lưu áp dụng</button>
-              <button class="btn-small-info" id="btnSaveCustomPreset" style="margin-top: 0;">⭐ Lưu mẫu mới</button>
-            </div>
-            <button class="btn-small-danger" id="btnDeleteCustomPreset" style="display: none; width: 100%;">🗑️ Xóa mẫu tự lưu đang chọn</button>
-
-            <!-- C. Danh bạ Người ký nhanh -->
-            <div style="margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--color-border);">
-              <label style="margin-bottom: 4px;">✍️ Danh bạ Người ký nhanh (tự hiện ở mục Chữ ký):</label>
-              <div class="hint" style="margin-top: 0; margin-bottom: 5px;">Dùng dấu <code>|</code> để xuống dòng chức vụ (VD: <code>KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC</code>).</div>
-              <div class="dict-input-row">
-                <input type="text" id="newSignerTitleInput" placeholder="Chức vụ ký..." />
-                <input type="text" id="newSignerNameInput" placeholder="Họ tên lãnh đạo..." />
-                <button class="btn-primary" id="btnAddSigner">+ Thêm</button>
-                <button class="btn-secondary" id="btnCancelEditSigner" style="display:none;width:auto;margin-top:0;padding:5px 7px;">Hủy</button>
-              </div>
-              <div id="signersDirList" class="dict-chips"></div>
-            </div>
-
-            <!-- D. Xuất / Nhập file cấu hình JSON dùng chung -->
-            <div style="margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--color-border);">
-              <label style="margin-bottom: 4px;">📦 Chia sẻ cấu hình thể thức &amp; danh bạ (.json):</label>
-              <div class="io-row">
-                <button class="btn-secondary" id="btnExportTplConfig">📤 Xuất .json</button>
-                <button class="btn-secondary" id="btnImportTplConfig">📥 Nhập .json</button>
-              </div>
-              <input type="file" id="importTplConfigInput" accept=".json" style="display: none;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 3: TIỆN ÍCH THAM MƯU (OFFLINE 100%) -->
-        <div class="card">
-          <div class="section-hdr">
-            <h2 class="section-title">Tiện ích tham mưu (Offline)</h2>
-          </div>
-
-          <div class="field-group">
-            <label for="vndQuickInput">Đọc số tiền VND ra chữ:</label>
-            <input type="text" id="vndQuickInput" placeholder="Gõ số thử (54.903.814.522) hoặc bôi đen trong Word..." />
-            <div id="vndQuickPreview" class="vnd-preview"></div>
-            <div class="tool-grid">
-              <button class="btn-secondary" id="btnVndAppend">💵 Chèn (Bằng chữ)</button>
-              <button class="btn-secondary" id="btnVndReplace">🔁 Thay bằng chữ</button>
-            </div>
-          </div>
-
-          <div class="field-group" style="padding-top: 7px; border-top: 1px dashed var(--color-border);">
-            <label for="qrTextInput">Tạo mã QR Code (Offline):</label>
-            <input type="text" id="qrTextInput" placeholder="Nhập URL / Số văn bản (hoặc bôi đen trong Word)..." />
-            <div class="grid-2" style="margin-top: 5px;">
-              <select id="qrSizeSelect" style="margin-top: 0;">
-                <option value="2.0">2.0 × 2.0 cm</option>
-                <option value="2.5">2.5 × 2.5 cm</option>
-                <option value="3.0" selected>3.0 × 3.0 cm</option>
-                <option value="4.0">4.0 × 4.0 cm</option>
-              </select>
-              <select id="qrColorSelect" style="margin-top: 0;">
-                <option value="#000000" selected>Đen chuẩn</option>
-                <option value="#164397">Xanh EVN</option>
-              </select>
-            </div>
-            <div id="qrPreviewWrap" class="qr-preview-wrap" style="display: none;">
-              <img id="qrPreviewImg" alt="Xem trước mã QR" />
-            </div>
-            <button class="btn-small-info" id="btnInsertQr">📷 Chèn mã QR vào Word</button>
-          </div>
-
-          <div class="field-group" style="padding-top: 7px; border-top: 1px dashed var(--color-border);">
-            <label>Xóa Comment thông minh:</label>
-            <div class="tool-grid">
-              <button class="btn-secondary" id="btnDelAddinCmt">🧹 Chỉ Comment Add-in</button>
-              <button class="btn-small-danger" id="btnDelAllCmt" style="width: 100%; margin-top: 0;">🗑️ Xóa toàn bộ</button>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- ========================================================= -->
@@ -1110,14 +951,14 @@
         <div class="card">
           <div class="section-hdr">
             <h2 class="section-title">Rà soát 3 bước độc lập</h2>
-            <span id="checkProfileBadge" class="version-pill">PCĐT / NĐ 30</span>
+            <span id="checkProfileBadge" class="version-pill">Chuyên môn / NĐ 30</span>
           </div>
 
           <div class="field-group">
             <label for="checkProfileSelect">Hệ thống / Khối văn bản kiểm tra:</label>
             <select id="checkProfileSelect">
-              <option value="auto" selected>⚡ Tự động nhận diện khối (PCĐT / Đảng / Đoàn / Công đoàn)</option>
-              <option value="pcdt">⚡ PC Đồng Tháp (NĐ 30, QĐ 739/EVN &amp; CV 9975)</option>
+              <option value="auto" selected>⚡ Tự động nhận diện khối (Chuyên môn / Đảng / Đoàn / Công đoàn)</option>
+              <option value="pcdt">⚡ Soạn thảo &amp; Rà soát VB (NĐ 30/2020/NĐ-CP)</option>
               <option value="doan">🔵 Đoàn Thanh niên (HD 29-HD/TWĐTN)</option>
               <option value="dang">🚩 Đảng ủy / Chi bộ (HD 05-HD/VPTW)</option>
               <option value="congdoan">🤝 Công đoàn Công ty (QĐ 933/QĐ-TLĐ)</option>
@@ -1184,53 +1025,6 @@
 
         <div id="results"></div>
       </section>
-
-      <!-- ========================================================= -->
-      <!-- TAB 3: TÓM TẮT CÀI ĐẶT HỆ THỐNG, AI & MẪU THỂ THỨC (v2.5) -->
-      <!-- ========================================================= -->
-      <section id="panelSettings" class="tab-panel">
-        <div class="card">
-          <div class="section-hdr">
-            <h2 class="section-title">Hồ sơ Người dùng &amp; Hệ thống</h2>
-          </div>
-          <div id="homeDeptStatusText" class="rules-status" style="margin-top: 0; color: var(--color-primary); font-weight: 600;">Đang tải hồ sơ người dùng...</div>
-          <div class="hint">Vai trò mặc định (⭐) trong Hồ sơ sẽ tự áp dụng đơn vị, chức vụ ký và mã <code>Lưu: VT, ...</code> khi mở Word.</div>
-          <button class="btn-primary" id="btnOpenSysSettingsFromTab3">⚙️ Mở Cài đặt Hệ thống, AI &amp; Quy định</button>
-          <div class="footer-sub-row" style="margin-top: 6px;">
-            <button type="button" class="footer-sub-btn" id="btnTab3SysGeneral">👤 Hồ sơ</button>
-            <button type="button" class="footer-sub-btn" id="btnTab3SysAi">🤖 AI &amp; Key</button>
-            <button type="button" class="footer-sub-btn" id="btnTab3SysRules">📋 Quy định</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-hdr">
-            <h2 class="section-title">Chuyển nhanh Động cơ AI</h2>
-          </div>
-          <div class="field-group">
-            <label for="aiProviderSelect">Chế độ xử lý AI (Bước 2 &amp; 3):</label>
-            <select id="aiProviderSelect">
-              <option value="gemini">☁️ Gemini AI (Online — API Key)</option>
-              <option value="openai_compat">🌐 API tương thích OpenAI / DeepSeek / vLLM</option>
-              <option value="ollama">🖥️ AI Cục bộ Offline (Ollama — bảo mật nội bộ)</option>
-              <option value="offline">📴 Chỉ Offline (Từ điển 3 lớp, không gọi AI)</option>
-            </select>
-          </div>
-          <div id="aiConfigSummaryText" class="hint" style="margin-top: 4px;">Đang đọc cấu hình AI...</div>
-        </div>
-
-        <div class="card">
-          <div class="section-hdr">
-            <h2 class="section-title">Quy định nội bộ, Từ điển &amp; CSV</h2>
-          </div>
-          <div id="rulesStatus" class="rules-status" style="margin-top: 0;">Đang tải quy định nội bộ...</div>
-          <div id="dictSummaryText" class="hint" style="margin-top: 4px;">Từ điển riêng: 0 từ đúng · 0 từ sai · 0 bỏ qua chung.</div>
-          <div id="catalogStatusText" class="rules-status" style="margin-top: 6px;">Đang nạp danh mục từ thư mục config/...</div>
-          <button class="btn-primary" id="btnOpenStudioFromTab3">🎨 Mở Studio Mẫu Thể thức &amp; Quy chuẩn CSV</button>
-          <button class="btn-secondary" id="btnReloadCsvCatalog">🔄 Nạp lại danh mục CSV từ config/</button>
-          <button class="btn-small-danger" id="btnResetCsvOverride" style="display: none; width: 100%;">↺ Quay về đọc mặc định từ config/*.csv</button>
-        </div>
-      </section>
     </div>
 
     <!-- ========================================================= -->
@@ -1252,9 +1046,8 @@
         <button class="btn-primary footer-cta" id="runCheckBtn">
           <span id="runCheckBtnText">Kiểm tra theo quy trình (3 bước)</span>
         </button>
-        <div class="footer-sub-row">
+        <div class="footer-sub-row" style="grid-template-columns: 1fr 1fr;">
           <button class="footer-sub-btn" id="btnFooterGoFormat">Chuẩn hóa NĐ 30</button>
-          <button class="footer-sub-btn highlight" id="btnFooterDelAddin">Xóa Cmt Add-in</button>
           <button class="footer-sub-btn" id="btnFooterSelCheck">Chuẩn vùng chọn</button>
         </div>
       </div>
@@ -1270,19 +1063,19 @@
   <script src="js/word-utils.js?v=37"></script>
   <script src="js/storage-manager.js?v=37"></script>
   <script src="js/catalog-loader.js?v=37"></script>
-  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/profiles-config.js?v=48"></script>
   <script src="js/nd30-formatter.js?v=37"></script>
   <script src="js/template-builder.js?v=37"></script>
   <script src="js/privacy-shield.js?v=37"></script>
   <script src="js/ai-composer-engine.js?v=37"></script>
-  <script src="js/vn-tools.js?v=37"></script>
+  <script src="js/vn-tools.js?v=42"></script>
   <script src="js/checker-step1.js?v=37"></script>
-  <script src="js/checker-ai.js?v=37"></script>
+  <script src="js/checker-ai.js?v=52"></script>
   <script src="js/vi-dictionary.js?v=37"></script>
   <script src="js/vi-compounds.js?v=37"></script>
   <script src="js/vi-phonotactics.js?v=37"></script>
   <script src="js/vi-rules.js?v=37"></script>
   <script src="js/spellcheck-offline.js?v=37"></script>
-  <script src="js/app.js?v=37"></script>
+  <script src="js/app.js?v=52"></script>
 </body>
 </html>

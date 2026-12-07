@@ -51,7 +51,7 @@ window.PCDT = window.PCDT || {};
     const existing = localStorage.getItem("custom_rules_text");
     const isOldPlaceholder =
       typeof existing === "string" &&
-      existing.startsWith("# QUY ĐỊNH NỘI BỘ CÔNG TY ĐIỆN LỰC ĐỒNG THÁP (Gửi kèm cho AI Bước 3");
+      existing.startsWith("# QUY ĐỊNH NỘI BỘ ĐƠN VỊ MẪU (Gửi kèm cho AI Bước 3");
     if (!forceReload && existing !== null && !isOldPlaceholder) {
       return { loaded: true, source: "local", text: existing };
     }
@@ -563,7 +563,7 @@ window.PCDT = window.PCDT || {};
 
   async function importSystemPresetObject(preset) {
     if (!preset || preset.schema !== "pcdt-system-preset-v3.0") {
-      throw new Error("Tệp JSON không đúng định dạng Preset cấu hình PC Đồng Tháp v3.0.");
+      throw new Error("Tệp JSON không đúng định dạng Preset cấu hình Đơn vị v3.0.");
     }
     if (preset.aiSettings && typeof preset.aiSettings === "object") {
       const curAi = getAiSettings();

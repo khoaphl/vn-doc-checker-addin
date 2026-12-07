@@ -162,115 +162,119 @@
   function sendToParent(obj) {
     const str = JSON.stringify(obj);
     if (typeof Office !== "undefined" && Office.context && Office.context.ui && typeof Office.context.ui.messageParent === "function") {
-      Office.context.ui.messageParent(str);
-    } else if (obj && obj.type === "CLOSE_DIALOG") {
-      window.close();
+      try {
+        Office.context.ui.messageParent(str);
+        return true;
+      } catch (_e) {}
     }
+    if (obj && obj.type === "CLOSE_DIALOG") {
+      try { window.close(); } catch (_e) {}
+    }
+    return false;
   }
 
   function toggleSysFullscreen() {
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen();
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    } catch (_e) {}
-    sendToParent({ type: "TOGGLE_FULLSCREEN" });
+    if (!sendToParent({ type: "TOGGLE_FULLSCREEN" })) {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      } catch (_e) {}
+    }
   }
 
   // =========================================================================
   // TAB 1: HỒ SƠ NGƯỜI DÙNG MẶC ĐỊNH (1 DÒNG TÊN + VIẾT TẮT, HÀNG CHỨC VỤ) & GIAO DIỆN
   // =========================================================================
-  function getDeclaredRolesForUserRow(orgGroup, level, unitId) {
-    const tree = PCDT.getOrgTree ? PCDT.getOrgTree() : [];
-    const slug = String(unitId || "").replace(/^dept_/i, "").toLowerCase();
-    let node = null;
-    if (orgGroup === "team") {
-      node = tree.find((n) => n.unitType === "team" && (n.id === unitId || n.catalogUnitId === unitId || n.id === `node_pcdt_${unitId}`));
-    } else if (orgGroup === "pcdt") {
-      if (level === "company" && (!slug || slug === "bgd" || slug === "pcdt_company")) {
-        node = tree.find((n) => n.id === "node_pcdt_bgd");
-      }
-      if (!node) {
-        node = tree.find((n) => n.khoi === "pcdt" && (n.id === unitId || n.catalogUnitId === `dept_${slug}` || n.catalogUnitId === unitId || n.id === `node_pcdt_dept_${slug}` || n.id === `node_pcdt_${slug}`));
-      }
-      if (!node) node = tree.find((n) => n.id === "node_pcdt_bgd") || tree.find((n) => n.khoi === "pcdt" && n.unitType === "agency");
-    } else {
-      node =
-        tree.find((n) => n.khoi === orgGroup && (n.id === unitId || n.catalogUnitId === unitId)) ||
-        tree.filter((n) => n.khoi === orgGroup && n.unitType === "agency").pop() ||
-        tree.find((n) => n.khoi === orgGroup);
+  function getDeclaredRolesForUserRow(orgGroup, level, unitId, nodeIdHint = "") {
+    const cleanGroup = orgGroup === "team" ? "pcdt" : (orgGroup || "pcdt");
+    const tree = PCDT.getOrgTree ? PCDT.getOrgTree(cleanGroup) : [];
+    const slug = String(unitId || "").replace(/^dept_/i, "").replace(/^node_[a-z]+_/i, "").toLowerCase();
+    const isAgency = (n) => PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(n.unitType) : (n.unitType === "agency" || n.unitType === "company" || n.unitType === "tct");
+    let node = nodeIdHint ? tree.find((n) => n.id === nodeIdHint) : null;
+    if (!node && cleanGroup === "pcdt" && level === "company" && (!slug || slug === "bgd" || slug === "pcdt_company")) {
+      node = tree.find((n) => isExecutiveBoardNode(n)) || tree.find((n) => n.unitType === "company" || n.unitType === "agency");
     }
-    const list = node && PCDT.getRolesForUnit ? PCDT.getRolesForUnit(node.id) : [];
-    if (orgGroup === "pcdt" && level === "company" && node && node.id !== "node_pcdt_bgd") {
-      const bgdRoles = PCDT.getRolesForUnit ? PCDT.getRolesForUnit("node_pcdt_bgd") : [];
+    if (!node) {
+      node = tree.find((n) =>
+        n.id === unitId ||
+        n.catalogUnitId === unitId ||
+        n.catalogUnitId === `dept_${slug}` ||
+        n.id === `node_${cleanGroup}_${unitId}` ||
+        n.id === `node_${cleanGroup}_dept_${slug}` ||
+        n.id === `node_${cleanGroup}_${slug}`
+      );
+    }
+    if (!node) {
+      node = tree.find((n) => isExecutiveBoardNode(n)) || tree.filter(isAgency).pop() || tree[0] || null;
+    }
+    const list = node && PCDT.getRolesForUnit ? PCDT.getRolesForUnit(node.id).slice() : [];
+    if (cleanGroup === "pcdt" && level === "company" && node && !isExecutiveBoardNode(node)) {
+      const execNode = tree.find(isExecutiveBoardNode);
+      const bgdRoles = execNode && PCDT.getRolesForUnit ? PCDT.getRolesForUnit(execNode.id) : [];
       bgdRoles.forEach((r) => { if (!list.includes(r)) list.push(r); });
     }
-    if (orgGroup !== "pcdt" && orgGroup !== "team" && list.length === 0) {
+    if (cleanGroup !== "pcdt" && list.length === 0) {
       signersDraft.forEach((s) => {
-        if (s.khoi === orgGroup && s.approvalTitle && !list.includes(s.approvalTitle)) {
+        if (s.khoi === cleanGroup && s.approvalTitle && !list.includes(s.approvalTitle)) {
           list.push(s.approvalTitle);
         }
       });
     }
     if (list.length > 0) return list;
-    if (orgGroup === "team") return ["Tổ trưởng", "Tổ phó", "Thành viên", "Thư ký"];
-    if (orgGroup === "doan") return ["Bí thư Đoàn Thanh niên", "Phó Bí thư Đoàn Thanh niên", "Ủy viên BCH Đoàn", "Bí thư Chi đoàn"];
-    if (orgGroup === "congdoan") return ["Chủ tịch Công đoàn", "Phó Chủ tịch Công đoàn", "Ủy viên BCH Công đoàn", "Tổ trưởng Công đoàn"];
-    if (orgGroup === "dang") return ["Bí thư Đảng ủy", "Phó Bí thư Đảng ủy", "Đảng ủy viên", "Bí thư Chi bộ", "Phó Bí thư Chi bộ"];
+    if (level === "team") return ["Tổ trưởng", "Tổ phó", "Thành viên", "Thư ký"];
+    if (cleanGroup === "doan") return ["Bí thư Đoàn Thanh niên", "Phó Bí thư Đoàn Thanh niên", "Ủy viên BCH Đoàn", "Bí thư Chi đoàn"];
+    if (cleanGroup === "congdoan") return ["Chủ tịch Công đoàn", "Phó Chủ tịch Công đoàn", "Ủy viên BCH Công đoàn", "Tổ trưởng Công đoàn"];
+    if (cleanGroup === "dang") return ["Bí thư Đảng ủy", "Phó Bí thư Đảng ủy", "Đảng ủy viên", "Bí thư Chi bộ", "Phó Bí thư Chi bộ"];
     return ["Chuyên viên", "Trưởng phòng", "Phó Trưởng phòng"];
   }
 
   function getUnitOptionsForUserRow(orgGroup) {
-    if (orgGroup === "team") {
-      return (PCDT.getCompanyTeams ? PCDT.getCompanyTeams() : []).map((t) => ({ id: t.id, level: "team", label: t.name }));
-    }
+    const cleanGroup = orgGroup === "team" ? "pcdt" : (orgGroup || "pcdt");
+    const ordered = getOrderedOrgTreeNodesForSigners(cleanGroup);
+    const tree = ordered.map((x) => x.node);
+    const byId = new Map(tree.map((x) => [x.id, x]));
     const out = [];
     const seen = new Set();
-    const pushOpt = (id, level, label) => {
+    const isAgency = (n) => PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(n.unitType) : (n.unitType === "agency" || n.unitType === "company" || n.unitType === "tct");
+
+    const pushOpt = (id, nodeId, level, label) => {
       const cleanId = String(id || "").trim();
       if (!cleanId || seen.has(cleanId)) return;
       seen.add(cleanId);
-      out.push({ id: cleanId, level, label: String(label || "").replace(/^⭐\s*/, "") });
+      out.push({ id: cleanId, nodeId, level, label: String(label || "").replace(/^⭐\s*/, "") });
     };
 
-    if (orgGroup === "pcdt") {
-      pushOpt("pcdt_company", "company", "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP / BAN GIÁM ĐỐC (/PCĐT)");
-      (PCDT.getUnitOptionsForLevel ? PCDT.getUnitOptionsForLevel("pcdt", "dept") : []).forEach((o) => {
-        pushOpt(o.id, "dept", o.label);
-      });
-      (PCDT.getUnitOptionsForLevel ? PCDT.getUnitOptionsForLevel("pcdt", "unit") : []).forEach((o) => {
-        pushOpt(o.id, "unit", o.label);
-      });
-      const byId = new Map((PCDT.getOrgTree ? PCDT.getOrgTree("pcdt") : []).map((x) => [x.id, x]));
-      (PCDT.getOrgTree ? PCDT.getOrgTree("pcdt") : []).forEach((n) => {
-        if (n.unitType === "team" || n.id === "node_pcdt_lvl_1") return;
-        if (n.id === "node_pcdt_bgd" || n.id === "node_pcdt_lvl_2") return;
-        const rawId = n.catalogUnitId || n.id.replace(/^node_pcdt_/, "");
-        const lvl = n.unitType === "unit" ? "unit" : n.unitType === "agency" ? "company" : "dept";
-        const slug = String(rawId).replace(/^dept_/i, "");
-        if (seen.has(rawId) || seen.has(`dept_${slug}`) || seen.has(slug)) return;
-        const parentNode = n.parentId ? byId.get(n.parentId) : null;
-        const prefix = parentNode && parentNode.unitType === "unit" ? `${parentNode.name} → ` : "";
-        pushOpt(rawId, lvl, `${prefix}${n.name}${n.code ? ` (/${n.code})` : ""}`);
-      });
-      return out;
-    }
+    ordered.forEach(({ node: n }) => {
+      // Ở khối Chuyên môn (pcdt), bỏ qua Tổng công ty cấp trên; ở Đảng / Công đoàn / Đoàn giữ cả cấp trên để người dùng có thể chọn nếu kiêm nhiệm
+      if (cleanGroup === "pcdt" && (n.unitType === "tct" || (isAgency(n) && Number(n.levelNum) === 1 && /tổng\s*công\s*ty/i.test(n.name || "")))) return;
+      if (cleanGroup === "pcdt" && isExecutiveBoardNode(n)) {
+        pushOpt("pcdt_company", n.id, "company", `${n.name}${n.code ? ` (/${n.code})` : ""}`);
+        return;
+      }
+      const rawId = n.catalogUnitId || n.id.replace(`node_${cleanGroup}_`, "");
+      const isTeam = PCDT.isCompanyTeamNode ? PCDT.isCompanyTeamNode(n) : n.unitType === "team";
+      const lvl = cleanGroup === "pcdt"
+        ? (isAgency(n) ? "company" : isTeam ? "team" : n.unitType === "unit" ? "unit" : "dept")
+        : (isAgency(n) ? "company" : "branch");
+      const parentNode = n.parentId ? byId.get(n.parentId) : null;
+      // Chỉ gắn tên cha cho Tổ thuộc Điện lực/Xí nghiệp (tránh trùng "Tổ Tổng hợp"), bỏ tiền tố "→" ở Đảng / Công đoàn / Đoàn
+      const prefix = cleanGroup === "pcdt" && n.unitType === "sub_unit" && parentNode && !isAgency(parentNode) && !isExecutiveBoardNode(parentNode)
+        ? `${parentNode.name} → `
+        : "";
+      pushOpt(rawId, n.id, lvl, `${prefix}${n.name}${n.code ? ` (/${n.code})` : ""}`);
+    });
 
-    const lvlOpts = PCDT.getProfileDefinition ? (PCDT.getProfileDefinition(orgGroup).levels || []) : [{ id: "company" }];
-    lvlOpts.forEach((lv) => {
-      (PCDT.getUnitOptionsForLevel ? PCDT.getUnitOptionsForLevel(orgGroup, lv.id) : []).forEach((o) => {
-        pushOpt(o.id, lv.id, o.label);
+    if (out.length === 0) {
+      const lvlOpts = PCDT.getProfileDefinition ? (PCDT.getProfileDefinition(cleanGroup).levels || []) : [{ id: "company" }];
+      lvlOpts.forEach((lv) => {
+        (PCDT.getUnitOptionsForLevel ? PCDT.getUnitOptionsForLevel(cleanGroup, lv.id) : []).forEach((o) => {
+          pushOpt(o.id, "", lv.id, o.label);
+        });
       });
-    });
-    (PCDT.getOrgTree ? PCDT.getOrgTree(orgGroup) : []).forEach((n) => {
-      if (n.unitType === "team") return;
-      const rawId = n.catalogUnitId || n.id.replace(`node_${orgGroup}_`, "");
-      const lvl = n.unitType === "agency" ? "company" : "branch";
-      if (seen.has(rawId)) return;
-      pushOpt(rawId, lvl, `${n.name}${n.code ? ` (/${n.code})` : ""}`);
-    });
+    }
     return out;
   }
 
@@ -341,13 +345,17 @@
 
       const grpSel = document.createElement("select");
       grpSel.innerHTML = [
-        ["pcdt", "⚡ Chuyên môn"],
-        ["dang", "🚩 Đảng"],
-        ["congdoan", "🤝 Công đoàn"],
-        ["doan", "🔵 Đoàn TN"],
-        ["team", "👥 Tổ TT"]
+        ["pcdt", "Chuyên môn"],
+        ["dang", "Đảng"],
+        ["congdoan", "Công đoàn"],
+        ["doan", "Đoàn Thanh niên"]
       ].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-      grpSel.value = r.orgGroup || "pcdt";
+      grpSel.value = r.orgGroup === "team" ? "pcdt" : (r.orgGroup || "pcdt");
+      if (r.orgGroup === "team") {
+        r.orgGroup = "pcdt";
+        r.profileId = "pcdt";
+        r.level = "team";
+      }
 
       const unitSel = document.createElement("select");
       const roleSel = document.createElement("select");
@@ -355,16 +363,19 @@
       const fillUnitsAndRoles = (keepUnit, keepRole) => {
         const uOpts = getUnitOptionsForUserRow(grpSel.value);
         unitSel.innerHTML = uOpts.map((o) => `<option value="${esc(o.id)}" data-lvl="${esc(o.level)}">${esc(o.label)}</option>`).join("");
-        if (keepUnit && uOpts.some((o) => o.id === keepUnit)) unitSel.value = keepUnit;
+        const matchedOpt = keepUnit
+          ? uOpts.find((o) => o.id === keepUnit || o.nodeId === keepUnit || o.id === `dept_${String(keepUnit).replace(/^dept_/i, "")}`)
+          : null;
+        if (matchedOpt) unitSel.value = matchedOpt.id;
         else if (uOpts[0]) unitSel.value = uOpts[0].id;
-        const chosenOpt = uOpts.find((o) => o.id === unitSel.value) || uOpts[0] || { level: "company", id: "" };
+        const chosenOpt = uOpts.find((o) => o.id === unitSel.value) || uOpts[0] || { level: "company", id: "", nodeId: "" };
         r.level = chosenOpt.level;
         r.unitId = chosenOpt.id;
 
-        const declared = getDeclaredRolesForUserRow(grpSel.value, r.level, r.unitId);
-        if (keepRole && !declared.some((x) => normCmp(x) === normCmp(keepRole))) declared.unshift(keepRole);
+        const declared = getDeclaredRolesForUserRow(grpSel.value, r.level, r.unitId, chosenOpt.nodeId || "");
         roleSel.innerHTML = declared.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
-        roleSel.value = keepRole && declared.includes(keepRole) ? keepRole : (declared[0] || "");
+        const matchedRole = keepRole ? declared.find((x) => normCmp(x) === normCmp(keepRole)) : null;
+        roleSel.value = matchedRole || declared[0] || "";
         r.roleTitle = roleSel.value;
       };
       fillUnitsAndRoles(r.unitId, r.roleTitle);
@@ -432,6 +443,12 @@
     });
     const dSel = document.getElementById("sysDensitySel");
     if (dSel) dSel.value = cfg.density;
+    const sub = document.getElementById("sbThemeSub");
+    if (sub) {
+      const tLbl = { classic: "EVN Classic", teal: "Flat Teal", warm: "Paper Warm", dark: "Dark Slate" }[cfg.theme] || "EVN Classic";
+      const dLbl = cfg.density === "comfortable" ? "Thoáng rộng" : "Gọn gàng";
+      sub.textContent = `${tLbl} · ${dLbl}`;
+    }
   }
 
   function loadGeneralSection() {
@@ -452,6 +469,20 @@
   let editingOrgNodeId = "";
   let addingParentNodeId = "";
 
+  function populateSysNodeKindOptions(khoi) {
+    const kindEl = document.getElementById("sysNodeKind");
+    if (!kindEl || !PCDT.ORG_UNIT_KINDS) return;
+    const k = String(khoi || "pcdt").toLowerCase();
+    kindEl.innerHTML = "";
+    Object.entries(PCDT.ORG_UNIT_KINDS).forEach(([key, meta]) => {
+      if (!Array.isArray(meta.khois) || !meta.khois.includes(k)) return;
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = meta.label;
+      kindEl.appendChild(opt);
+    });
+  }
+
   function openOrgNodeForm({ parentId = "", node = null }) {
     editingOrgNodeId = node ? node.id : "";
     addingParentNodeId = parentId || (node ? node.parentId : "");
@@ -461,9 +492,18 @@
     document.getElementById("sysOrgNodeFormTitle").textContent = node
       ? `Sửa đơn vị: ${node.name}`
       : (addingParentNodeId ? "Thêm đơn vị trực thuộc (con)" : "Thêm đơn vị gốc");
-    document.getElementById("sysNodeName").value = node ? node.name : "";
+    populateSysNodeKindOptions(activeOrgTab);
+    const parentNode = addingParentNodeId ? (PCDT.getOrgTree ? PCDT.getOrgTree(activeOrgTab) : []).find((n) => n.id === addingParentNodeId) : null;
+    const initKind = node
+      ? (PCDT.inferUnitKind ? PCDT.inferUnitKind(node) : (node.unitKind || "dept"))
+      : (PCDT.suggestChildUnitKind ? PCDT.suggestChildUnitKind(parentNode, activeOrgTab) : "dept");
+    const kindEl = document.getElementById("sysNodeKind");
+    if (kindEl) kindEl.value = initKind;
+    const shortVal = node
+      ? (node.shortName || (PCDT.extractUnitShortName ? PCDT.extractUnitShortName(initKind, node.name || "") : (node.name || "")))
+      : "";
+    document.getElementById("sysNodeName").value = shortVal;
     document.getElementById("sysNodeCode").value = node ? (node.code || "") : "";
-    document.getElementById("sysNodeType").value = node ? (node.unitType || "dept") : (addingParentNodeId ? "dept" : "agency");
     document.getElementById("sysNodeName").focus();
   }
 
@@ -497,15 +537,22 @@
       byParent.get(pid).push(n);
     });
 
+    const byId = new Map(nodes.map((n) => [n.id, n]));
     const renderLevel = (pid, depth) => {
       const children = (byParent.get(pid) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
-      children.forEach((n) => {
+      children.forEach((n, idx) => {
+        const isLast = idx === children.length - 1;
         const row = document.createElement("div");
         const isSel = n.id === selectedOrgNodeId;
-        row.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;margin-bottom:3px;border-radius:6px;cursor:pointer;margin-left:${depth * 14}px;border:1px solid ${isSel ? "#1d5bd6" : "#e2e8f0"};background:${isSel ? "#eff6ff" : "#fff"};`;
+        const indentBorder = depth > 0 ? "border-left:3px solid #93c5fd;" : "";
+        row.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;margin-bottom:4px;border-radius:6px;cursor:pointer;margin-left:${depth * 18}px;border:1px solid ${isSel ? "#0F6CBD" : "#e2e8f0"};${indentBorder}background:${isSel ? "#EBF3FC" : "#fff"};`;
         const rolesCnt = PCDT.getRolesForUnit ? PCDT.getRolesForUnit(n.id).length : 0;
-        const typeIcon = n.unitType === "agency" ? "🏛️" : n.unitType === "team" ? "👥" : n.unitType === "unit" ? "🏭" : "🏢";
-        row.innerHTML = `<div style="min-width:0;flex:1;"><span style="font-weight:700;font-size:12px;">${typeIcon} ${esc(n.name)}</span>${n.code ? ` <span style="font-size:10.5px;color:#1d5bd6;font-weight:700;">(${esc(n.code)})</span>` : ""}<div style="font-size:10.5px;color:#64748b;">${rolesCnt} chức danh</div></div>`;
+        const isAgency = PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(n.unitType) : (n.unitType === "agency" || n.unitType === "company" || n.unitType === "tct");
+        const typeIcon = isAgency ? "🏛️" : (PCDT.isCompanyTeamNode && PCDT.isCompanyTeamNode(n)) ? "👥" : n.unitType === "unit" ? "🏭" : n.unitType === "sub_unit" ? "🔹" : "🏢";
+        const parentNode = n.parentId ? byId.get(n.parentId) : null;
+        const branchPrefix = depth > 0 ? `<span style="color:#64748b;font-family:Consolas,monospace;margin-right:3px;">${isLast ? "└─" : "├─"}</span>` : "";
+        const parentBadge = parentNode ? `<span style="margin-left:6px;color:#0F6CBD;font-weight:600;">↳ Con của: ${esc(parentNode.name)}</span>` : "";
+        row.innerHTML = `<div style="min-width:0;flex:1;"><span style="font-weight:700;font-size:12px;">${branchPrefix}${typeIcon} ${esc(n.name)}</span>${n.code ? ` <span style="font-size:10.5px;color:#0F6CBD;font-weight:700;">(${esc(n.code)})</span>` : ""}<div style="font-size:10.5px;color:#64748b;">${rolesCnt} chức danh${parentBadge}</div></div>`;
         row.onclick = (e) => {
           if (e.target.closest("button")) return;
           selectedOrgNodeId = n.id;
@@ -522,16 +569,39 @@
         addBtn.title = "Thêm đơn vị trực thuộc ngay dưới đơn vị này";
         addBtn.onclick = () => openOrgNodeForm({ parentId: n.id });
 
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-sm";
+        copyBtn.textContent = "📋";
+        copyBtn.title = "Sao chép đơn vị này kèm toàn bộ đơn vị con & chức danh";
+        copyBtn.onclick = async () => {
+          if (!PCDT.cloneOrgSubtree) return;
+          const res = PCDT.cloneOrgSubtree(n.id);
+          if (!res || !res.rootNode) return;
+          selectedOrgNodeId = res.rootNode.id;
+          markDirty();
+          renderOrgTree();
+          renderUserRolesRows();
+          populateSigUnitSelect();
+          populateSigRoleSelect();
+          updateOrgSidebarSub();
+          if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
+          openOrgNodeForm({ node: res.rootNode });
+          setStatus(`📋 Đã sao chép "${n.name}" (${res.clonedCount} đơn vị & toàn bộ chức danh). Hãy sửa tên/ký hiệu mới rồi bấm Lưu đơn vị.`);
+        };
+
         const edBtn = document.createElement("button");
         edBtn.type = "button";
         edBtn.className = "btn btn-sm";
         edBtn.textContent = "✏️";
+        edBtn.title = "Sửa tên / ký hiệu / loại đơn vị";
         edBtn.onclick = () => openOrgNodeForm({ node: n });
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-danger btn-sm";
         delBtn.textContent = "🗑️";
+        delBtn.title = "Xóa đơn vị này";
         delBtn.onclick = async () => {
           if (!(await confirmDelete(`đơn vị "${n.name}" và các đơn vị con (nếu có)`))) return;
           const all = PCDT.getOrgTree ? PCDT.getOrgTree() : [];
@@ -550,8 +620,10 @@
           markDirty();
           renderOrgTree();
           updateOrgSidebarSub();
+          if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
         };
         btns.appendChild(addBtn);
+        btns.appendChild(copyBtn);
         btns.appendChild(edBtn);
         btns.appendChild(delBtn);
         row.appendChild(btns);
@@ -574,17 +646,26 @@
       listEl.innerHTML = '<div class="hint">Chưa chọn đơn vị nào.</div>';
       return;
     }
-    if (titleEl) titleEl.textContent = `2. Chức danh tại: ${node.name} (chỉ khai báo chức danh)`;
+    if (titleEl) titleEl.textContent = `2. Chức danh tại: ${node.name} (sửa trực tiếp & bấm Cập nhật)`;
     const roles = PCDT.getRolesForUnit ? PCDT.getRolesForUnit(node.id) : [];
     listEl.innerHTML = "";
     if (roles.length === 0) {
-      listEl.innerHTML = '<div class="hint">Đơn vị này chưa có chức danh nào. Nhập tên chức danh ở trên (VD: Trưởng phòng, Chuyên viên...) và bấm "+ Thêm chức danh".</div>';
+      listEl.innerHTML = '<div class="hint">Đơn vị này chưa có chức danh nào. Nhập tên chức danh ở trên hoặc bấm "Gợi ý chuẩn".</div>';
       return;
     }
-    roles.forEach((roleTitle) => {
+    roles.forEach((roleTitle, rIdx) => {
       const row = document.createElement("div");
       row.className = "ignore-item";
-      row.innerHTML = `<div><strong>${esc(roleTitle)}</strong></div>`;
+      row.style.cssText = "display:flex;align-items:center;gap:6px;padding:4px 6px;";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "sys-unit-role-input";
+      inp.dataset.origRole = roleTitle;
+      inp.dataset.roleIdx = String(rIdx);
+      inp.value = roleTitle;
+      inp.style.cssText = "flex:1;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600;font-size:12.5px;";
+      row.appendChild(inp);
+
       const del = document.createElement("button");
       del.type = "button";
       del.className = "btn btn-danger btn-sm";
@@ -594,7 +675,9 @@
         PCDT.deleteRoleFromUnit(node.id, roleTitle);
         markDirty();
         renderOrgTree();
+        renderUserRolesRows();
         populateSigRoleSelect();
+        if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
       };
       row.appendChild(del);
       listEl.appendChild(row);
@@ -973,14 +1056,17 @@
     const div = document.getElementById("sysTeamMembersList");
     if (!card || !div) return;
 
-    const teamUnit = unitsDraft.find((u) => u.khoi === "pcdt" && u.cap === "team" && u.ma_don_vi === activeTeamId);
+    const teamUnit = unitsDraft.find((u) => u.khoi === "pcdt" && u.cap === "team" && u.ma_don_vi === activeTeamId)
+      || (PCDT.getOrgTree ? PCDT.getOrgTree("pcdt") : []).find((n) => PCDT.isCompanyTeamNode && PCDT.isCompanyTeamNode(n) && (n.catalogUnitId === activeTeamId || n.id.replace(/^node_pcdt_/, "") === activeTeamId));
     if (!teamUnit) {
       card.style.display = "none";
       return;
     }
+    const teamName = teamUnit.don_vi_ban_hanh || teamUnit.name || activeTeamId;
+    const teamNoteRaw = teamUnit.ghi_chu || teamUnit.note || "";
     card.style.display = "block";
-    const parsed = parseTeamGhiChuLocal(teamUnit.ghi_chu, teamUnit.don_vi_ban_hanh);
-    hdr.textContent = `B. Thành viên của: ${teamUnit.don_vi_ban_hanh}${parsed.note ? " — " + parsed.note : ""} (dùng ▲ / ▼ để sắp vị trí ký)`;
+    const parsed = parseTeamGhiChuLocal(teamNoteRaw, teamName);
+    hdr.textContent = `Thành viên của: ${teamName}${parsed.note ? " — " + parsed.note : ""} (gán từ chức danh có sẵn tại Phòng/Ban · dùng ▲ / ▼ sắp vị trí)`;
 
     const members = getSortedTeamMembersDraft(activeTeamId);
 
@@ -1065,85 +1151,136 @@
   }
 
   function updateOrgSidebarSub() {
-    const teamCount = unitsDraft.filter((u) => u.khoi === "pcdt" && u.cap === "team").length;
+    const nodes = PCDT.getOrgTree ? PCDT.getOrgTree() : [];
     const sub = document.getElementById("sbOrgSub");
-    if (sub) sub.textContent = `4 khối + ${teamCount} Tổ trực thuộc`;
+    if (sub) sub.textContent = `4 khối · ${nodes.length} đơn vị`;
   }
 
   function switchOrgSubtab(orgKey) {
-    activeOrgTab = orgKey || "pcdt";
+    activeOrgTab = (orgKey && orgKey !== "team") ? orgKey : "pcdt";
     document.querySelectorAll("#orgSubtabsBar .subtab-btn").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-org") === activeOrgTab);
     });
 
-    const isTeam = activeOrgTab === "team";
-    document.getElementById("orgHierarchyPane").style.display = isTeam ? "none" : "block";
-    document.getElementById("orgTeamsPane").style.display = isTeam ? "block" : "none";
+    document.getElementById("orgHierarchyPane").style.display = "block";
+    const teamsPane = document.getElementById("orgTeamsPane");
+    if (teamsPane) teamsPane.style.display = "none";
+    closeOrgNodeForm();
+    renderOrgTree();
+  }
 
-    if (isTeam) {
-      resetTeamForm();
-      populateTeamDeptSelect();
-      populateTeamMemberDeptSelect();
-      renderTeamsList();
-    } else {
-      closeOrgNodeForm();
-      renderOrgTree();
+  // =========================================================================
+  // TAB 3: DANH BẠ NGƯỜI KÝ (ĐỒNG BỘ 100% VỚI CÂY ĐƠN VỊ & CHỨC DANH TAB 2)
+  // =========================================================================
+  function getSigNodeSlug(node) {
+    if (!node) return "";
+    return String(node.catalogUnitId || node.id || "")
+      .replace(/^node_[a-z]+_/i, "")
+      .replace(/^dept_/i, "")
+      .toLowerCase();
+  }
+
+  function isExecutiveBoardNode(node) {
+    return Boolean(
+      node &&
+      (node.id === "node_pcdt_bgd" || /ban\s*(giám\s*đốc|điều\s*hành)/i.test(String(node.name || "")))
+    );
+  }
+
+  function getOrderedOrgTreeNodesForSigners(khoi) {
+    const raw = (PCDT.getOrgTree ? PCDT.getOrgTree(khoi) : []).filter((n) => n.unitType !== "team");
+    const byParent = new Map();
+    const idSet = new Set(raw.map((n) => n.id));
+    raw.forEach((n) => {
+      const pid = n.parentId && idSet.has(n.parentId) ? n.parentId : "__root__";
+      if (!byParent.has(pid)) byParent.set(pid, []);
+      byParent.get(pid).push(n);
+    });
+    const out = [];
+    const walk = (pid, depth) => {
+      const kids = (byParent.get(pid) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+      kids.forEach((n) => {
+        out.push({ node: n, depth });
+        walk(n.id, depth + 1);
+      });
+    };
+    walk("__root__", 0);
+    return out;
+  }
+
+  function signerMatchesTreeNode(s, node) {
+    if (!s || !node || s.group === "team") return false;
+    if ((s.khoi || "pcdt") !== node.khoi) return false;
+    if (isExecutiveBoardNode(node)) {
+      return s.group === "approver" || s.deptCode === "bgd" || s.deptCode === node.id;
     }
+    if (PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(node.unitType) : (node.unitType === "agency" || node.unitType === "company" || node.unitType === "tct")) {
+      if (node.khoi === "pcdt") {
+        // Cấp Công ty / TCT: nếu là node Công ty và không có node Ban điều hành riêng thì hiện approver, hoặc khớp trực tiếp node
+        const hasExec = (PCDT.getOrgTree ? PCDT.getOrgTree("pcdt") : []).some(isExecutiveBoardNode);
+        if (!hasExec && /công\s*ty/i.test(node.name || "")) return s.group === "approver";
+        return s.deptCode === node.id || s.deptCode === getSigNodeSlug(node);
+      }
+      return s.group === "approver" || s.deptCode === node.id || s.deptCode === getSigNodeSlug(node);
+    }
+    const slug = getSigNodeSlug(node);
+    const dc = String(s.deptCode || "").toLowerCase();
+    return s.group === "dept" && (dc === slug || dc === String(node.catalogUnitId || "").toLowerCase() || dc === String(node.id || "").toLowerCase());
   }
 
-  // =========================================================================
-  // TAB 3: DANH BẠ NGƯỜI KÝ (LỌC TRỰC TIẾP THEO NHÓM & PHÒNG BAN + KẾ TOÁN TRƯỞNG)
-  // =========================================================================
-  function mapSignerToUiOrgGroup(s) {
-    if (PCDT.isKttSigner && PCDT.isKttSigner(s)) return "ktt";
-    if (s.group === "dept") return "unit";
-    if (s.khoi === "dang") return "dang";
-    if (s.khoi === "congdoan") return "congdoan";
-    if (s.khoi === "doan") return "doan";
-    return "bgd";
+  function findTreeNodeForSigner(s) {
+    const khoi = s.khoi || "pcdt";
+    const nodes = getOrderedOrgTreeNodesForSigners(khoi).map((x) => x.node);
+    return nodes.find((n) => signerMatchesTreeNode(s, n)) || nodes[0] || null;
   }
 
-  function populateSigUnitSelect() {
+  function populateSigUnitSelect(preferredNodeId = "") {
     const sel = document.getElementById("sysSigUnitSel");
     if (!sel) return;
-    const prev = sel.value;
+    const khoi = document.getElementById("sysSigOrgGroup")?.value || "pcdt";
+    const prev = preferredNodeId || sel.value;
     sel.innerHTML = "";
-    const subUnits = PCDT.getAllSubordinateUnitsForDirectory ? PCDT.getAllSubordinateUnitsForDirectory() : [];
-    subUnits.forEach((u) => {
+    const ordered = getOrderedOrgTreeNodesForSigners(khoi);
+    ordered.forEach(({ node, depth }) => {
       const opt = document.createElement("option");
-      opt.value = u.slug;
-      opt.textContent = `${u.name} (/${u.code})`;
+      opt.value = node.id;
+      const prefix = depth > 0 ? `${"— ".repeat(depth)}` : "";
+      const isAgency = PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(node.unitType) : (node.unitType === "agency" || node.unitType === "company" || node.unitType === "tct");
+      const icon = isAgency ? "🏛️ " : node.unitType === "unit" ? "🏭 " : node.unitType === "sub_unit" ? "🔹 " : "🏢 ";
+      opt.textContent = `${prefix}${icon}${node.name}${node.code ? ` (/${node.code})` : ""}`;
       sel.appendChild(opt);
     });
-    if (prev && subUnits.some((u) => u.slug === prev)) sel.value = prev;
+    if (prev && ordered.some((x) => x.node.id === prev)) {
+      sel.value = prev;
+    } else {
+      const defExec = ordered.find((x) => isExecutiveBoardNode(x.node)) || ordered.find((x) => !(PCDT.isAgencyUnitType ? PCDT.isAgencyUnitType(x.node.unitType) : x.node.unitType === "agency")) || ordered[0];
+      if (defExec) sel.value = defExec.node.id;
+    }
   }
 
   function populateSigRoleSelect(preferredRole = "") {
     const sel = document.getElementById("sysSigRoleSel");
     if (!sel) return;
-    const orgGrp = document.getElementById("sysSigOrgGroup")?.value || "bgd";
-    const unitSlug = orgGrp === "unit" ? (document.getElementById("sysSigUnitSel")?.value || "") : "";
-    const tree = PCDT.getOrgTree ? PCDT.getOrgTree() : [];
-    let targetNode = null;
-    if (orgGrp === "bgd" || orgGrp === "ktt") {
-      targetNode = tree.find((n) => n.id === "node_pcdt_bgd");
-    } else if (orgGrp === "unit") {
-      targetNode = tree.find((n) => n.khoi === "pcdt" && (n.catalogUnitId === `dept_${unitSlug}` || n.catalogUnitId === unitSlug || n.id === `node_pcdt_dept_${unitSlug}` || n.id === `node_pcdt_${unitSlug}`));
-    } else {
-      targetNode = tree.find((n) => n.khoi === orgGrp && n.unitType === "agency") || tree.find((n) => n.khoi === orgGrp);
-    }
+    const khoi = document.getElementById("sysSigOrgGroup")?.value || "pcdt";
+    const nodeId = document.getElementById("sysSigUnitSel")?.value || "";
+    const tree = PCDT.getOrgTree ? PCDT.getOrgTree(khoi) : [];
+    const targetNode = tree.find((n) => n.id === nodeId) || tree[0] || null;
     let titles = targetNode && PCDT.getRolesForUnit ? PCDT.getRolesForUnit(targetNode.id) : [];
-    if (orgGrp === "ktt") titles = ["Kế toán trưởng", "Phó Kế toán trưởng"];
-    if (titles.length === 0 && PCDT.getSavedSignerTitles) titles = PCDT.getSavedSignerTitles(orgGrp);
+    if (titles.length === 0 && PCDT.getSavedSignerTitles) {
+      titles = PCDT.getSavedSignerTitles(targetNode && isExecutiveBoardNode(targetNode) ? "bgd" : khoi);
+    }
     if (preferredRole && !titles.some((t) => normCmp(t) === normCmp(preferredRole))) titles.unshift(preferredRole);
     sel.innerHTML = titles.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
     if (preferredRole) sel.value = preferredRole;
   }
 
   function updateSigOrgVisibilityAndPreview() {
-    const orgGrp = document.getElementById("sysSigOrgGroup")?.value || "bgd";
+    const khoi = document.getElementById("sysSigOrgGroup")?.value || "pcdt";
+    const logoEl = document.getElementById("sysSigBlocLogo");
+    if (logoEl && PCDT.getBlocLogoPath) logoEl.src = PCDT.getBlocLogoPath(khoi);
     const unitWrap = document.getElementById("sysSigUnitWrap");
-    if (unitWrap) unitWrap.style.display = orgGrp === "unit" ? "block" : "none";
+    if (unitWrap) unitWrap.style.display = "block";
+    populateSigUnitSelect();
     populateSigRoleSelect();
     updateSigIssuingPreview();
     renderSysSignersList();
@@ -1152,13 +1289,16 @@
   function updateSigIssuingPreview() {
     const el = document.getElementById("sysSigIssuingPreview");
     if (!el) return;
-    const orgGrp = document.getElementById("sysSigOrgGroup")?.value || "bgd";
+    const khoi = document.getElementById("sysSigOrgGroup")?.value || "pcdt";
+    const nodeId = document.getElementById("sysSigUnitSel")?.value || "";
+    const node = (PCDT.getOrgTree ? PCDT.getOrgTree(khoi) : []).find((n) => n.id === nodeId);
+    const orgGrp = isExecutiveBoardNode(node) ? "bgd" : khoi === "pcdt" ? "unit" : khoi;
     const rawRole = (document.getElementById("sysSigRoleSel")?.value || "").trim();
     if (!rawRole) {
       el.textContent = "Khi ký ban hành: —";
       return;
     }
-    const inferred = PCDT.inferIssuingTitleFromRole ? PCDT.inferIssuingTitleFromRole(orgGrp, rawRole) : rawRole.toUpperCase();
+    const inferred = PCDT.inferIssuingTitleFromRole ? PCDT.inferIssuingTitleFromRole(orgGrp, rawRole, node ? node.name : "") : rawRole.toUpperCase();
     el.textContent = `Khi ký ban hành: ${inferred.replace(/\n/g, " / ")}`;
   }
 
@@ -1174,8 +1314,29 @@
   function renderSysSignersList() {
     const div = document.getElementById("sysSignersList");
     if (!div) return;
-    const activeGrp = document.getElementById("sysSigOrgGroup")?.value || "bgd";
-    const activeUnitSlug = activeGrp === "unit" ? (document.getElementById("sysSigUnitSel")?.value || "") : "";
+    const activeKhoi = document.getElementById("sysSigOrgGroup")?.value || "pcdt";
+    const activeNodeId = document.getElementById("sysSigUnitSel")?.value || "";
+    const tree = PCDT.getOrgTree ? PCDT.getOrgTree(activeKhoi) : [];
+    const selectedNode = tree.find((n) => n.id === activeNodeId) || null;
+    const normalWrap = document.getElementById("sysSigNormalWrap");
+    const teamCard = document.getElementById("sysTeamMembersCard");
+    const isTeamSelected = Boolean(selectedNode && PCDT.isCompanyTeamNode && PCDT.isCompanyTeamNode(selectedNode));
+
+    if (isTeamSelected) {
+      if (normalWrap) normalWrap.style.display = "none";
+      activeTeamId = selectedNode.catalogUnitId || selectedNode.id.replace(/^node_pcdt_/, "");
+      populateTeamMemberDeptSelect();
+      syncTeamMemberDeptRolesAndNames();
+      renderTeamMembersList();
+      const filterBadge = document.getElementById("sysSignersFilterBadge");
+      if (filterBadge) {
+        const mCount = getSortedTeamMembersDraft(activeTeamId).length;
+        filterBadge.textContent = `${selectedNode.name} (${mCount} thành viên)`;
+      }
+      return;
+    }
+    if (normalWrap) normalWrap.style.display = "block";
+    if (teamCard) teamCard.style.display = "none";
     div.innerHTML = "";
 
     const nonTeam = signersDraft.filter((s) => s.group !== "team");
@@ -1183,28 +1344,17 @@
     const subEl = document.getElementById("sbSignersSub");
     if (subEl) subEl.textContent = `${namedCount}/${nonTeam.length} đã gán tên`;
 
-    const subUnits = PCDT.getAllSubordinateUnitsForDirectory ? PCDT.getAllSubordinateUnitsForDirectory() : [];
-    const grpBadges = {
-      bgd: "⭐ Ban Giám đốc",
-      ktt: "💼 Kế toán trưởng",
-      dang: "🚩 Đảng ủy",
-      congdoan: "🤝 Công đoàn",
-      doan: "🔵 Đoàn TN",
-      unit: "🏢 Đơn vị TT"
-    };
-
     let rendered = 0;
     signersDraft.forEach((s, idx) => {
       if (s.group === "team") return;
-      const uiGrp = mapSignerToUiOrgGroup(s);
-      if (uiGrp !== activeGrp) return;
-      if (activeGrp === "unit" && activeUnitSlug && String(s.deptCode || "").toLowerCase() !== activeUnitSlug.toLowerCase()) {
+      if (selectedNode) {
+        if (!signerMatchesTreeNode(s, selectedNode)) return;
+      } else if ((s.khoi || "pcdt") !== activeKhoi) {
         return;
       }
       rendered++;
 
-      const unitObj = uiGrp === "unit" ? subUnits.find((u) => u.slug === s.deptCode) : null;
-      const badgeTxt = uiGrp === "unit" && unitObj ? `🏢 ${unitObj.code}` : (grpBadges[uiGrp] || uiGrp);
+      const badgeTxt = selectedNode ? (selectedNode.code || selectedNode.name) : activeKhoi.toUpperCase();
       const nameTxt = s.name ? `<strong>${esc(s.name)}</strong>` : '<em style="color:#94a3b8;">(Chưa gán tên — bấm Sửa để điền)</em>';
 
       const row = document.createElement("div");
@@ -1226,14 +1376,13 @@
       editBtn.textContent = "✏️ Sửa";
       editBtn.onclick = () => {
         editingSysSignerIdx = idx;
-        document.getElementById("sysSigOrgGroup").value = uiGrp;
-        if (uiGrp === "unit" && s.deptCode) {
-          document.getElementById("sysSigUnitSel").value = s.deptCode;
-        }
+        const targetNode = findTreeNodeForSigner(s);
+        document.getElementById("sysSigOrgGroup").value = s.khoi || "pcdt";
+        populateSigUnitSelect(targetNode ? targetNode.id : "");
         document.getElementById("sysSigName").value = s.name || "";
-        updateSigOrgVisibilityAndPreview();
         populateSigRoleSelect(s.approvalTitle || "");
         updateSigIssuingPreview();
+        renderSysSignersList();
         document.getElementById("btnSysSaveSigner").textContent = "💾 Cập nhật";
         document.getElementById("btnSysCancelSigner").style.display = "inline-flex";
         document.getElementById("sysSigName").focus();
@@ -1262,13 +1411,11 @@
 
     const filterBadge = document.getElementById("sysSignersFilterBadge");
     if (filterBadge) {
-      const unitObj = activeGrp === "unit" ? subUnits.find((u) => u.slug === activeUnitSlug) : null;
-      const scopeName = activeGrp === "unit" && unitObj ? unitObj.name : (grpBadges[activeGrp] || activeGrp);
-      filterBadge.textContent = `${scopeName} (${rendered} mục)`;
+      filterBadge.textContent = `${selectedNode ? selectedNode.name : activeKhoi} (${rendered} mục)`;
     }
 
     if (rendered === 0) {
-      div.innerHTML = '<div class="hint">Chưa có thành viên nào trong nhóm / đơn vị đang chọn. Nhập Chức danh &amp; Họ tên ở trên rồi bấm "+ Thêm vào danh bạ".</div>';
+      div.innerHTML = '<div class="hint">Chưa có thành viên nào trong đơn vị đang chọn. Chọn Chức danh &amp; nhập Họ tên ở trên rồi bấm "+ Thêm vào danh bạ".</div>';
     }
   }
 
@@ -1293,7 +1440,17 @@
     const cfg = PCDT.getAiSettings ? PCDT.getAiSettings() : { provider: "gemini", ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "qwen3:4b" };
     document.getElementById("sysAiProvider").value = cfg.provider || "gemini";
     document.getElementById("sysApiKey").value = localStorage.getItem("gemini_api_key") || "";
-    document.getElementById("sysGeminiModel").value = cfg.geminiModel || "gemini-2.5-flash";
+    const gemSel = document.getElementById("sysGeminiModel");
+    const gemVal = cfg.geminiModel || "gemini-2.5-flash";
+    if (gemSel) {
+      if (gemSel.tagName === "SELECT" && !Array.from(gemSel.options).some((o) => o.value === gemVal)) {
+        const opt = document.createElement("option");
+        opt.value = gemVal;
+        opt.textContent = gemVal;
+        gemSel.insertBefore(opt, gemSel.firstChild);
+      }
+      gemSel.value = gemVal;
+    }
     document.getElementById("sysAiTemp").value = String(cfg.temperature !== undefined ? cfg.temperature : 0.2);
     document.getElementById("sysOpenaiUrl").value = cfg.openaiUrl || "https://api.openai.com/v1";
     document.getElementById("sysOpenaiKey").value = cfg.openaiKey || "";
@@ -1322,9 +1479,23 @@
       throw new Error(data.error || `HTTP ${resp.status}`);
     }
     const models = Array.isArray(data.models) ? data.models : [];
-    const dl = document.getElementById(datalistId);
-    if (dl && models.length > 0) {
-      dl.innerHTML = models.map((m) => `<option value="${esc(m)}"></option>`).join("");
+    const targetEl = document.getElementById(datalistId);
+    if (targetEl && models.length > 0) {
+      if (targetEl.tagName === "SELECT") {
+        const curVal = targetEl.value;
+        targetEl.innerHTML = models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+        if (curVal && models.includes(curVal)) {
+          targetEl.value = curVal;
+        } else if (curVal) {
+          const opt = document.createElement("option");
+          opt.value = curVal;
+          opt.textContent = `${curVal} (đang chọn)`;
+          targetEl.insertBefore(opt, targetEl.firstChild);
+          targetEl.value = curVal;
+        }
+      } else {
+        targetEl.innerHTML = models.map((m) => `<option value="${esc(m)}"></option>`).join("");
+      }
     }
     setStatus(`✅ Đã tải ${models.length} mô hình từ ${statusLabel}!`);
     return models;
@@ -1670,6 +1841,10 @@
     }
     const info = PCDT.getInternalRulesInfo ? PCDT.getInternalRulesInfo() : { text: localStorage.getItem("custom_rules_text") || "" };
     document.getElementById("sysRulesTextarea").value = info.text || "";
+    const canCuEl = document.getElementById("sysCanCuTextarea");
+    if (canCuEl && PCDT.getFoundationalCanCuLines) {
+      canCuEl.value = PCDT.getFoundationalCanCuLines().join("\n");
+    }
     renderDictionariesAndIgnore();
 
     if (PCDT.loadUnitDutiesFromServer) {
@@ -1701,6 +1876,9 @@
         savedTreeToDisk = Boolean(rt && rt.savedToDisk);
         hierarchyDraft = (PCDT.CATALOG_HIERARCHY || []).map((h) => ({ ...h }));
         unitsDraft = (PCDT.CATALOG_UNITS || []).map((u) => ({ ...u }));
+      }
+      if (PCDT.saveOrgDatabaseToServer) {
+        await PCDT.saveOrgDatabaseToServer();
       }
       let savedHierToDisk = savedTreeToDisk;
       if (!savedTreeToDisk && PCDT.applyHierarchyToUnitsAndPersist) {
@@ -1763,6 +1941,10 @@
       }
 
       const rulesText = document.getElementById("sysRulesTextarea").value || "";
+      const canCuEl = document.getElementById("sysCanCuTextarea");
+      if (canCuEl && PCDT.saveFoundationalCanCuLines) {
+        PCDT.saveFoundationalCanCuLines(canCuEl.value || "");
+      }
       const resRules = await PCDT.saveInternalRulesText(rulesText, "config/quy-dinh-noi-bo.txt");
       updateRulesMetaLabel();
 
@@ -1818,6 +2000,7 @@
     const params = new URLSearchParams(window.location.search || "");
     const initialTab = params.get("tab");
     if (initialTab === "org") switchSection("secOrg");
+    else if (initialTab === "theme") switchSection("secTheme");
     else if (initialTab === "signers") switchSection("secSigners");
     else if (initialTab === "ai") switchSection("secAi");
     else if (initialTab === "rules") switchSection("secRules");
@@ -1825,7 +2008,16 @@
 
     document.getElementById("btnSysFullscreen").onclick = toggleSysFullscreen;
     document.querySelectorAll(".sidebar .nav-btn").forEach((btn) => {
-      btn.onclick = () => switchSection(btn.getAttribute("data-sec"));
+      btn.onclick = () => {
+        const sec = btn.getAttribute("data-sec");
+        switchSection(sec);
+        if (sec === "secSigners") {
+          populateSigUnitSelect();
+          populateSigRoleSelect();
+          updateSigIssuingPreview();
+          renderSysSignersList();
+        }
+      };
     });
 
     // Tab 1 events: Hồ sơ người dùng 1 dòng + các hàng chức vụ + Bộ chọn Giao diện
@@ -1836,7 +2028,7 @@
     };
     document.getElementById("btnSysScanUserRoles").onclick = () => {
       const nameVal = document.getElementById("sysUserName").value.trim();
-      if (!nameVal) return setStatus("Vui lòng nhập Họ và tên (VD: Phạm Hữu Linh Khoa) trước khi quét.", true);
+      if (!nameVal) return setStatus("Vui lòng nhập Họ và tên (VD: Nguyễn Văn A) trước khi quét.", true);
       syncDraftToRuntime();
       const discovered = PCDT.discoverUserRolesFromDirectory ? PCDT.discoverUserRolesFromDirectory(nameVal) : [];
       if (discovered.length === 0) {
@@ -1885,14 +2077,17 @@
     });
     document.getElementById("btnSysAddRootUnit").onclick = () => openOrgNodeForm({ parentId: "" });
     document.getElementById("btnSysCancelNode").onclick = closeOrgNodeForm;
-    document.getElementById("btnSysSaveNode").onclick = () => {
-      const name = document.getElementById("sysNodeName").value.trim().toUpperCase();
+    document.getElementById("btnSysSaveNode").onclick = async () => {
+      const unitKind = (document.getElementById("sysNodeKind") && document.getElementById("sysNodeKind").value) || "dept";
+      const shortNameRaw = document.getElementById("sysNodeName").value.trim();
       const code = document.getElementById("sysNodeCode").value.trim().toUpperCase();
-      const unitType = document.getElementById("sysNodeType").value || "dept";
-      if (!name) return alert("Vui lòng nhập Tên đơn vị.");
+      if (!shortNameRaw) return alert("Vui lòng nhập Tên đơn vị.");
+      const name = PCDT.composeUnitFullName ? PCDT.composeUnitFullName(unitKind, shortNameRaw) : shortNameRaw.toUpperCase();
+      const shortName = PCDT.extractUnitShortName ? PCDT.extractUnitShortName(unitKind, name) : shortNameRaw.toUpperCase();
+      const unitType = (PCDT.ORG_UNIT_KINDS && PCDT.ORG_UNIT_KINDS[unitKind] && PCDT.ORG_UNIT_KINDS[unitKind].unitType) || "dept";
       const tree = PCDT.getOrgTree ? PCDT.getOrgTree() : [];
       if (editingOrgNodeId) {
-        const next = tree.map((n) => (n.id === editingOrgNodeId ? { ...n, name, code, unitType } : n));
+        const next = tree.map((n) => (n.id === editingOrgNodeId ? { ...n, name, shortName, code, unitType, unitKind } : n));
         PCDT.saveOrgTree(next);
         selectedOrgNodeId = editingOrgNodeId;
         setStatus(`✅ Đã cập nhật đơn vị "${name}".`);
@@ -1904,10 +2099,12 @@
           khoi: activeOrgTab,
           parentId: addingParentNodeId || "",
           name,
-          code: code || slugifyVietnamese(name).toUpperCase().slice(0, 6),
+          shortName,
+          code: code || slugifyVietnamese(shortName || name).toUpperCase().slice(0, 6),
           levelNum: parent ? (Number(parent.levelNum) || 1) + 1 : 1,
           unitType,
-          location: "Đồng Tháp",
+          unitKind,
+          location: "Địa danh",
           recipients: "",
           note: "",
           order: tree.filter((x) => x.khoi === activeOrgTab).length
@@ -1915,7 +2112,7 @@
         tree.push(newNode);
         PCDT.saveOrgTree(tree);
         selectedOrgNodeId = newId;
-        setStatus(`✅ Đã thêm "${name}". Hãy thêm các Chức danh của đơn vị này ở khung bên phải.`);
+        setStatus(`✅ Đã thêm "${name}". Hãy nhập chức danh ở khung bên phải (hoặc bấm "Gợi ý chuẩn").`);
       }
       closeOrgNodeForm();
       markDirty();
@@ -1924,8 +2121,9 @@
       populateSigUnitSelect();
       populateSigRoleSelect();
       updateOrgSidebarSub();
+      if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
     };
-    document.getElementById("btnSysAddUnitRole").onclick = () => {
+    document.getElementById("btnSysAddUnitRole").onclick = async () => {
       if (!selectedOrgNodeId) return alert("Vui lòng chọn một đơn vị ở cây bên trái trước.");
       const inp = document.getElementById("sysNewUnitRoleInput");
       const title = inp.value.trim();
@@ -1936,7 +2134,71 @@
       renderOrgTree();
       renderUserRolesRows();
       populateSigRoleSelect();
+      if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
       setStatus(`✅ Đã thêm chức danh "${title}".`);
+    };
+    document.getElementById("btnSysUpdateUnitRoles").onclick = async () => {
+      if (!selectedOrgNodeId) return alert("Vui lòng chọn một đơn vị ở cây bên trái trước.");
+      const inputs = Array.from(document.querySelectorAll("#sysUnitRolesList .sys-unit-role-input"));
+      const nodes = PCDT.getOrgTree ? PCDT.getOrgTree(activeOrgTab) : [];
+      const targetNode = nodes.find((n) => n.id === selectedOrgNodeId);
+      const nextRoles = [];
+      const renameMap = new Map();
+      inputs.forEach((el) => {
+        const oldTitle = String(el.dataset.origRole || "").trim();
+        const newTitle = String(el.value || "").trim();
+        if (!newTitle) return;
+        nextRoles.push(newTitle);
+        if (oldTitle && normCmp(oldTitle) !== normCmp(newTitle)) {
+          renameMap.set(normCmp(oldTitle), newTitle);
+        }
+      });
+      PCDT.saveRolesForUnit(selectedOrgNodeId, nextRoles);
+      if (renameMap.size > 0 && targetNode) {
+        signersDraft = signersDraft.map((s) => {
+          if (!signerMatchesTreeNode(s, targetNode)) return s;
+          const mapped = renameMap.get(normCmp(s.approvalTitle || s.title));
+          if (!mapped) return s;
+          return {
+            ...s,
+            approvalTitle: mapped,
+            label: `${mapped}${s.name ? " — " + s.name : ""}`
+          };
+        });
+        userRolesDraft = userRolesDraft.map((r) => {
+          const mapped = renameMap.get(normCmp(r.roleTitle));
+          if (!mapped) return r;
+          return { ...r, roleTitle: mapped };
+        });
+      }
+      markDirty();
+      renderOrgTree();
+      renderUserRolesRows();
+      populateSigRoleSelect();
+      renderSysSignersList();
+      let savedDb = false;
+      if (PCDT.saveOrgDatabaseToServer) {
+        const r = await PCDT.saveOrgDatabaseToServer();
+        savedDb = Boolean(r && r.savedToDisk);
+      }
+      setStatus(savedDb
+        ? `✅ Đã cập nhật ${nextRoles.length} chức danh và ghi xuống CSDL (config/org-database.json).`
+        : `✅ Đã cập nhật ${nextRoles.length} chức danh.`);
+    };
+    document.getElementById("btnSysSuggestUnitRoles").onclick = async () => {
+      if (!selectedOrgNodeId || !PCDT.getSuggestedRolesForNode) return alert("Vui lòng chọn một đơn vị ở cây bên trái trước.");
+      const nodes = PCDT.getOrgTree ? PCDT.getOrgTree(activeOrgTab) : [];
+      const node = nodes.find((n) => n.id === selectedOrgNodeId);
+      if (!node) return;
+      const suggested = PCDT.getSuggestedRolesForNode(node);
+      if (!suggested.length) return;
+      PCDT.saveRolesForUnit(node.id, suggested);
+      markDirty();
+      renderOrgTree();
+      renderUserRolesRows();
+      populateSigRoleSelect();
+      if (PCDT.saveOrgDatabaseToServer) await PCDT.saveOrgDatabaseToServer();
+      setStatus(`✨ Đã nạp bộ ${suggested.length} chức danh chuẩn cho "${node.name}".`);
     };
     document.getElementById("btnSysResetTreeFromCsv").onclick = async () => {
       if (!(await confirmDelete("cây đơn vị đang chỉnh để nạp lại nguyên bản từ config/*.csv"))) return;
@@ -2018,7 +2280,8 @@
     };
 
     // Tab 2 - Sub-tab 5: Các Tổ trực thuộc Công ty (Ghi chú + Kiểu chữ ký + Gán thành viên & Sắp xếp vị trí)
-    document.getElementById("btnSysSaveTeam").onclick = () => {
+    const btnSaveTeamEl = document.getElementById("btnSysSaveTeam");
+    if (btnSaveTeamEl) btnSaveTeamEl.onclick = () => {
       const name = document.getElementById("sysTeamName").value.trim().toUpperCase();
       const deptSlug = document.getElementById("sysTeamDeptSel").value || "dt";
       const layout = document.getElementById("sysTeamLayoutSel").value || "grid2";
@@ -2031,7 +2294,7 @@
       const deptCode = deptObj ? deptObj.code : deptSlug.toUpperCase();
       const pcdtLevels = getLevelsForBlocDraft("pcdt");
       const cap3Row = pcdtLevels.find((h) => Number(h.cap_so) === 3);
-      const parentCompany = (cap3Row && cap3Row.ten_co_quan) || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP";
+      const parentCompany = (cap3Row && cap3Row.ten_co_quan) || "ĐƠN VỊ MẪU";
 
       const prevParsed = editingTeamIdx >= 0 && unitsDraft[editingTeamIdx]
         ? parseTeamGhiChuLocal(unitsDraft[editingTeamIdx].ghi_chu, name)
@@ -2073,7 +2336,7 @@
           ma_don_vi: teamId,
           co_quan_cap_tren: parentCompany,
           don_vi_ban_hanh: name,
-          dia_danh: "Đồng Tháp",
+          dia_danh: "Địa danh",
           dau_phan_cach: "line",
           ky_hieu_cong_van: deptCode,
           ky_hieu_co_ten_loai: deptCode,
@@ -2092,7 +2355,8 @@
       renderTeamsList();
       updateOrgSidebarSub();
     };
-    document.getElementById("btnSysCancelTeam").onclick = () => {
+    const btnCancelTeamEl = document.getElementById("btnSysCancelTeam");
+    if (btnCancelTeamEl) btnCancelTeamEl.onclick = () => {
       resetTeamForm();
       renderTeamsList();
     };
@@ -2239,11 +2503,13 @@
 
     // Tab 3: Danh bạ người ký (giữ bộ lọc + chọn chức danh từ danh mục đã khai báo + Xuất/Nhập CSV)
     document.getElementById("sysSigOrgGroup").onchange = updateSigOrgVisibilityAndPreview;
-    document.getElementById("sysSigUnitSel").onchange = () => {
+    const onSigUnitChanged = () => {
       populateSigRoleSelect();
       updateSigIssuingPreview();
       renderSysSignersList();
     };
+    document.getElementById("sysSigUnitSel").onchange = onSigUnitChanged;
+    document.getElementById("sysSigUnitSel").oninput = onSigUnitChanged;
     document.getElementById("sysSigRoleSel").onchange = updateSigIssuingPreview;
 
     document.getElementById("btnSysExportSignersCsv").onclick = () => {
@@ -2267,19 +2533,22 @@
     };
 
     document.getElementById("btnSysSaveSigner").onclick = () => {
-      const orgGrp = document.getElementById("sysSigOrgGroup").value || "bgd";
-      const deptCode = orgGrp === "unit" ? (document.getElementById("sysSigUnitSel").value || "") : "";
+      const khoi = document.getElementById("sysSigOrgGroup").value || "pcdt";
+      const nodeId = document.getElementById("sysSigUnitSel").value || "";
+      const node = (PCDT.getOrgTree ? PCDT.getOrgTree(khoi) : []).find((n) => n.id === nodeId) || null;
       const roleTitle = (document.getElementById("sysSigRoleSel").value || "").trim();
       const name = document.getElementById("sysSigName").value.trim();
       if (!roleTitle) return alert("Vui lòng chọn Chức danh đã khai báo ở Đơn vị.");
 
+      const isExec = isExecutiveBoardNode(node) || (node && node.unitType === "agency");
+      const orgGrpForInfer = isExecutiveBoardNode(node) ? "bgd" : (khoi === "pcdt" ? "unit" : khoi);
       const issuingTitle = PCDT.inferIssuingTitleFromRole
-        ? PCDT.inferIssuingTitleFromRole(orgGrp, roleTitle)
+        ? PCDT.inferIssuingTitleFromRole(orgGrpForInfer, roleTitle)
         : roleTitle.toUpperCase();
       if (PCDT.rememberSignerTitle) PCDT.rememberSignerTitle(roleTitle);
 
-      const group = orgGrp === "unit" ? "dept" : "approver";
-      const khoi = orgGrp === "bgd" || orgGrp === "unit" ? "pcdt" : orgGrp;
+      const group = isExec ? "approver" : "dept";
+      const deptCode = group === "approver" ? "" : getSigNodeSlug(node);
       const single = issuingTitle.replace(/\n/g, " / ");
       const label = name ? `${single} — ${name}` : single;
 
@@ -2322,7 +2591,7 @@
     // Tab 4: AI events
     document.getElementById("sysAiProvider").onchange = () => { updateAiCardsVisibility(); markDirty(); };
     document.getElementById("sysApiKey").oninput = () => { updateAiCardsVisibility(); markDirty(); };
-    document.getElementById("sysGeminiModel").oninput = () => { updateAiCardsVisibility(); markDirty(); };
+    document.getElementById("sysGeminiModel").onchange = () => { updateAiCardsVisibility(); markDirty(); };
     document.getElementById("sysAiTemp").oninput = markDirty;
     document.getElementById("sysOpenaiUrl").oninput = markDirty;
     document.getElementById("sysOpenaiKey").oninput = markDirty;
@@ -2348,7 +2617,7 @@
       if (!key) return setStatus("Vui lòng nhập Google Gemini API Key trước.", true);
       setStatus("⏳ Đang tải danh sách mô hình Gemini...");
       try {
-        const models = await fetchModelsViaProxy("gemini", "", key, "sysGeminiModelsDatalist", "Gemini");
+        const models = await fetchModelsViaProxy("gemini", "", key, "sysGeminiModel", "Gemini");
         if (models.length && !document.getElementById("sysGeminiModel").value.trim()) {
           document.getElementById("sysGeminiModel").value = models[0];
         }
@@ -2409,6 +2678,8 @@
 
     // Tab 5: Rules + Dictionaries + Ignore events
     document.getElementById("sysRulesTextarea").oninput = () => { updateRulesMetaLabel(); markDirty(); };
+    const sysCanCuEl = document.getElementById("sysCanCuTextarea");
+    if (sysCanCuEl) sysCanCuEl.oninput = markDirty;
     document.getElementById("btnSysLoadRulesFile").onclick = () => document.getElementById("sysRulesFileInput").click();
     document.getElementById("sysRulesFileInput").onchange = (ev) => {
       const f = ev.target.files?.[0];
@@ -2535,7 +2806,7 @@
       document.getElementById("sysPromptDocType").value = "Kế hoạch";
       document.getElementById("sysPromptSuffix").value = "KH-PCĐT";
       document.getElementById("sysPromptDirective").value = "";
-      document.getElementById("sysPromptSystem").value = "Vai trò: Bạn là chuyên viên tham mưu Công ty Điện lực Đồng Tháp.\nNhiệm vụ: ";
+      document.getElementById("sysPromptSystem").value = "Vai trò: Bạn là chuyên viên tham mưu Đơn vị.\nNhiệm vụ: ";
       document.getElementById("sysPromptTitle").focus();
       setStatus("Nhập thông tin Mẫu Prompt mới rồi bấm 'Lưu mẫu Prompt'.");
     };
@@ -2581,7 +2852,7 @@
       sysPromptsDraft = await PCDT.AiComposerEngine.resetDefaultPromptTemplates();
       await PCDT.AiComposerEngine.savePromptTemplates(sysPromptsDraft);
       renderPromptLibraryList();
-      setStatus("↺ Đã khôi phục 12 Mẫu Prompt mặc định PC Đồng Tháp.");
+      setStatus("↺ Đã khôi phục 12 Mẫu Prompt mặc định Đơn vị.");
     };
 
     // Tab 5 - Card 6: Bảo mật Ẩn danh 7 lớp

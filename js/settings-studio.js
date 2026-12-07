@@ -228,7 +228,7 @@
     document.getElementById("uMa").value = u.ma_don_vi || "";
     document.getElementById("uParent").value = u.co_quan_cap_tren || "";
     document.getElementById("uAgency").value = u.don_vi_ban_hanh || "";
-    document.getElementById("uDiaDanh").value = u.dia_danh || "Đồng Tháp";
+    document.getElementById("uDiaDanh").value = u.dia_danh || "Địa danh";
     document.getElementById("uSep").value = u.dau_phan_cach || "line";
     document.getElementById("uCodeCv").value = u.ky_hieu_cong_van || "";
     document.getElementById("uCodeLoai").value = u.ky_hieu_co_ten_loai || "";
@@ -249,7 +249,7 @@
     u.ma_don_vi = document.getElementById("uMa").value.trim();
     u.co_quan_cap_tren = document.getElementById("uParent").value.trim();
     u.don_vi_ban_hanh = document.getElementById("uAgency").value.trim();
-    u.dia_danh = document.getElementById("uDiaDanh").value.trim() || "Đồng Tháp";
+    u.dia_danh = document.getElementById("uDiaDanh").value.trim() || "Địa danh";
     u.dau_phan_cach = document.getElementById("uSep").value || "line";
     u.ky_hieu_cong_van = document.getElementById("uCodeCv").value.trim();
     u.ky_hieu_co_ten_loai = document.getElementById("uCodeLoai").value.trim();
@@ -559,9 +559,9 @@
         khoi,
         cap: khoi === "pcdt" ? "unit" : "branch",
         ma_don_vi: "dv_" + Date.now().toString(36),
-        co_quan_cap_tren: khoi === "pcdt" ? "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" : "",
+        co_quan_cap_tren: khoi === "pcdt" ? "ĐƠN VỊ MẪU" : "",
         don_vi_ban_hanh: "ĐƠN VỊ MỚI",
-        dia_danh: "Đồng Tháp",
+        dia_danh: "Địa danh",
         dau_phan_cach: khoi === "doan" ? "***" : khoi === "dang" ? "*" : "line",
         ky_hieu_cong_van: "",
         ky_hieu_co_ten_loai: "",

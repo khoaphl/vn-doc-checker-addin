@@ -91,7 +91,7 @@
   }
 
   async function persistCurrentTeamOrderPrefs(showFeedback = false) {
-    if (stdOrgGroup !== "team" || !stdUnitId || !PCDT.saveTeamSignatureConfigAndPersist) return false;
+    if ((stdOrgGroup !== "team" && stdLevelId !== "team") || !stdUnitId || !PCDT.saveTeamSignatureConfigAndPersist) return false;
     const res = await PCDT.saveTeamSignatureConfigAndPersist(stdUnitId, {
       layout: stdTeamLayout,
       showHeading: stdTeamShowHeading,
@@ -115,13 +115,13 @@
       { label: "↩️ Ở lại", value: "stay", className: "btn" },
       { label: galDirty ? "🚪 Thoát không lưu" : "🚪 Đóng cửa sổ", value: "discard", className: galDirty ? "btn btn-remove-row" : "btn btn-primary" }
     ];
-    if (galDirty && stdOrgGroup === "team") {
+    if (galDirty && (stdOrgGroup === "team" || stdLevelId === "team")) {
       buttons.push({ label: "💾 Lưu vị trí Tổ & Thoát", value: "save", className: "btn btn-primary" });
     }
     const choice = await openGalModal({
       title: galDirty ? "⚠️ Bạn có thay đổi chưa lưu" : "Đóng Thư viện Mẫu",
       message: galDirty
-        ? (stdOrgGroup === "team"
+        ? ((stdOrgGroup === "team" || stdLevelId === "team")
             ? "Bạn đã chỉnh sửa thứ tự/thành viên hoặc bố cục của Tổ nhưng chưa lưu hoặc chèn vào Word.\nBạn muốn xử lý thế nào?"
             : "Bạn đang chỉnh sửa biểu mẫu chưa chèn vào Word.\nBạn có muốn thoát không?")
         : "Bạn có chắc chắn muốn đóng cửa sổ này?",
@@ -562,8 +562,7 @@
     if (unitLbl) unitLbl.textContent = orgGrp === "pcdt" ? "Phòng / Đơn vị soạn thảo:" : "Đơn vị ban hành:";
 
     const def = PCDT.getProfileDefinition ? PCDT.getProfileDefinition(stdProfileId) : { levels: [{ id: "company", label: "Cấp Công ty" }] };
-    // Lọc bỏ "team" khỏi dropdown cấp của tab Chuyên môn vì đã có nút tab riêng "Các Tổ trực thuộc"
-    const levels = (def.levels || []).filter((l) => l.id !== "team");
+    const levels = (def.levels || []).slice();
     lvlSel.innerHTML = "";
     levels.forEach((l) => {
       const opt = document.createElement("option");
@@ -676,7 +675,7 @@
     const container = document.getElementById("stdTeamSignListContainer");
     if (!wrap || !container) return;
 
-    const isTeamSignMode = stdOrgGroup === "team" && mode !== "header" && !(selectedCode === "BM12" && mode !== "signature");
+    const isTeamSignMode = (stdOrgGroup === "team" || stdLevelId === "team") && mode !== "header" && !(selectedCode === "BM12" && mode !== "signature");
     wrap.style.display = isTeamSignMode ? "block" : "none";
     if (regWrap && mode !== "header" && !(selectedCode === "BM12" && mode !== "signature")) {
       regWrap.style.display = isTeamSignMode ? "none" : "block";
@@ -911,7 +910,7 @@
   }
 
   function collectActiveTeamSignersForWord() {
-    if (stdOrgGroup !== "team") return null;
+    if (stdOrgGroup !== "team" && stdLevelId !== "team") return null;
     const active = stdTeamSignMembers
       .filter((m) => m.checked && (String(m.wordTitle || "").trim() || String(m.name || "").trim()))
       .map((m) => ({
@@ -1054,7 +1053,7 @@
     });
     populateStdLevelsForGroup(stdOrgGroup, preferredLevel);
     populateStdUnits(stdProfileId, stdLevelId, preferredUnit);
-    if (stdOrgGroup === "team") {
+    if (stdOrgGroup === "team" || stdLevelId === "team") {
       loadTeamSignMembersFromDirectory(stdUnitId);
     } else {
       stdTeamSignMembers = [];
@@ -1406,7 +1405,7 @@
 
   function buildStandardSigPreviewHtml(recTxt) {
     const recBlock = `<div style="font-size:11.5px;text-align:left;padding:4px 6px;"><strong><em>Nơi nhận:</em></strong><br/>${esc(recTxt).replace(/\r?\n/g, "<br/>")}</div>`;
-    if (stdOrgGroup === "team") {
+    if (stdOrgGroup === "team" || stdLevelId === "team") {
       const teamCfg = collectActiveTeamSignersForWord();
       if (!teamCfg || !teamCfg.members || teamCfg.members.length === 0) {
         return `<div style="margin-top:8px;border-top:1px dotted #cbd5e1;padding-top:6px;text-align:center;color:#94a3b8;font-style:italic;">(Tích chọn ít nhất 1 thành viên Tổ để hiển thị khối chữ ký)</div>`;
@@ -1485,7 +1484,7 @@
       prevEl.innerHTML =
         `<div style="display:flex;justify-content:space-between;gap:14px;">` +
         `<div style="text-align:center;flex:1;">${formatParentLinesHtml(info.parentAgency || "")}${formatIssuingAgencyHtml(info.agencyName || "")}<div style="margin-top:4px;">Số: .../${esc(info.codeSuffix || "")}</div>${vvHtml}</div>` +
-        `<div style="text-align:center;flex:1;"><strong>${esc(def.mottoTop)}</strong>${def.mottoSub ? `<div><strong>${esc(def.mottoSub)}</strong></div>` : ""}<div style="margin-top:6px;font-style:italic;">${esc(info.location || "Đồng Tháp")}, ngày ... tháng ... năm ...</div></div>` +
+        `<div style="text-align:center;flex:1;"><strong>${esc(def.mottoTop)}</strong>${def.mottoSub ? `<div><strong>${esc(def.mottoSub)}</strong></div>` : ""}<div style="margin-top:6px;font-style:italic;">${esc(info.location || "Địa danh")}, ngày ... tháng ... năm ...</div></div>` +
         `</div>`;
       return;
     }
@@ -1505,7 +1504,7 @@
       const isBM19 = selectedCode === "BM19";
       const activeDepts = (isBM19 ? intDeptsList.slice(0, 1) : intDeptsList).map(resolveDeptItemForWord);
       const primary = activeDepts[0];
-      const parentCty = (PCDT.getAgencyNameByLevelFromHierarchy && PCDT.getAgencyNameByLevelFromHierarchy("pcdt", 3)) || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP";
+      const parentCty = (PCDT.getAgencyNameByLevelFromHierarchy && PCDT.getAgencyNameByLevelFromHierarchy("pcdt", 3)) || "ĐƠN VỊ MẪU";
 
       let html =
         `<div style="display:flex;justify-content:space-between;gap:12px;">` +
@@ -1514,7 +1513,7 @@
         `</div>`;
 
       if (!isBM19) {
-        html += `<div style="text-align:center;margin-top:8px;"><strong>${esc(intDocHeading)}</strong><div><strong>Về việc <span class="ph-red">[Trích yếu nội dung trình / báo cáo]</span></strong></div><em>Kính gửi: Giám đốc Công ty Điện lực Đồng Tháp</em></div>`;
+        html += `<div style="text-align:center;margin-top:8px;"><strong>${esc(intDocHeading)}</strong><div><strong>Về việc <span class="ph-red">[Trích yếu nội dung trình / báo cáo]</span></strong></div><em>Kính gửi: Giám đốc Đơn vị</em></div>`;
       }
 
       const recHtml = `<div style="font-size:11.5px;text-align:left;padding:4px 6px;"><strong><em>Nơi nhận:</em></strong><br/>- Như trên;<br/>- Lưu: ${esc(activeDepts.map((d) => d.code).join(", "))}.</div>`;
@@ -1685,7 +1684,7 @@
   }
 
   async function buildStandardSignerPayloadAndSaveManual() {
-    if (stdOrgGroup === "team") {
+    if (stdOrgGroup === "team" || stdLevelId === "team") {
       // Tự động lưu nhớ vị trí, đề mục & kiểu bố cục của Tổ này cho những lần sau
       await persistCurrentTeamOrderPrefs(false);
       const teamCfg = collectActiveTeamSignersForWord();
@@ -1878,8 +1877,9 @@
     const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
     const homeSlug = String((activeRole && activeRole.unitId) || userProf.defaultUnitId || "vp").replace(/^dept_/i, "");
     const defaultRole = APPROVER_ROLES.find((r) => normText(r) === normText(userProf.defaultApprovalRole)) || "Giám đốc";
-    const initOrgGroup = activeRole ? activeRole.orgGroup : (userProf.defaultLevel === "team" ? "team" : (userProf.defaultProfileId || "pcdt"));
-    const initLevel = activeRole ? activeRole.level : (userProf.defaultLevel || "company");
+    const rawOrgGroup = activeRole ? activeRole.orgGroup : (userProf.defaultProfileId || "pcdt");
+    const initOrgGroup = rawOrgGroup === "team" ? "pcdt" : rawOrgGroup;
+    const initLevel = activeRole ? (activeRole.orgGroup === "team" ? "team" : activeRole.level) : (userProf.defaultLevel || "company");
     const initUnit = activeRole ? activeRole.unitId : (userProf.defaultUnitId || "vp");
 
     function renderGalUserRoleBar() {
@@ -1941,7 +1941,53 @@
     intSpecialistName = (userProf.userName || "").trim() || loadSavedSpecialistName();
     intApproversList = [createApproverItem(defaultRole)];
 
-    // Events: 5 nhóm tổ chức pill bar
+    // Events: 5 nhóm tổ chức pill bar + 2 nút Phạm vi văn bản (Đi bên ngoài / Nội bộ)
+    const syncStdScopeButtons = (scope) => {
+      const ext = document.getElementById("btnStdScopeExternal");
+      const intl = document.getElementById("btnStdScopeInternal");
+      if (ext) ext.classList.toggle("btn-primary", scope === "external");
+      if (intl) intl.classList.toggle("btn-primary", scope === "internal");
+    };
+    const applyStdScope = (scope) => {
+      syncStdScopeButtons(scope);
+      const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+      const rule = PCDT.resolveAllowedContextForRoleAndScope
+        ? PCDT.resolveAllowedContextForRoleAndScope(activeRole, scope, stdOrgGroup)
+        : { constrained: false };
+      if (scope === "external" && stdOrgGroup === "team") {
+        switchStdOrgGroup("pcdt", "company", "");
+        return;
+      }
+      const lvlSel = document.getElementById("stdLevelSel");
+      const opts = lvlSel ? Array.from(lvlSel.options).map((o) => o.value) : [];
+      const targetLvl =
+        rule.constrained && rule.allowedLevels && rule.allowedLevels.length && opts.includes(rule.allowedLevels[0])
+          ? rule.allowedLevels[0]
+          : scope === "external"
+            ? (opts.includes("company") ? "company" : opts[0])
+            : (opts.find((v) => v === "dept" || v === "branch") || opts[opts.length - 1]);
+      if (lvlSel && targetLvl && lvlSel.value !== targetLvl) {
+        lvlSel.value = targetLvl;
+        lvlSel.onchange({ target: lvlSel });
+      }
+      if (rule.constrained && rule.fixedUnitId) {
+        const unitSel = document.getElementById("stdUnitSel");
+        const cleanFix = String(rule.fixedUnitId).replace(/^dept_/i, "");
+        if (unitSel) {
+          const matchOpt = Array.from(unitSel.options).find((o) => o.value === rule.fixedUnitId || o.value === cleanFix);
+          if (matchOpt) {
+            unitSel.value = matchOpt.value;
+            unitSel.onchange({ target: unitSel });
+          }
+        }
+      }
+    };
+    if (document.getElementById("btnStdScopeExternal")) {
+      document.getElementById("btnStdScopeExternal").onclick = () => applyStdScope("external");
+    }
+    if (document.getElementById("btnStdScopeInternal")) {
+      document.getElementById("btnStdScopeInternal").onclick = () => applyStdScope("internal");
+    }
     document.querySelectorAll("#stdOrgGroupPills .grp-pill").forEach((btn) => {
       btn.onclick = () => switchStdOrgGroup(btn.getAttribute("data-grp"));
     });
@@ -1955,7 +2001,7 @@
     };
     document.getElementById("stdUnitSel").onchange = (e) => {
       stdUnitId = e.target.value;
-      if (stdOrgGroup === "team") {
+      if (stdOrgGroup === "team" || stdLevelId === "team") {
         loadTeamSignMembersFromDirectory(stdUnitId);
       }
       syncStdSignerRolesAndRecipients(true);
@@ -2095,12 +2141,15 @@
       };
     }
     if (document.getElementById("btnGalFullscreen")) {
+      const isFs = new URLSearchParams(window.location.search).get("fs") === "1";
+      if (isFs) document.getElementById("btnGalFullscreen").textContent = "❐ Thu gọn";
       document.getElementById("btnGalFullscreen").onclick = () => {
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-          else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-        } catch (_e) {}
-        sendToParent({ type: "TOGGLE_FULLSCREEN" });
+        if (!sendToParent({ type: "TOGGLE_FULLSCREEN" })) {
+          try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+            else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+          } catch (_e) {}
+        }
       };
     }
 

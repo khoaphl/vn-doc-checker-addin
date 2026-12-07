@@ -319,33 +319,146 @@ window.PCDT = window.PCDT || {};
   // =========================================================================
   // 4. ĐÁNH SỐ TRANG CHUẨN NĐ 30 (GIỮA LỀ TRÊN HEADER, ẨN TRANG 1)
   // =========================================================================
-  function buildPageNumberOoxml(fontSizePt = 13) {
+  function buildPageNumberOoxml(fontSizePt = 13, jcVal = "center", opts = {}) {
     const szHalfPt = Math.round(fontSizePt * 2);
-    return `<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"><pkg:xmlData><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="${szHalfPt}"/><w:szCs w:val="${szHalfPt}"/></w:rPr><w:t>2</w:t></w:r></w:fldSimple></w:p></w:body></w:document></pkg:xmlData></pkg:part></pkg:package>`;
+    const jc = jcVal === "right" ? "right" : "center";
+    const rPrXml = `<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="${szHalfPt}"/><w:szCs w:val="${szHalfPt}"/></w:rPr>`;
+    let innerXml = "";
+    const isSimplePage =
+      opts.mode !== "from_page" ||
+      (Number(opts.startPage) <= 2 && opts.matchPageOrder);
+    if (!isSimplePage) {
+      const startPage = Math.max(1, parseInt(opts.startPage, 10) || 2);
+      const startNum = opts.matchPageOrder ? startPage : Math.max(1, parseInt(opts.startNum, 10) || 1);
+      const offset = startNum - startPage;
+      const fldRun = (instr) => `<w:r>${rPrXml}<w:instrText xml:space="preserve">${instr}</w:instrText></w:r>`;
+      const fldBegin = `<w:r>${rPrXml}<w:fldChar w:fldCharType="begin"/></w:r>`;
+      const fldSep = `<w:r>${rPrXml}<w:fldChar w:fldCharType="separate"/></w:r>`;
+      const fldEnd = `<w:r>${rPrXml}<w:fldChar w:fldCharType="end"/></w:r>`;
+      const pageFld = `${fldBegin}${fldRun(" PAGE ")}${fldSep}<w:r>${rPrXml}<w:t>${startPage}</w:t></w:r>${fldEnd}`;
+      const trueBranch = offset === 0
+        ? pageFld
+        : `${fldBegin}${fldRun(" = ")}${pageFld}${fldRun(` ${offset > 0 ? "+" : "-"} ${Math.abs(offset)} `)}${fldSep}<w:r>${rPrXml}<w:t>${startNum}</w:t></w:r>${fldEnd}`;
+      innerXml =
+        `${fldBegin}${fldRun(" IF ")}${pageFld}${fldRun(` >= ${startPage} "`)}${trueBranch}${fldRun('" "" ')}${fldSep}` +
+        `<w:r>${rPrXml}<w:t>${startNum}</w:t></w:r>${fldEnd}`;
+    } else {
+      innerXml = `<w:fldSimple w:instr=" PAGE "><w:r>${rPrXml}<w:t>2</w:t></w:r></w:fldSimple>`;
+    }
+    return `<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-officedocument.relationships+xml"><pkg:xmlData><Relationships xmlns="http://schemas.microsoft.com/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"><pkg:xmlData><w:document xmlns:w="http://schemas.microsoft.com/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:jc w:val="${jc}"/></w:pPr>${innerXml}</w:p></w:body></w:document></pkg:xmlData></pkg:part></pkg:package>`;
   }
 
+
   async function applyPageNumbersND30() {
+    return applyPageNumbersCustom({ mode: "from_start", hideFirstPage: true, position: "top_center" });
+  }
+
+  async function applyPageNumbersCustom(opts = {}) {
     try {
       await Word.run(async (context) => {
         const defaults = PCDT.getND30Defaults ? PCDT.getND30Defaults() : { fontSize: 13 };
         const pageNumSize = defaults.fontSize || 13;
+        const position = opts.position || "top_center";
+        const jcVal = position === "bottom_right" ? "right" : "center";
+        const isTop = position === "top_center";
+        const isFromStart = opts.mode !== "from_page";
+        const startPage = Math.max(1, parseInt(opts.startPage, 10) || 2);
+        const hideFirst = isFromStart ? opts.hideFirstPage !== false : startPage >= 2;
+
         const sections = context.document.sections;
         sections.load("items");
         await context.sync();
 
-        const ooxml = buildPageNumberOoxml(pageNumSize);
-        sections.items.forEach((sec) => {
-          sec.differentFirstPageHeaderFooter = true;
-          const header = sec.getHeader(Word.HeaderFooterType.primary);
-          header.clear();
-          header.insertOoxml(ooxml, Word.InsertLocation.replace);
-        });
+        const ooxml = buildPageNumberOoxml(pageNumSize, jcVal, opts);
+        const simpleOoxml = buildPageNumberOoxml(pageNumSize, jcVal, { mode: "from_start" });
+        const secList = sections.items || [];
 
+        for (let i = 0; i < secList.length; i++) {
+          const sec = secList[i];
+          try {
+            sec.differentFirstPageHeaderFooter = hideFirst;
+            await context.sync();
+          } catch (_eProp) {}
+
+          const target = isTop
+            ? sec.getHeader(Word.HeaderFooterType.primary)
+            : sec.getFooter(Word.HeaderFooterType.primary);
+
+          try {
+            target.clear();
+            await context.sync();
+          } catch (_eClr) {}
+
+          let inserted = false;
+          for (const loc of [Word.InsertLocation.replace, Word.InsertLocation.start, Word.InsertLocation.end]) {
+            try {
+              target.insertOoxml(ooxml, loc);
+              await context.sync();
+              inserted = true;
+              break;
+            } catch (_eIns) {}
+          }
+          if (!inserted && ooxml !== simpleOoxml) {
+            try {
+              target.insertOoxml(simpleOoxml, Word.InsertLocation.replace);
+              await context.sync();
+              inserted = true;
+            } catch (_eSim) {}
+          }
+          if (!inserted) {
+            // Fallback cuối cùng dùng API insertField thuần của Word nếu OOXML bị chặn
+            const p = target.insertParagraph("", Word.InsertLocation.start);
+            p.alignment = position === "bottom_right" ? Word.Alignment.right : Word.Alignment.centered;
+            p.font.name = "Times New Roman";
+            p.font.size = pageNumSize;
+            const rng = p.getRange(Word.RangeLocation.end);
+            if (typeof rng.insertField === "function" && Word.FieldType && Word.FieldType.page) {
+              rng.insertField(Word.InsertLocation.replace, Word.FieldType.page);
+            }
+            await context.sync();
+          }
+
+          // Dọn lề đối diện ở lượt riêng
+          try {
+            const opposite = isTop
+              ? sec.getFooter(Word.HeaderFooterType.primary)
+              : sec.getHeader(Word.HeaderFooterType.primary);
+            opposite.clear();
+            await context.sync();
+          } catch (_eOpp) {}
+        }
+
+        const posLabel = isTop ? "giữa lề trên" : position === "bottom_right" ? "phải lề dưới" : "giữa lề dưới";
+        PCDT.setStatus(`✅ Đã áp dụng đánh số trang (${posLabel}, Times New Roman ${pageNumSize}pt).`);
+      });
+      try { localStorage.setItem("pcdt_pn_result", JSON.stringify({ ok: true })); } catch (_e) {}
+      return { ok: true };
+    } catch (err) {
+      const detail = err && err.debugInfo && err.debugInfo.errorLocation ? ` (${err.debugInfo.errorLocation})` : "";
+      const msg = (err && err.message ? err.message : String(err)) + detail;
+      PCDT.setStatus("Lỗi khi đánh số trang: " + msg);
+      try { localStorage.setItem("pcdt_pn_result", JSON.stringify({ ok: false, error: msg })); } catch (_e) {}
+      return { ok: false, error: msg };
+    }
+  }
+
+  async function removePageNumbers() {
+    try {
+      await Word.run(async (context) => {
+        const sections = context.document.sections;
+        sections.load("items");
         await context.sync();
-        PCDT.setStatus(`✅ Đã đánh số trang chuẩn NĐ 30 (giữa lề trên, Times New Roman ${pageNumSize}pt, tự ẩn trang 1).`);
+        sections.items.forEach((sec) => {
+          sec.getHeader(Word.HeaderFooterType.primary).clear();
+          sec.getFooter(Word.HeaderFooterType.primary).clear();
+          sec.getHeader(Word.HeaderFooterType.firstPage).clear();
+          sec.getFooter(Word.HeaderFooterType.firstPage).clear();
+        });
+        await context.sync();
+        PCDT.setStatus("🗑️ Đã bỏ toàn bộ đánh số trang trong văn bản.");
       });
     } catch (err) {
-      PCDT.setStatus("Lỗi khi đánh số trang NĐ 30: " + err.message);
+      PCDT.setStatus("Lỗi khi bỏ đánh số trang: " + err.message);
     }
   }
 
@@ -511,25 +624,75 @@ window.PCDT = window.PCDT || {};
     return out.slice(data.length);
   }
 
-  // Bảng cấu hình QR Version 1..8 (ECC Level L - tối ưu dung lượng URL/chữ ngắn)
-  // [version, dataCodewords, ecPerBlock, numBlocks, alignPositions]
-  const QR_VERSIONS_L = [
-    [1, 19, 7, 1, []],
-    [2, 34, 10, 1, [6, 18]],
-    [3, 55, 15, 1, [6, 22]],
-    [4, 80, 20, 1, [6, 26]],
-    [5, 108, 26, 1, [6, 30]],
-    [6, 136, 18, 2, [6, 34]],
-    [7, 156, 20, 2, [6, 22, 38]],
-    [8, 194, 24, 2, [6, 24, 42]]
-  ];
+  // Bảng cấu hình QR Version 1..8 cho 4 mức ECC (L/M/Q/H)
+  const QR_SPEC_BY_ECC = {
+    L: {
+      fmt: 0x77c4,
+      versions: [
+        [1, 19, 7, 1, 19, 0, 0, []],
+        [2, 34, 10, 1, 34, 0, 0, [6, 18]],
+        [3, 55, 15, 1, 55, 0, 0, [6, 22]],
+        [4, 80, 20, 1, 80, 0, 0, [6, 26]],
+        [5, 108, 26, 1, 108, 0, 0, [6, 30]],
+        [6, 136, 18, 2, 68, 0, 0, [6, 34]],
+        [7, 156, 20, 2, 78, 0, 0, [6, 22, 38]],
+        [8, 194, 24, 2, 97, 0, 0, [6, 24, 42]]
+      ]
+    },
+    M: {
+      fmt: 0x5412,
+      versions: [
+        [1, 16, 10, 1, 16, 0, 0, []],
+        [2, 28, 16, 1, 28, 0, 0, [6, 18]],
+        [3, 44, 26, 1, 44, 0, 0, [6, 22]],
+        [4, 64, 18, 2, 32, 0, 0, [6, 26]],
+        [5, 86, 24, 2, 43, 0, 0, [6, 30]],
+        [6, 108, 16, 4, 27, 0, 0, [6, 34]],
+        [7, 124, 18, 4, 31, 0, 0, [6, 22, 38]],
+        [8, 154, 22, 2, 38, 2, 39, [6, 24, 42]]
+      ]
+    },
+    Q: {
+      fmt: 0x355f,
+      versions: [
+        [1, 13, 13, 1, 13, 0, 0, []],
+        [2, 22, 22, 1, 22, 0, 0, [6, 18]],
+        [3, 34, 18, 2, 17, 0, 0, [6, 22]],
+        [4, 48, 26, 2, 24, 0, 0, [6, 26]],
+        [5, 62, 18, 2, 15, 2, 16, [6, 30]],
+        [6, 76, 24, 4, 19, 0, 0, [6, 34]],
+        [7, 88, 18, 2, 14, 4, 15, [6, 22, 38]],
+        [8, 110, 22, 4, 18, 2, 19, [6, 24, 42]]
+      ]
+    },
+    H: {
+      fmt: 0x1689,
+      versions: [
+        [1, 9, 17, 1, 9, 0, 0, []],
+        [2, 16, 28, 1, 16, 0, 0, [6, 18]],
+        [3, 26, 22, 2, 13, 0, 0, [6, 22]],
+        [4, 36, 16, 4, 9, 0, 0, [6, 26]],
+        [5, 46, 22, 2, 11, 2, 12, [6, 30]],
+        [6, 60, 28, 4, 15, 0, 0, [6, 34]],
+        [7, 66, 26, 4, 13, 1, 14, [6, 22, 38]],
+        [8, 86, 26, 4, 14, 2, 15, [6, 24, 42]]
+      ]
+    }
+  };
 
-  function generateQrMatrix(text) {
+  function generateQrMatrix(text, eccLevel = "M") {
+    const eccKey = QR_SPEC_BY_ECC[eccLevel] ? eccLevel : "M";
+    const spec = QR_SPEC_BY_ECC[eccKey];
     const bytes = Array.from(new TextEncoder().encode(String(text || "")));
-    const verInfo = QR_VERSIONS_L.find((v) => bytes.length + 2 <= v[1]);
+    let verInfo = spec.versions.find((v) => bytes.length + 2 <= v[1]);
+    let usedSpec = spec;
+    if (!verInfo && eccKey !== "L") {
+      usedSpec = QR_SPEC_BY_ECC.L;
+      verInfo = usedSpec.versions.find((v) => bytes.length + 2 <= v[1]);
+    }
     if (!verInfo) throw new Error("Nội dung quá dài cho QR Offline (tối đa ~190 byte).");
 
-    const [version, dataCw, ecPerBlock, numBlocks, alignPos] = verInfo;
+    const [version, dataCw, ecPerBlock, b1Count, b1Size, b2Count, b2Size, alignPos] = verInfo;
     const size = version * 4 + 17;
 
     // 1. Tạo bitstream (Mode Byte = 0100, Length 8-bit)
@@ -558,20 +721,30 @@ window.PCDT = window.PCDT || {};
     }
 
     // 2. Chia block + tính Reed-Solomon ECC + trộn xen kẽ
-    const blockSize = Math.floor(dataCw / numBlocks);
     const dataBlocks = [];
     const ecBlocks = [];
-    for (let b = 0; b < numBlocks; b++) {
-      const slice = codewords.slice(b * blockSize, (b + 1) * blockSize);
+    let offset = 0;
+    for (let b = 0; b < b1Count; b++) {
+      const slice = codewords.slice(offset, offset + b1Size);
+      offset += b1Size;
       dataBlocks.push(slice);
       ecBlocks.push(rsEncode(slice, ecPerBlock));
     }
+    for (let b = 0; b < b2Count; b++) {
+      const slice = codewords.slice(offset, offset + b2Size);
+      offset += b2Size;
+      dataBlocks.push(slice);
+      ecBlocks.push(rsEncode(slice, ecPerBlock));
+    }
+    const maxDataLen = Math.max(b1Size, b2Size);
     const finalBytes = [];
-    for (let i = 0; i < blockSize; i++) {
-      for (let b = 0; b < numBlocks; b++) finalBytes.push(dataBlocks[b][i]);
+    for (let i = 0; i < maxDataLen; i++) {
+      for (let b = 0; b < dataBlocks.length; b++) {
+        if (i < dataBlocks[b].length) finalBytes.push(dataBlocks[b][i]);
+      }
     }
     for (let i = 0; i < ecPerBlock; i++) {
-      for (let b = 0; b < numBlocks; b++) finalBytes.push(ecBlocks[b][i]);
+      for (let b = 0; b < ecBlocks.length; b++) finalBytes.push(ecBlocks[b][i]);
     }
 
     // 3. Khởi tạo ma trận & đặt finder/alignment/timing patterns
@@ -664,8 +837,8 @@ window.PCDT = window.PCDT || {};
       upward = !upward;
     }
 
-    // 5. Ghi 15-bit Format Info cho ECC Level L (01) + Mask 0 (000) -> 0x77c4
-    const fmt = 0x77c4;
+    // 5. Ghi 15-bit Format Info cho ECC Level + Mask 0 (000)
+    const fmt = usedSpec.fmt;
     for (let i = 0; i <= 5; i++) setMod(8, i, (fmt >> (14 - i)) & 1, true);
     setMod(8, 7, (fmt >> 8) & 1, true);
     setMod(8, 8, (fmt >> 7) & 1, true);
@@ -678,27 +851,146 @@ window.PCDT = window.PCDT || {};
     return grid;
   }
 
-  function renderQrToCanvasDataUrl(text, opts = {}) {
-    const matrix = generateQrMatrix(text);
+  function isFinderModule(r, c, size) {
+    return (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, rad) {
+    const r = Math.min(rad, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawFinderEye(ctx, r0, c0, quiet, ps, eyeStyle, fgColor, bgColor, transparentBg) {
+    const x = (c0 + quiet) * ps;
+    const y = (r0 + quiet) * ps;
+    const outer = 7 * ps;
+    const inner = 5 * ps;
+    const core = 3 * ps;
+
+    ctx.fillStyle = fgColor;
+    if (eyeStyle === "circle") {
+      ctx.beginPath();
+      ctx.arc(x + outer / 2, y + outer / 2, outer / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = transparentBg ? "#ffffff" : bgColor;
+      ctx.beginPath();
+      ctx.arc(x + outer / 2, y + outer / 2, inner / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = fgColor;
+      ctx.beginPath();
+      ctx.arc(x + outer / 2, y + outer / 2, core / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    if (eyeStyle === "rounded") {
+      drawRoundedRectPath(ctx, x, y, outer, outer, ps * 1.6);
+      ctx.fill();
+      ctx.fillStyle = transparentBg ? "#ffffff" : bgColor;
+      drawRoundedRectPath(ctx, x + ps, y + ps, inner, inner, ps * 1.1);
+      ctx.fill();
+      ctx.fillStyle = fgColor;
+      drawRoundedRectPath(ctx, x + 2 * ps, y + 2 * ps, core, core, ps * 0.8);
+      ctx.fill();
+      return;
+    }
+    ctx.fillRect(x, y, outer, outer);
+    ctx.fillStyle = transparentBg ? "#ffffff" : bgColor;
+    ctx.fillRect(x + ps, y + ps, inner, inner);
+    ctx.fillStyle = fgColor;
+    ctx.fillRect(x + 2 * ps, y + 2 * ps, core, core);
+  }
+
+  function renderQrCustomInfo(text, opts = {}) {
+    const matrix = generateQrMatrix(text, opts.ecc || "M");
     const size = matrix.length;
     const quiet = 3;
-    const pixelScale = opts.scale || 8;
-    const dim = (size + quiet * 2) * pixelScale;
+    const ps = opts.scale || 12;
+    const dim = (size + quiet * 2) * ps;
     const canvas = document.createElement("canvas");
     canvas.width = dim;
     canvas.height = dim;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = opts.bgColor || "#ffffff";
-    ctx.fillRect(0, 0, dim, dim);
-    ctx.fillStyle = opts.fgColor || "#000000";
+    const transparentBg = Boolean(opts.transparentBg);
+    const bgColor = opts.bgColor || "#ffffff";
+    const fgColor = opts.fgColor || "#000000";
+    const pixelStyle = opts.pixelStyle || "square";
+    const eyeStyle = opts.eyeStyle || "square";
+
+    if (!transparentBg) {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, dim, dim);
+    }
+
+    drawFinderEye(ctx, 0, 0, quiet, ps, eyeStyle, fgColor, bgColor, transparentBg);
+    drawFinderEye(ctx, 0, size - 7, quiet, ps, eyeStyle, fgColor, bgColor, transparentBg);
+    drawFinderEye(ctx, size - 7, 0, quiet, ps, eyeStyle, fgColor, bgColor, transparentBg);
+
+    ctx.fillStyle = fgColor;
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        if (matrix[r][c]) {
-          ctx.fillRect((c + quiet) * pixelScale, (r + quiet) * pixelScale, pixelScale, pixelScale);
+        if (!matrix[r][c] || isFinderModule(r, c, size)) continue;
+        const x = (c + quiet) * ps;
+        const y = (r + quiet) * ps;
+        if (pixelStyle === "dot") {
+          ctx.beginPath();
+          ctx.arc(x + ps / 2, y + ps / 2, ps * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pixelStyle === "rounded") {
+          drawRoundedRectPath(ctx, x + ps * 0.06, y + ps * 0.06, ps * 0.88, ps * 0.88, ps * 0.28);
+          ctx.fill();
+        } else {
+          ctx.fillRect(x, y, ps, ps);
         }
       }
     }
-    return canvas.toDataURL("image/png");
+    return { dataUrl: canvas.toDataURL("image/png"), width: dim, height: dim };
+  }
+
+  function renderQrToCanvasDataUrl(text, opts = {}) {
+    return renderQrCustomInfo(text, opts).dataUrl;
+  }
+
+  async function insertCustomQrToWord({ dataUrl, sizeCm = 2.5 }) {
+    try {
+      const base64 = String(dataUrl || "").replace(/^data:image\/png;base64,/, "");
+      if (!base64) return;
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        const pic = sel.insertInlinePictureFromBase64(base64, Word.InsertLocation.after);
+        const pxPt = Math.round((parseFloat(sizeCm) || 2.5) * 28.3465);
+        pic.width = pxPt;
+        pic.height = pxPt;
+        await context.sync();
+        PCDT.setStatus(`✅ Đã chèn mã QR Code (${sizeCm} × ${sizeCm} cm) vào Word!`);
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi khi chèn mã QR Code: " + err.message);
+    }
+  }
+
+  async function getWordSelectionText() {
+    try {
+      let out = "";
+      await Word.run(async (context) => {
+        const sel = context.document.getSelection();
+        sel.load("text");
+        await context.sync();
+        out = String(sel.text || "").trim();
+      });
+      return out;
+    } catch (_e) {
+      return "";
+    }
   }
 
   async function insertQrCodeToWord(text, sizeCm = 3.0, fgColor = "#000000") {
@@ -811,10 +1103,15 @@ window.PCDT = window.PCDT || {};
   PCDT.convertDocumentLegacyFonts = convertDocumentLegacyFonts;
   PCDT.cleanMarkdownAndBlankLines = cleanMarkdownAndBlankLines;
   PCDT.applyPageNumbersND30 = applyPageNumbersND30;
+  PCDT.applyPageNumbersCustom = applyPageNumbersCustom;
+  PCDT.removePageNumbers = removePageNumbers;
   PCDT.applyVietnamesePointNumbering = applyVietnamesePointNumbering;
   PCDT.condenseSelectedParagraph = condenseSelectedParagraph;
   PCDT.deleteCommentsInWord = deleteCommentsInWord;
   PCDT.generateQrMatrix = generateQrMatrix;
   PCDT.renderQrToCanvasDataUrl = renderQrToCanvasDataUrl;
+  PCDT.renderQrCustomInfo = renderQrCustomInfo;
   PCDT.insertQrCodeToWord = insertQrCodeToWord;
+  PCDT.insertCustomQrToWord = insertCustomQrToWord;
+  PCDT.getWordSelectionText = getWordSelectionText;
 })(window.PCDT);

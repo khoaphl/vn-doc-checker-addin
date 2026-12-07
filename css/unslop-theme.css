@@ -1,0 +1,66 @@
+/* ==========================================================================
+   UNSLOP / FLUENT UI 2 DESIGN TOKENS & BASE OVERRIDES
+   PC Đồng Tháp Word Add-in — Offline-First, Zero External CDN
+   ========================================================================== */
+:root {
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --primary: #0F6CBD;
+  --primary-hover: #115EA3;
+  --primary-soft: #EBF3FC;
+  --primary-border: #B4D6FA;
+  --danger: #C4314B;
+  --danger-soft: #FDF2F4;
+  --success: #107C10;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-paper: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+html:not([data-theme]),
+html[data-theme="classic"] {
+  --ui-bg: var(--bg-app);
+  --ui-surface: var(--bg-surface);
+  --ui-border: var(--border-subtle);
+  --ui-primary: var(--primary);
+  --ui-primary-hover: var(--primary-hover);
+  --ui-text: var(--text-primary);
+  --ui-muted: var(--text-muted);
+  --ui-shadow: none;
+}
+
+body {
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+svg.ui-icon {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Fluent quiet chrome buttons */
+.btn-soft,
+.btn-ai-soft {
+  background: var(--primary-soft) !important;
+  color: var(--primary) !important;
+  border: 1px solid var(--primary-border) !important;
+}
+.btn-soft:hover,
+.btn-ai-soft:hover {
+  filter: brightness(0.97);
+}

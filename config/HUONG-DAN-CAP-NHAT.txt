@@ -8,7 +8,7 @@ Thư mục config\ gồm 2 tệp CSV (định dạng UTF-8 BOM, mở trực ti�
    - khoi                : Mã khối (chỉ dùng 1 trong 4 giá trị: pcdt | doan | dang | congdoan)
    - cap                 : Cấp ban hành (pcdt: company | dept | unit ; dang/doan/congdoan: company | branch)
    - ma_don_vi           : Mã duy nhất không dấu, không khoảng trắng (VD: dt, unit_dcl, doan_cty, chi_bo_1...)
-   - co_quan_cap_tren    : Tên cơ quan cấp trên trực tiếp (VD: ĐOÀN PHƯỜNG MỸ TRÀ, TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM)
+   - co_quan_cap_tren    : Tên cơ quan cấp trên trực tiếp (VD: ĐOÀN CẤP TRÊN, TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM)
    - don_vi_ban_hanh     : Tên đơn vị ban hành (dùng "..." ở cuối nếu là mẫu chung như "CHI BỘ ..." hoặc "BCH CHI ĐOÀN ...")
    - dia_danh            : Địa danh chuẩn ghi ở góc phải ngày tháng (VD: Mỹ Trà, Đồng Tháp, Cao Lãnh...)
    - dau_phan_cach       : Dấu phân cách dưới tên cơ quan:

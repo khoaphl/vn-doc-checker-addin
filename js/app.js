@@ -94,6 +94,16 @@ window.PCDT = window.PCDT || {};
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.onclick = () => switchTab(btn.getAttribute("data-tab"));
     });
+    const viewParam = (new URLSearchParams(window.location.search).get("view") || "home").toLowerCase();
+    const navTabs = document.getElementById("taskpaneNavTabs");
+    const focusBar = document.getElementById("taskpaneFocusBar");
+    if (navTabs) navTabs.style.display = "grid";
+    if (focusBar) focusBar.style.display = "none";
+    if (viewParam === "check") {
+      switchTab("panelCheck");
+    } else {
+      switchTab("panelFormat");
+    }
   }
 
   // --- Quản lý 10 Thẻ Pill Toggle Chuẩn hóa (v2.1) ---
@@ -448,7 +458,7 @@ window.PCDT = window.PCDT || {};
       unitId: document.getElementById("pcdtPresetSelect")?.value || "",
       parentAgency: getVal("profParentAgency"),
       agencyName: getVal("profAgencyName"),
-      location: getVal("profLocation") || "Đồng Tháp",
+      location: getVal("profLocation") || "Địa danh",
       codeSuffix: getVal("profCodeSuffix"),
       decisionSuffix: getVal("profDecisionSuffix"),
       authorityTitle: getVal("profAuthorityTitle"),
@@ -547,7 +557,14 @@ window.PCDT = window.PCDT || {};
         .map((r) => {
           const prefix = r.isPrimary ? "⭐ " : "";
           const code = r.saveCode ? ` (${r.saveCode})` : "";
-          return `<option value="${r.id}">${prefix}${r.roleTitle || r.unitId}${code}</option>`;
+          let unitName = r.unitName || "";
+          if (!unitName && PCDT.resolveIssuingInfo) {
+            try {
+              unitName = PCDT.resolveIssuingInfo(r.profileId || r.orgGroup || "pcdt", r.level || "company", r.unitId).agencyName || "";
+            } catch (_e) {}
+          }
+          const unitPart = unitName ? ` — ${unitName}` : "";
+          return `<option value="${r.id}">${prefix}${r.roleTitle || r.unitId}${unitPart}${code}</option>`;
         })
         .join("") + `<option value="__other__">✏️ Với vai trò khác...</option>`;
     sel.value = prof.customRoleActive ? "__other__" : active ? active.id : roles[0].id;
@@ -950,7 +967,7 @@ window.PCDT = window.PCDT || {};
     const tplSel = document.getElementById("tplDocTypeSelect");
     if (tplSel) {
       const prevTpl = tplSel.value;
-      tplSel.innerHTML = '<option value="3_CAN_CU">📌 3 Căn cứ nền tảng (CV 9975/PCĐT-VP)</option>';
+      tplSel.innerHTML = '<option value="3_CAN_CU">📌 3 Căn cứ nền tảng (Quy định hiện hành)</option>';
       types
         .filter((t) => t.ten_loai !== "Văn bản hành chính khác")
         .forEach((t, idx) => {
@@ -1081,11 +1098,12 @@ window.PCDT = window.PCDT || {};
     }
   }
 
-  function openTemplateGalleryDialog(mode = "gallery") {
+  function openTemplateGalleryDialog(mode = "gallery", isFull = false) {
     try {
       const safeMode = ["gallery", "internal", "approval", "header", "signature"].includes(mode) ? mode : "gallery";
-      const size = safeMode === "approval" || safeMode === "header" || safeMode === "signature" ? { height: 76, width: 64 } : { height: 84, width: 82 };
-      const url = new URL(`template-gallery.html?mode=${safeMode}&v=36`, window.location.href).href;
+      const baseSize = safeMode === "approval" || safeMode === "header" || safeMode === "signature" ? { height: 76, width: 64 } : { height: 84, width: 82 };
+      const size = isFull ? { height: 100, width: 100 } : baseSize;
+      const url = new URL(`template-gallery.html?mode=${safeMode}&fs=${isFull ? 1 : 0}&v=38`, window.location.href).href;
       Office.context.ui.displayDialogAsync(
         url,
         { ...size, displayInIframe: false },
@@ -1120,6 +1138,9 @@ window.PCDT = window.PCDT || {};
                 msg.blankLines || 11
               );
               try { dialog.close(); } catch (_e) {}
+            } else if (msg.type === "TOGGLE_FULLSCREEN") {
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => openTemplateGalleryDialog(safeMode, !isFull), 220);
             } else if (msg.type === "CLOSE_DIALOG") {
               try { dialog.close(); } catch (_e) {}
             }
@@ -1131,29 +1152,115 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  function openPageNumberDialog() {
+    try {
+      const url = new URL("page-number-dialog.html?v=42", window.location.href).href;
+      Office.context.ui.displayDialogAsync(url, { height: 70, width: 46, displayInIframe: false }, (res) => {
+        if (res.status !== Office.AsyncResultStatus.Succeeded) return;
+        const dlg = res.value;
+        dlg.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+          let msg = {};
+          try { msg = JSON.parse(arg.message || "{}"); } catch (_e) {}
+          if (msg.type === "APPLY_PAGE_NUMBERS") {
+            const out = PCDT.applyPageNumbersCustom
+              ? await PCDT.applyPageNumbersCustom(msg.options || {})
+              : { ok: false, error: "Chưa nạp applyPageNumbersCustom." };
+            if (out && out.ok) {
+              try { dlg.close(); } catch (_e) {}
+            } else {
+              try { localStorage.setItem("pcdt_pn_result", JSON.stringify(out)); } catch (_e) {}
+            }
+          } else if (msg.type === "REMOVE_PAGE_NUMBERS" && PCDT.removePageNumbers) {
+            await PCDT.removePageNumbers();
+            try { dlg.close(); } catch (_e) {}
+          } else if (msg.type === "CLOSE_DIALOG") {
+            try { dlg.close(); } catch (_e) {}
+          }
+        });
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi mở Thiết lập đánh số trang: " + err.message);
+    }
+  }
+
+  async function openMoneyDialog() {
+    try {
+      let sel = "";
+      if (PCDT.getWordSelectionText) sel = await PCDT.getWordSelectionText();
+      const q = sel ? `&amount=${encodeURIComponent(sel)}` : "";
+      const url = new URL(`money-dialog.html?v=41${q}`, window.location.href).href;
+      Office.context.ui.displayDialogAsync(url, { height: 38, width: 42, displayInIframe: false }, (res) => {
+        if (res.status !== Office.AsyncResultStatus.Succeeded) return;
+        const dlg = res.value;
+        dlg.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+          let msg = {};
+          try { msg = JSON.parse(arg.message || "{}"); } catch (_e) {}
+          if (msg.type === "APPLY_MONEY_TO_TEXT" && PCDT.convertSelectedVndToWords) {
+            await PCDT.convertSelectedVndToWords(msg.mode || "append");
+            try { dlg.close(); } catch (_e) {}
+          } else if (msg.type === "CLOSE_DIALOG") {
+            try { dlg.close(); } catch (_e) {}
+          }
+        });
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi mở Chuyển số tiền sang chữ: " + err.message);
+    }
+  }
+
+  async function openQrCustomDialog() {
+    try {
+      let sel = "";
+      if (PCDT.getWordSelectionText) sel = await PCDT.getWordSelectionText();
+      const q = sel ? `&text=${encodeURIComponent(sel)}` : "";
+      const url = new URL(`qr-dialog.html?v=41${q}`, window.location.href).href;
+      Office.context.ui.displayDialogAsync(url, { height: 78, width: 64, displayInIframe: false }, (res) => {
+        if (res.status !== Office.AsyncResultStatus.Succeeded) return;
+        const dlg = res.value;
+        dlg.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+          let msg = {};
+          try { msg = JSON.parse(arg.message || "{}"); } catch (_e) {}
+          if (msg.type === "INSERT_CUSTOM_QR" && PCDT.insertCustomQrToWord) {
+            await PCDT.insertCustomQrToWord({ dataUrl: msg.dataUrl, sizeCm: msg.sizeCm });
+            try { dlg.close(); } catch (_e) {}
+          } else if (msg.type === "CLOSE_DIALOG") {
+            try { dlg.close(); } catch (_e) {}
+          }
+        });
+      });
+    } catch (err) {
+      PCDT.setStatus("Lỗi mở Tạo mã QR tùy biến: " + err.message);
+    }
+  }
+
   function openSystemSettingsDialog(tabName = "general", opts = {}) {
     try {
-      const safeTab = ["general", "org", "signers", "ai", "rules"].includes(tabName) ? tabName : "general";
-      const url = new URL(`system-settings.html?tab=${safeTab}&v=37`, window.location.href).href;
+      const safeTab = ["general", "theme", "org", "signers", "ai", "rules"].includes(tabName) ? tabName : "general";
+      const isFull = Boolean(opts && opts.isFull);
+      const url = new URL(`system-settings.html?tab=${safeTab}&fs=${isFull ? 1 : 0}&v=47`, window.location.href).href;
       let returned = false;
+      let suppressReturn = false;
       const maybeReturnParent = () => {
-        if (returned) return;
+        if (returned || suppressReturn) return;
         returned = true;
         if (opts && opts.returnTo === "ai-composer") {
-          setTimeout(() => openAiComposerDialog(), 220);
+          setTimeout(() => openAiComposerDialog(isFull), 220);
         }
       };
+      const size = isFull ? { height: 100, width: 100 } : { height: 84, width: 82 };
       Office.context.ui.displayDialogAsync(
         url,
-        { height: 84, width: 82, displayInIframe: false },
+        { ...size, displayInIframe: false },
         (asyncResult) => {
           if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
             PCDT.setStatus("⚠️ Không mở được Cài đặt Hệ thống: " + (asyncResult.error?.message || ""));
             return;
           }
           const dialog = asyncResult.value;
-          if (Office.EventType && Office.EventType.DialogEventReceived) {
-            dialog.addHandler(Office.EventType.DialogEventReceived, () => maybeReturnParent());
+          if (Office.EventType && Office.EventType.DialogEventReceived && typeof dialog.addEventHandler === "function") {
+            try {
+              dialog.addEventHandler(Office.EventType.DialogEventReceived, () => maybeReturnParent());
+            } catch (_e) {}
           }
           dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
             let msg = {};
@@ -1170,6 +1277,10 @@ window.PCDT = window.PCDT || {};
                   ? "✅ Đã đồng bộ Cài đặt Hệ thống & ghi config/quy-dinh-noi-bo.txt!"
                   : "✅ Đã cập nhật Cài đặt Hệ thống & Hồ sơ người dùng!"
               );
+            } else if (msg.type === "TOGGLE_FULLSCREEN") {
+              suppressReturn = true;
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => openSystemSettingsDialog(safeTab, { ...opts, isFull: !isFull }), 220);
             } else if (msg.type === "CLOSE_DIALOG") {
               try { dialog.close(); } catch (_e) {}
               maybeReturnParent();
@@ -1218,15 +1329,16 @@ window.PCDT = window.PCDT || {};
     }
   }
 
-  async function openAiComposerDialog() {
+  async function openAiComposerDialog(isFull = false) {
     try {
       if (PCDT.AiComposerEngine && PCDT.AiComposerEngine.captureWordContextForComposer) {
         await PCDT.AiComposerEngine.captureWordContextForComposer();
       }
-      const url = new URL("ai-composer.html?v=37", window.location.href).href;
+      const url = new URL(`ai-composer.html?fs=${isFull ? 1 : 0}&v=47`, window.location.href).href;
+      const size = isFull ? { height: 100, width: 100 } : { height: 88, width: 90 };
       Office.context.ui.displayDialogAsync(
         url,
-        { height: 88, width: 90, displayInIframe: false },
+        { ...size, displayInIframe: false },
         (asyncResult) => {
           if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
             PCDT.setStatus("⚠️ Không mở được Trợ lý Soạn thảo AI: " + (asyncResult.error?.message || ""));
@@ -1258,9 +1370,12 @@ window.PCDT = window.PCDT || {};
               } catch (err) {
                 replyChild({ type: "ACTION_RESULT", ok: false, message: "Lỗi khi ghi vào Word: " + err.message });
               }
+            } else if (msg.type === "TOGGLE_FULLSCREEN") {
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => openAiComposerDialog(!isFull), 220);
             } else if (msg.type === "OPEN_SYSTEM_SETTINGS") {
               try { dialog.close(); } catch (_e) {}
-              setTimeout(() => openSystemSettingsDialog(msg.tab || "ai", { returnTo: msg.returnTo || "ai-composer" }), 220);
+              setTimeout(() => openSystemSettingsDialog(msg.tab || "ai", { returnTo: msg.returnTo || "ai-composer", isFull }), 220);
             } else if (msg.type === "CLOSE_DIALOG") {
               try { dialog.close(); } catch (_e) {}
             }
@@ -1510,22 +1625,24 @@ window.PCDT = window.PCDT || {};
       renderTab3SummaryUI();
 
       // --- Tab 3: Tóm tắt Cài đặt & Nút mở cửa sổ Hệ thống / Studio ---
-      document.getElementById("btnOpenSysSettingsFromTab3").onclick = () => openSystemSettingsDialog("general");
-      document.getElementById("btnTab3SysGeneral").onclick = () => openSystemSettingsDialog("general");
-      document.getElementById("btnTab3SysAi").onclick = () => openSystemSettingsDialog("ai");
-      document.getElementById("btnTab3SysRules").onclick = () => openSystemSettingsDialog("rules");
-      document.getElementById("btnOpenStudioFromTab3").onclick = openSettingsStudioDialog;
-      document.getElementById("btnReloadCsvCatalog").onclick = async () => {
+      const bindClick = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+      const bindEvent = (id, ev, fn) => { const el = document.getElementById(id); if (el) el[ev] = fn; };
+      bindClick("btnOpenSysSettingsFromTab3", () => openSystemSettingsDialog("general"));
+      bindClick("btnTab3SysGeneral", () => openSystemSettingsDialog("general"));
+      bindClick("btnTab3SysAi", () => openSystemSettingsDialog("ai"));
+      bindClick("btnTab3SysRules", () => openSystemSettingsDialog("rules"));
+      bindClick("btnOpenStudioFromTab3", openSettingsStudioDialog);
+      bindClick("btnReloadCsvCatalog", async () => {
         await refreshCatalogUI(true);
         renderTab3SummaryUI();
         PCDT.setStatus(`🔄 Đã nạp lại danh mục CSV (${PCDT.CATALOG_META.unitCount} đơn vị · ${PCDT.CATALOG_META.docTypeCount} loại văn bản)!`);
-      };
-      document.getElementById("btnResetCsvOverride").onclick = async () => {
+      });
+      bindClick("btnResetCsvOverride", async () => {
         PCDT.clearCsvOverrides();
         await refreshCatalogUI(true);
         renderTab3SummaryUI();
         PCDT.setStatus("↺ Đã khôi phục đọc trực tiếp từ thư mục config/*.csv!");
-      };
+      });
       document.getElementById("checkProfileSelect").onchange = (e) => {
         const v = e.target.value;
         const chkBadge = document.getElementById("checkProfileBadge");
@@ -1589,16 +1706,16 @@ window.PCDT = window.PCDT || {};
       // --- Tab 1: Chuẩn hóa & Mẫu ---
       document.getElementById("profileSelect").onchange = (e) => loadProfileToUI(e.target.value);
 
-      document.getElementById("btnOpenPageSetup").onclick = openPageSetupDialog;
-      document.getElementById("btnOpenSettingsStudio").onclick = openSettingsStudioDialog;
-      document.getElementById("toggleNd30ConfigBtn").onclick = () => {
+      bindClick("btnOpenPageSetup", openPageSetupDialog);
+      bindClick("btnOpenSettingsStudio", openSettingsStudioDialog);
+      bindClick("toggleNd30ConfigBtn", () => {
         const panel = document.getElementById("nd30ParamsCollapsible");
-        panel.style.display = panel.style.display === "block" ? "none" : "block";
-      };
-      document.getElementById("toggleProfileEditorBtn").onclick = () => {
+        if (panel) panel.style.display = panel.style.display === "block" ? "none" : "block";
+      });
+      bindClick("toggleProfileEditorBtn", () => {
         const panel = document.getElementById("profileEditorPanel");
-        panel.style.display = panel.style.display === "block" ? "none" : "block";
-      };
+        if (panel) panel.style.display = panel.style.display === "block" ? "none" : "block";
+      });
 
       // 10 Pill Toggle Chips + Tất cả / Mặc định / Bỏ chọn
       document.querySelectorAll("#formatPillGrid .pill-toggle").forEach((btn) => {
@@ -1625,7 +1742,7 @@ window.PCDT = window.PCDT || {};
         savePillsState();
       };
       const btnQuickPage = document.getElementById("btnQuickPageNumNd30");
-      if (btnQuickPage) btnQuickPage.onclick = () => PCDT.applyPageNumbersND30 && PCDT.applyPageNumbersND30();
+      if (btnQuickPage) btnQuickPage.onclick = () => openPageNumberDialog();
       const btnQuickPoint = document.getElementById("btnQuickPointNd30");
       if (btnQuickPoint) btnQuickPoint.onclick = () => PCDT.applyVietnamesePointNumbering && PCDT.applyVietnamesePointNumbering();
 
@@ -1668,9 +1785,9 @@ window.PCDT = window.PCDT || {};
         PCDT.setStatus(`✅ Đã chọn: ${resolved.agencyName} (Số: .../${resolved.codeSuffix})`);
       };
 
-      document.getElementById("issueLevelSelect").onchange = () => {
+      bindEvent("issueLevelSelect", "onchange", () => {
         const pid = PCDT.getActiveProfileId();
-        const lvl = document.getElementById("issueLevelSelect").value;
+        const lvl = document.getElementById("issueLevelSelect")?.value || "company";
         const prevUnit = document.getElementById("pcdtPresetSelect")?.value || "";
         // Ưu tiên khớp đúng cùng mã phòng đang chọn (hoặc Phòng của tôi) khi chuyển giữa Đi ra ngoài <-> Nội bộ
         let preferredUnitId = "";
@@ -1682,17 +1799,16 @@ window.PCDT = window.PCDT || {};
         }
         populateLevelsAndUnitsUI(pid, lvl, preferredUnitId);
         applySelectedLevelAndUnit();
-      };
-      document.getElementById("pcdtPresetSelect").onchange = applySelectedLevelAndUnit;
+      });
+      bindEvent("pcdtPresetSelect", "onchange", applySelectedLevelAndUnit);
 
       // Thông số chèn thể thức (tự lưu ngay khi đổi)
       ["tplDateModeSelect", "tplHeaderFontSelect", "tplHeaderRatioSelect", "tplSignBlanksSelect"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.onchange = saveTemplateOptionsFromUI;
+        bindEvent(id, "onchange", saveTemplateOptionsFromUI);
       });
 
-      document.getElementById("saveProfileInfoBtn").onclick = saveProfileFormFromUI;
-      document.getElementById("btnSaveCustomPreset").onclick = () => {
+      bindClick("saveProfileInfoBtn", saveProfileFormFromUI);
+      bindClick("btnSaveCustomPreset", () => {
         const fields = readProfileFormFields();
         const suggestedName = `${fields.agencyName || "Đơn vị"} (/${fields.codeSuffix || ""})`.trim();
         const label = window.prompt("Đặt tên cho mẫu đơn vị mới:", suggestedName);
@@ -1704,25 +1820,25 @@ window.PCDT = window.PCDT || {};
           loadProfileToUI(pid);
           PCDT.setStatus(`⭐ Đã lưu mẫu riêng "${created.label}"!`);
         }
-      };
-      document.getElementById("btnDeleteCustomPreset").onclick = () => {
-        const unitVal = document.getElementById("pcdtPresetSelect").value;
+      });
+      bindClick("btnDeleteCustomPreset", () => {
+        const unitVal = document.getElementById("pcdtPresetSelect")?.value || "";
         if (!String(unitVal).startsWith("custom:")) return;
         PCDT.removeCustomUnitPreset(unitVal);
         const pid = PCDT.getActiveProfileId();
-        const lvl = document.getElementById("issueLevelSelect").value;
+        const lvl = document.getElementById("issueLevelSelect")?.value || "company";
         const fallback = PCDT.resolveIssuingInfo(pid, lvl, "");
         PCDT.saveProfileUserInfo(pid, fallback);
         loadProfileToUI(pid);
         PCDT.setStatus("🗑️ Đã xóa mẫu đơn vị tự lưu.");
-      };
+      });
 
       // Danh bạ Người ký nhanh (Thêm mới hoặc Cập nhật mục đang sửa)
-      document.getElementById("btnAddSigner").onclick = () => {
+      bindClick("btnAddSigner", () => {
         const titleIn = document.getElementById("newSignerTitleInput");
         const nameIn = document.getElementById("newSignerNameInput");
-        const rawTitle = (titleIn.value || "").trim().replace(/\s*\|\s*/g, "\n");
-        const rawName = (nameIn.value || "").trim();
+        const rawTitle = (titleIn?.value || "").trim().replace(/\s*\|\s*/g, "\n");
+        const rawName = (nameIn?.value || "").trim();
         if (!rawTitle) {
           alert("Vui lòng nhập Chức vụ ký (VD: KT. GIÁM ĐỐC|PHÓ GIÁM ĐỐC).");
           return;
@@ -1732,7 +1848,8 @@ window.PCDT = window.PCDT || {};
           resetTaskpaneSignerEditMode();
           renderSignersDirectoryUI();
           if (updated) {
-            document.getElementById("signerPresetSelect").value = updated.id;
+            const sigSel = document.getElementById("signerPresetSelect");
+            if (sigSel) sigSel.value = updated.id;
             PCDT.setStatus(`✅ Đã cập nhật người ký "${updated.label}" trong danh bạ!`);
           }
         } else {
@@ -1740,52 +1857,55 @@ window.PCDT = window.PCDT || {};
           if (added) {
             resetTaskpaneSignerEditMode();
             renderSignersDirectoryUI();
-            document.getElementById("signerPresetSelect").value = added.id;
+            const sigSel = document.getElementById("signerPresetSelect");
+            if (sigSel) sigSel.value = added.id;
             PCDT.setStatus(`✅ Đã thêm người ký "${added.label}" vào danh bạ!`);
           }
         }
-      };
-      document.getElementById("btnCancelEditSigner").onclick = () => {
+      });
+      bindClick("btnCancelEditSigner", () => {
         resetTaskpaneSignerEditMode();
         renderSignersDirectoryUI();
-      };
+      });
 
       // Tùy chọn Ý kiến phê duyệt của Giám đốc / Phó Giám đốc (văn bản nội bộ)
-      document.getElementById("chkIncludeApproval").onchange = (e) => {
-        document.getElementById("approvalLeaderBox").style.display = e.target.checked ? "block" : "none";
-      };
-      document.getElementById("approvalRoleSelect").onchange = saveApprovalSettingsFromUI;
-      document.getElementById("approvalNameInput").oninput = saveApprovalSettingsFromUI;
-      document.getElementById("approvalPresetSelect").onchange = (e) => {
+      bindEvent("chkIncludeApproval", "onchange", (e) => {
+        const box = document.getElementById("approvalLeaderBox");
+        if (box) box.style.display = e.target.checked ? "block" : "none";
+      });
+      bindEvent("approvalRoleSelect", "onchange", saveApprovalSettingsFromUI);
+      bindEvent("approvalNameInput", "oninput", saveApprovalSettingsFromUI);
+      bindEvent("approvalPresetSelect", "onchange", (e) => {
         const sigId = e.target.value;
         if (!sigId) return;
         const found = PCDT.getSignersDirectory().find((s) => s.id === sigId);
         if (!found) return;
         const titleUp = (found.title || "").toUpperCase();
         const role = titleUp.includes("PHÓ GIÁM ĐỐC") ? "Phó Giám đốc" : "Giám đốc";
-        document.getElementById("approvalRoleSelect").value = role;
-        document.getElementById("approvalNameInput").value = found.name || "";
+        const rSel = document.getElementById("approvalRoleSelect");
+        const nInp = document.getElementById("approvalNameInput");
+        if (rSel) rSel.value = role;
+        if (nInp) nInp.value = found.name || "";
         saveApprovalSettingsFromUI();
-      };
-      document.getElementById("btnInsertApprovalOnly").onclick = () => {
+      });
+      bindClick("btnInsertApprovalOnly", () => {
         const opts = getApprovalOptionsFromUI();
         PCDT.insertLeadershipApprovalBlock(PCDT.getActiveProfileId(), opts.role, opts.name);
-      };
+      });
 
       // Xuất / Nhập cấu hình thể thức JSON
-      document.getElementById("btnExportTplConfig").onclick = exportTemplateConfigJson;
-      document.getElementById("btnImportTplConfig").onclick = () => {
-        document.getElementById("importTplConfigInput").click();
-      };
-      document.getElementById("importTplConfigInput").onchange = handleImportTemplateConfigJson;
+      bindClick("btnExportTplConfig", exportTemplateConfigJson);
+      bindClick("btnImportTplConfig", () => {
+        const inp = document.getElementById("importTplConfigInput");
+        if (inp) inp.click();
+      });
+      bindEvent("importTplConfigInput", "onchange", handleImportTemplateConfigJson);
 
-      document.getElementById("btnInsertHeader").onclick = () =>
-        PCDT.insertHeaderBlock(PCDT.getActiveProfileId(), "Công văn");
-      document.getElementById("btnInsertUrgency").onclick = () =>
-        PCDT.insertUrgencyOrSecurityMark(document.getElementById("urgencyMarkSelect").value);
-      document.getElementById("btnOpenTemplateGallery").onclick = () => openTemplateGalleryDialog("gallery");
-      document.getElementById("btnOpenInternalProposal").onclick = () => openTemplateGalleryDialog("internal");
-      document.getElementById("btnInsertDocBlock").onclick = () => {
+      bindClick("btnInsertHeader", () => PCDT.insertHeaderBlock(PCDT.getActiveProfileId(), "Công văn"));
+      bindClick("btnInsertUrgency", () => PCDT.insertUrgencyOrSecurityMark(document.getElementById("urgencyMarkSelect").value));
+      bindClick("btnOpenTemplateGallery", () => openTemplateGalleryDialog("gallery"));
+      bindClick("btnOpenInternalProposal", () => openTemplateGalleryDialog("internal"));
+      bindClick("btnInsertDocBlock", () => {
         const val = document.getElementById("tplDocTypeSelect").value;
         if (val === "3_CAN_CU") {
           PCDT.insertThreeFoundationalCanCu();
@@ -1794,8 +1914,8 @@ window.PCDT = window.PCDT || {};
         } else if (val.startsWith("TITLE:")) {
           PCDT.insertDocTypeTitleBlock(val.slice(6));
         }
-      };
-      document.getElementById("btnInsertSignature").onclick = () => {
+      });
+      bindClick("btnInsertSignature", () => {
         const sigId = document.getElementById("signerPresetSelect").value;
         let signerObj = null;
         if (sigId) {
@@ -1808,22 +1928,23 @@ window.PCDT = window.PCDT || {};
           signerObj,
           getApprovalOptionsFromUI()
         );
-      };
+      });
 
-      // Tiện ích Tham mưu (VND, QR, Comment)
-      document.getElementById("vndQuickInput").oninput = updateVndQuickPreview;
-      document.getElementById("btnVndAppend").onclick = () => PCDT.convertSelectedVndToWords("append");
-      document.getElementById("btnVndReplace").onclick = () => PCDT.convertSelectedVndToWords("replace");
-      document.getElementById("qrTextInput").oninput = updateQrPreview;
-      document.getElementById("qrColorSelect").onchange = updateQrPreview;
-      document.getElementById("btnInsertQr").onclick = () => {
-        const text = document.getElementById("qrTextInput").value;
+      // Tiện ích Tham mưu (VND, QR, Comment) - giữ null-safe khi đã gỡ khỏi Taskpane
+      bindEvent("vndQuickInput", "oninput", updateVndQuickPreview);
+      bindClick("btnVndAppend", () => openMoneyDialog());
+      bindClick("btnVndReplace", () => PCDT.convertSelectedVndToWords("replace"));
+      bindEvent("qrTextInput", "oninput", updateQrPreview);
+      bindEvent("qrColorSelect", "onchange", updateQrPreview);
+      bindClick("btnInsertQr", () => {
+        const text = document.getElementById("qrTextInput").value.trim();
+        if (!text) return openQrCustomDialog();
         const sizeCm = parseFloat(document.getElementById("qrSizeSelect").value) || 3.0;
         const color = document.getElementById("qrColorSelect").value || "#000000";
         PCDT.insertQrCodeToWord(text, sizeCm, color);
-      };
-      document.getElementById("btnDelAddinCmt").onclick = () => PCDT.deleteCommentsInWord(true);
-      document.getElementById("btnDelAllCmt").onclick = () => PCDT.deleteCommentsInWord(false);
+      });
+      bindClick("btnDelAddinCmt", () => PCDT.deleteCommentsInWord(true));
+      bindClick("btnDelAllCmt", () => PCDT.deleteCommentsInWord(false));
 
       // --- Tab 2: Rà soát 3 bước linh hoạt ---
       ["chkStep1", "chkStep2", "chkStep3"].forEach((id) => {
@@ -1835,11 +1956,11 @@ window.PCDT = window.PCDT || {};
           };
         }
       });
-      document.getElementById("runCheckBtn").onclick = runSequentialCheck;
-      document.getElementById("restoreSessionBtn").onclick = PCDT.restoreSessionIgnored;
-      document.getElementById("btnFooterGoFormat").onclick = () => switchTab("panelFormat");
-      document.getElementById("btnFooterDelAddin").onclick = () => PCDT.deleteCommentsInWord(true);
-      document.getElementById("btnFooterSelCheck").onclick = PCDT.formatSelectionND30;
+      bindClick("runCheckBtn", runSequentialCheck);
+      bindClick("restoreSessionBtn", PCDT.restoreSessionIgnored);
+      bindClick("btnFooterGoFormat", () => switchTab("panelFormat"));
+      bindClick("btnFooterDelAddin", () => PCDT.deleteCommentsInWord(true));
+      bindClick("btnFooterSelCheck", PCDT.formatSelectionND30);
 
       // --- Tab 3: Chuyển nhanh chế độ AI ---
       document.getElementById("aiProviderSelect").onchange = (e) => {
@@ -1847,8 +1968,102 @@ window.PCDT = window.PCDT || {};
         renderTab3SummaryUI();
         PCDT.setStatus(`✅ Đã chuyển AI sang: ${e.target.options[e.target.selectedIndex].text}`);
       };
+
+      initCustomTaskpaneSelects();
     }
   });
+
+  function initCustomTaskpaneSelects() {
+    let activeMenu = null;
+    const closeAll = () => {
+      if (activeMenu) {
+        activeMenu.classList.remove("open");
+        activeMenu = null;
+      }
+    };
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".tp-select-wrap") && !e.target.closest(".tp-select-menu")) {
+        closeAll();
+      }
+    });
+    const scroller = document.querySelector(".main-scroll");
+    if (scroller) scroller.addEventListener("scroll", closeAll, { passive: true });
+    window.addEventListener("resize", closeAll);
+
+    const enhance = (sel) => {
+      if (!sel || sel.dataset.tpEnhanced === "1") return;
+      sel.dataset.tpEnhanced = "1";
+
+      const wrap = document.createElement("div");
+      wrap.className = "tp-select-wrap";
+      if (sel.style.marginTop) wrap.style.marginTop = sel.style.marginTop;
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      sel.style.display = "none";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tp-select-btn";
+      btn.innerHTML = '<span class="tp-select-lbl"></span><span class="tp-select-arrow">▾</span>';
+      wrap.appendChild(btn);
+
+      const menu = document.createElement("div");
+      menu.className = "tp-select-menu";
+      document.body.appendChild(menu);
+
+      const syncLabelAndItems = () => {
+        const opt = sel.options[sel.selectedIndex] || sel.options[0];
+        const lblEl = btn.querySelector(".tp-select-lbl");
+        if (lblEl) lblEl.textContent = opt ? opt.textContent : "— Chọn —";
+        btn.title = opt ? opt.textContent : "";
+
+        menu.innerHTML = "";
+        Array.from(sel.options).forEach((o, i) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "tp-select-item" + (i === sel.selectedIndex ? " active" : "");
+          item.textContent = o.textContent;
+          item.onclick = (ev) => {
+            ev.stopPropagation();
+            sel.value = o.value;
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            closeAll();
+            syncLabelAndItems();
+          };
+          menu.appendChild(item);
+        });
+      };
+
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const wasOpen = menu.classList.contains("open");
+        closeAll();
+        if (wasOpen) return;
+        syncLabelAndItems();
+        const rect = btn.getBoundingClientRect();
+        const menuW = Math.max(rect.width, Math.min(window.innerWidth - 16, 300));
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuW - 8));
+        menu.style.width = `${menuW}px`;
+        menu.style.left = `${left}px`;
+        menu.classList.add("open");
+        const spaceBelow = window.innerHeight - rect.bottom - 8;
+        const menuH = Math.min(240, menu.scrollHeight || 200);
+        if (spaceBelow < Math.min(160, menuH) && rect.top > spaceBelow) {
+          menu.style.top = `${Math.max(8, rect.top - menuH - 4)}px`;
+        } else {
+          menu.style.top = `${Math.min(window.innerHeight - 60, rect.bottom + 4)}px`;
+        }
+        activeMenu = menu;
+      };
+
+      sel.addEventListener("change", syncLabelAndItems);
+      const obs = new MutationObserver(syncLabelAndItems);
+      obs.observe(sel, { childList: true, subtree: true, characterData: true });
+      syncLabelAndItems();
+    };
+
+    document.querySelectorAll("#panelFormat select, #taskpaneUserRoleWrap select").forEach(enhance);
+  }
 
   PCDT.renderFilteredGroups = renderFilteredGroups;
 })(window.PCDT);

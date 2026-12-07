@@ -88,7 +88,7 @@ window.PCDT = window.PCDT || {};
       ma_don_vi: (rec.ma_don_vi || "").trim(),
       co_quan_cap_tren: (rec.co_quan_cap_tren || "").trim(),
       don_vi_ban_hanh: (rec.don_vi_ban_hanh || "").trim(),
-      dia_danh: (rec.dia_danh || "Đồng Tháp").trim(),
+      dia_danh: (rec.dia_danh || "Địa danh").trim(),
       dau_phan_cach: sepRaw || "line", // "line" | "*" | "***"
       ky_hieu_cong_van: (rec.ky_hieu_cong_van || "").trim(),
       ky_hieu_co_ten_loai: (rec.ky_hieu_co_ten_loai || "").trim(),
@@ -292,13 +292,13 @@ window.PCDT = window.PCDT || {};
     // 3. Khối Công đoàn
     if (
       /\bCÔNG\s+ĐOÀN\b|\bLIÊN\s+ĐOÀN\s+LAO\s+ĐỘNG\b|\bCĐBP\b/i.test(topFlat) ||
-      /CĐPCĐT|CĐBP/i.test(soLine)
+      /CĐCS|CĐBP/i.test(soLine)
     ) {
       return { profileId: "congdoan", reason: "Phát hiện cơ quan/ký hiệu hệ thống Công đoàn" };
     }
 
-    // 4. Mặc định: Chuyên môn PC Đồng Tháp (NĐ 30 & EVN)
-    return { profileId: "pcdt", reason: "Văn bản hành chính chuyên môn PC Đồng Tháp (NĐ 30)" };
+    // 4. Mặc định: Chuyên môn Đơn vị (NĐ 30 & EVN)
+    return { profileId: "pcdt", reason: "Văn bản hành chính chuyên môn Đơn vị (NĐ 30)" };
   }
 
   /**
@@ -330,7 +330,7 @@ window.PCDT = window.PCDT || {};
 
     if (matchedExact.length > 0) {
       // Ưu tiên tên Phòng/Đơn vị trực thuộc/Chi bộ cụ thể khi có mặt ở phần đầu văn bản
-      // (tránh nhầm dòng cơ quan cấp trên "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" thành văn bản cấp Công ty)
+      // (tránh nhầm dòng cơ quan cấp trên "ĐƠN VỊ MẪU" thành văn bản cấp Công ty)
       const nonCompanyMatches = matchedExact.filter((u) => u.cap !== "company");
       const pool = nonCompanyMatches.length > 0 ? nonCompanyMatches : matchedExact;
 
@@ -425,7 +425,7 @@ window.PCDT = window.PCDT || {};
         u.ma_don_vi || "",
         u.co_quan_cap_tren || "",
         u.don_vi_ban_hanh || "",
-        u.dia_danh || "Đồng Tháp",
+        u.dia_danh || "Địa danh",
         u.dau_phan_cach || "line",
         u.ky_hieu_cong_van || "",
         u.ky_hieu_co_ten_loai || "",

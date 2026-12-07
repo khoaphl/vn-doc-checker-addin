@@ -1,34 +1,11 @@
 ﻿khoi,cap,ma_don_vi,co_quan_cap_tren,don_vi_ban_hanh,dia_danh,dau_phan_cach,ky_hieu_cong_van,ky_hieu_co_ten_loai,tham_quyen_ban_hanh,chuc_vu_ky_mac_dinh,quyen_han_ky_hop_le,noi_nhan_mac_dinh,ghi_chu
-pcdt,company,pcdt_company,TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Đồng Tháp,line,PCĐT,,,,,- Như trên;|- Lưu: VT.,
-pcdt,dept,dept_vp,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,VĂN PHÒNG,Đồng Tháp,line,VP,,,,,- Như trên;|- Lưu: VP.,Văn bản nội bộ cấp Phòng (ký hiệu /VP)
-pcdt,dept,dept_tcns,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG TỔ CHỨC VÀ NHÂN SỰ,Đồng Tháp,line,TCNS,,,,,- Như trên;|- Lưu: TCNS.,Văn bản nội bộ cấp Phòng (ký hiệu /TCNS)
-pcdt,dept,dept_khvt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG KẾ HOẠCH VÀ VẬT TƯ,Đồng Tháp,line,KHVT,,,,,- Như trên;|- Lưu: KHVT.,Văn bản nội bộ cấp Phòng (ký hiệu /KHVT)
-pcdt,dept,dept_tckt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG TÀI CHÍNH KẾ TOÁN,Đồng Tháp,line,TCKT,,,,,- Như trên;|- Lưu: TCKT.,Văn bản nội bộ cấp Phòng (ký hiệu /TCKT)
-pcdt,dept,dept_dt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG QUẢN LÝ ĐẦU TƯ,Đồng Tháp,line,ĐT,,,,,- Như trên;|- Lưu: ĐT.,Văn bản nội bộ cấp Phòng (ký hiệu /ĐT)
-pcdt,dept,dept_kt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG KỸ THUẬT,Đồng Tháp,line,KT,,,,,- Như trên;|- Lưu: KT.,Văn bản nội bộ cấp Phòng (ký hiệu /KT)
-pcdt,dept,dept_kd,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG KINH DOANH,Đồng Tháp,line,KD,,,,,- Như trên;|- Lưu: KD.,Văn bản nội bộ cấp Phòng (ký hiệu /KD)
-pcdt,dept,dept_at,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG AN TOÀN,Đồng Tháp,line,AT,,,,,- Như trên;|- Lưu: AT.,Văn bản nội bộ cấp Phòng (ký hiệu /AT)
-pcdt,dept,dept_dd,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG ĐIỀU ĐỘ,Đồng Tháp,line,ĐĐ,,,,,- Như trên;|- Lưu: ĐĐ.,Văn bản nội bộ cấp Phòng (ký hiệu /ĐĐ)
-pcdt,dept,dept_kttt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,"PHÒNG KIỂM TRA, THANH TRA VÀ PHÁP CHẾ",Đồng Tháp,line,KTTT,,,,,- Như trên;|- Lưu: KTTT.,Văn bản nội bộ cấp Phòng (ký hiệu /KTTT)
-pcdt,dept,dept_vtcntt,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,PHÒNG KHOA HỌC CÔNG NGHỆ VÀ CHUYỂN ĐỔI SỐ,Đồng Tháp,line,VTCNTT,,,,,- Như trên;|- Lưu: VTCNTT.,Văn bản nội bộ cấp Phòng (ký hiệu /VTCNTT)
-pcdt,dept,dept_qlda,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,BAN QUẢN LÝ DỰ ÁN,Đồng Tháp,line,QLDA,,,,,- Như trên;|- Lưu: QLDA.,Văn bản nội bộ cấp Ban (ký hiệu /QLDA)
-pcdt,unit,unit_dcl,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,ĐIỆN LỰC CAO LÃNH,Cao Lãnh,line,ĐCL-TH,,,,,- Như trên;|- Lưu: VT,TH.
-pcdt,unit,unit_dsd,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,ĐIỆN LỰC SA ĐÉC,Sa Đéc,line,ĐSĐ-TH,,,,,- Như trên;|- Lưu: VT,TH.
-pcdt,unit,unit_dlbp,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,ĐIỆN LỰC BÌNH PHÚ,Đồng Tháp,line,ĐLBP-TH,,,,,- Như trên;|- Lưu: VT,TH.
-pcdt,unit,unit_xnct,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,XÍ NGHIỆP LƯỚI ĐIỆN CAO THẾ ĐỒNG THÁP,Đồng Tháp,line,XNCT-TH,,,,,- Như trên;|- Lưu: VT,TH.
-pcdt,unit,unit_xndv,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,XÍ NGHIỆP DỊCH VỤ ĐIỆN LỰC ĐỒNG THÁP,Đồng Tháp,line,XNDV-TH,,,,,- Như trên;|- Lưu: VT,TH.
-pcdt,team,team_thamdinh,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,TỔ THẨM ĐỊNH,Đồng Tháp,line,ĐT,,,,,- Như trên;|- Lưu: ĐT.,dept:dt
-pcdt,team,team_chuyengia,CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,TỔ CHUYÊN GIA,Đồng Tháp,line,ĐT,,,,,- Như trên;|- Lưu: ĐT.,dept:dt
-pcdt,dept,phong_tong_hop_lkz,XÍ NGHIỆP LƯỚI ĐIỆN CAO THẾ ĐỒNG THÁP,PHÒNG TỔNG HỢP,Đồng Tháp,line,PHONG_,,,,,,
-pcdt,unit,phong_tong_hop_mub,ĐIỆN LỰC CAO LÃNH,TỔ TỔNG HỢP,Đồng Tháp,line,TH,,,,,,
-pcdt,dept,to_ky_thuat_yfh,ĐIỆN LỰC CAO LÃNH,TỔ KỸ THUẬT,Đồng Tháp,line,TO_KY_,,,,,,
-pcdt,dept,to_kinh_doanh_3nm,ĐIỆN LỰC CAO LÃNH,TỔ KINH DOANH,Đồng Tháp,line,TO_KIN,,,,,,
-pcdt,dept,to_quan_ly_van_hanh_b84,ĐIỆN LỰC CAO LÃNH,TỔ QUẢN LÝ VẬN HÀNH,Đồng Tháp,line,TO_QUA,,,,,,
-dang,company,dang_company,TỈNH ỦY ĐỒNG THÁP,ĐẢNG ỦY PHƯỜNG MỸ TRÀ,Đồng Tháp,line,ĐU,,,,,- Như trên;|- Lưu: VT.,
-dang,dept,chi_bo,ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,CHI BỘ PHÒNG QUẢN LÝ ĐẦU TƯ,Mỹ Trà,line,CV/CB,,,,,- Như trên;|- Đảng ủy Công ty (để b/c);|- Lưu Chi bộ.,Cấp Chi bộ trực thuộc (nhân bản từng Chi bộ nếu cần)
-congdoan,company,congdoan_company,CÔNG ĐOÀN ĐIỆN LỰC VIỆT NAM,CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM,Đồng Tháp,line,CĐ,,,,,- Như trên;|- Lưu: VT.,
-congdoan,dept,cd_bp,CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,CÔNG ĐOÀN BỘ PHẬN ...,Đồng Tháp,line,CĐBP,,,,,- Như trên;|- BCH Công đoàn Công ty (để b/c);|- Lưu: CĐBP.,Cấp Công đoàn bộ phận
-congdoan,dept,congdoan_to_cong_doan_phong_quan_ly,CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,TỔ CÔNG ĐOÀN PHÒNG QUẢN LÝ ĐẦU TƯ,Đồng Tháp,line,ĐT,,,,,- Như trên;|- Lưu: ĐT.,
-doan,company,doan_company,,ĐOÀN PHƯỜNG MỸ TRÀ,Đồng Tháp,line,DOAN_P,,,,,- Như trên;|- Lưu: VT.,
-doan,dept,doan_cong_ty_dien_luc_dong_o0y,ĐOÀN PHƯỜNG MỸ TRÀ,ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,Đồng Tháp,line,DOAN_C,,,,,,
-doan,dept,chi_doan_co_quan_cong_ty_ttw,ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP,CHI ĐOÀN CƠ QUAN CÔNG TY,Đồng Tháp,line,CHI_DO,,,,,,
+pcdt,company,company_root,CƠ QUAN CẤP TRÊN,ĐƠN VỊ MẪU,Địa danh,line,ĐV,ĐV,GIÁM ĐỐC ĐƠN VỊ,GIÁM ĐỐC,GIÁM ĐỐC|KT. GIÁM ĐỐC / PHÓ GIÁM ĐỐC,- Như trên;|- Lưu: VT.,Đơn vị mẫu cấp Công ty
+pcdt,dept,dept_vp,ĐƠN VỊ MẪU,VĂN PHÒNG,Địa danh,line,VP,VP,CHÁNH VĂN PHÒNG,CHÁNH VĂN PHÒNG,CHÁNH VĂN PHÒNG|KT. CHÁNH VĂN PHÒNG / PHÓ CHÁNH VĂN PHÒNG,- Như trên;|- Lưu: VT.,Văn phòng
+pcdt,dept,dept_th,ĐƠN VỊ MẪU,PHÒNG TỔNG HỢP,Địa danh,line,TH,TH,TRƯỞNG PHÒNG TỔNG HỢP,TRƯỞNG PHÒNG,TRƯỞNG PHÒNG|KT. TRƯỞNG PHÒNG / PHÓ TRƯỞNG PHÒNG,- Như trên;|- Lưu: VT.,Phòng Tổng hợp
+pcdt,dept,dept_kt,ĐƠN VỊ MẪU,PHÒNG KỸ THUẬT,Địa danh,line,KT,KT,TRƯỞNG PHÒNG KỸ THUẬT,TRƯỞNG PHÒNG,TRƯỞNG PHÒNG|KT. TRƯỞNG PHÒNG / PHÓ TRƯỞNG PHÒNG,- Như trên;|- Lưu: VT.,Phòng Kỹ thuật
+dang,company,dang_company,ĐẢNG ỦY CẤP TRÊN,ĐẢNG ỦY ĐƠN VỊ,Địa danh,line,ĐU,ĐU,T/M ĐẢNG ỦY,BÍ THƯ,T/M ĐẢNG ỦY / BÍ THƯ|T/M ĐẢNG ỦY / PHÓ BÍ THƯ,- Như trên;|- Lưu: VT.,Đảng ủy Đơn vị
+dang,dept,dang_cb_th,ĐẢNG ỦY ĐƠN VỊ,CHI BỘ PHÒNG TỔNG HỢP,Địa danh,line,CB,CB,T/M CHI BỘ,BÍ THƯ,T/M CHI BỘ / BÍ THƯ|T/M CHI BỘ / PHÓ BÍ THƯ,- Như trên;|- Lưu: CB.,Chi bộ mẫu
+congdoan,company,congdoan_company,CÔNG ĐOÀN CẤP TRÊN,CĐCS ĐƠN VỊ,Địa danh,line,CĐCS,CĐCS,TM. BAN CHẤP HÀNH,CHỦ TỊCH,TM. BAN CHẤP HÀNH / CHỦ TỊCH|TM. BAN CHẤP HÀNH / KT. CHỦ TỊCH / PHÓ CHỦ TỊCH,- Như trên;|- Lưu: VT.,Công đoàn cơ sở
+congdoan,dept,congdoan_tcd_th,CĐCS ĐƠN VỊ,TỔ CÔNG ĐOÀN PHÒNG TỔNG HỢP,Địa danh,line,TCĐ,TCĐ,TỔ TRƯỞNG,TỔ TRƯỞNG,TỔ TRƯỞNG|KT. TỔ TRƯỞNG / TỔ PHÓ,- Như trên;|- Lưu: TCĐ.,Tổ công đoàn mẫu
+doan,company,doan_company,ĐOÀN CẤP TRÊN,ĐOÀN CƠ SỞ ĐƠN VỊ,Địa danh,line,ĐTN,ĐTN,TM. BCH ĐOÀN CƠ SỞ,BÍ THƯ,TM. BCH ĐOÀN CƠ SỞ / BÍ THƯ|TM. BCH ĐOÀN CƠ SỞ / PHÓ BÍ THƯ,- Như trên;|- Lưu: VT.,Đoàn cơ sở
+doan,dept,doan_cd_cq,ĐOÀN CƠ SỞ ĐƠN VỊ,CHI ĐOÀN CƠ QUAN,Địa danh,line,CĐ,CĐ,TM. BCH CHI ĐOÀN,BÍ THƯ,TM. BCH CHI ĐOÀN / BÍ THƯ|TM. BCH CHI ĐOÀN / PHÓ BÍ THƯ,- Như trên;|- Lưu: CĐ.,Chi đoàn mẫu

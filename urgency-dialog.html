@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chèn Ký hiệu Mật &amp; Khẩn cấp</title>
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal ? "offline-server/office-js-local/office.js" : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+  <link rel="stylesheet" href="css/unslop-theme.css?v=48" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", -apple-system, sans-serif; background: var(--bg-app, #F8FAFC); color: var(--text-primary, #0F172A); padding: 14px; }
+    .hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .hdr-title { font-size: 14px; font-weight: 700; margin: 0; color: var(--primary, #0F6CBD); }
+    .hdr-sub { font-size: 11.5px; color: var(--text-secondary, #475569); margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .mark-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 10px 12px; border: 1px solid var(--border-subtle, #E2E8F0); border-radius: 6px;
+      background: #fff; cursor: pointer; text-align: left; transition: all 0.12s;
+    }
+    .mark-btn:hover { border-color: var(--primary, #0F6CBD); background: var(--primary-soft, #EBF3FC); }
+    .mark-btn strong { font-size: 13px; color: #C4314B; letter-spacing: 0.4px; }
+    .mark-btn.urgent strong { color: #0F6CBD; }
+    .mark-btn span { font-size: 11px; color: var(--text-secondary, #475569); }
+    .ftr { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid #CBD5E1; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h1 class="hdr-title">Chèn Ký hiệu Mật &amp; Độ Khẩn (NĐ 30/2020)</h1>
+      <div class="hdr-sub">Chọn một mức bên dưới để chèn ngay vào vị trí con trỏ trong Word:</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <button type="button" class="mark-btn urgent" data-mark="KHẨN"><strong>KHẨN</strong><span>Độ khẩn cấp thông thường</span></button>
+    <button type="button" class="mark-btn" data-mark="MẬT"><strong>MẬT</strong><span>Tài liệu có độ Mật</span></button>
+    <button type="button" class="mark-btn urgent" data-mark="THƯỢNG KHẨN"><strong>THƯỢNG KHẨN</strong><span>Ưu tiên xử lý gấp</span></button>
+    <button type="button" class="mark-btn" data-mark="TỐI MẬT"><strong>TỐI MẬT</strong><span>Tài liệu Tối mật</span></button>
+    <button type="button" class="mark-btn urgent" data-mark="HỎA TỐC"><strong>HỎA TỐC</strong><span>Xử lý ngay lập tức</span></button>
+    <button type="button" class="mark-btn" data-mark="TUYỆT MẬT"><strong>TUYỆT MẬT</strong><span>Tài liệu Tuyệt mật</span></button>
+  </div>
+
+  <div class="ftr">
+    <button type="button" class="btn" id="btnClose">Đóng</button>
+  </div>
+
+  <script>
+    function sendMsg(obj) {
+      try {
+        if (window.Office && Office.context && Office.context.ui && typeof Office.context.ui.messageParent === "function") {
+          Office.context.ui.messageParent(JSON.stringify(obj));
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+    if (window.Office && typeof Office.onReady === "function") Office.onReady(function () {});
+    document.querySelectorAll(".mark-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        sendMsg({ type: "INSERT_URGENCY", mark: btn.getAttribute("data-mark") });
+      };
+    });
+    document.getElementById("btnClose").onclick = function () {
+      sendMsg({ type: "CLOSE_DIALOG" });
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiết lập đánh số trang văn bản</title>
+  <link rel="stylesheet" href="css/themes.css?v=40" />
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+    <link rel="stylesheet" href="css/unslop-theme.css?v=47" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .dlg-hdr {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px 10px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dlg-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #1d5bd6;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .dlg-title { margin: 0; font-size: 15px; font-weight: 800; color: #1d5bd6; letter-spacing: .2px; }
+    .dlg-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .dlg-body {
+      flex: 1;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .opt-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .opt-card.active {
+      border-color: #93c5fd;
+      box-shadow: 0 2px 10px rgba(29, 91, 214, .08);
+    }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .radio-row input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #1d5bd6;
+      cursor: pointer;
+    }
+    .sub-opt {
+      margin: 9px 0 0 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.8px;
+      color: #334155;
+    }
+    .sub-opt.disabled { opacity: .5; pointer-events: none; }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .chk-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #1d5bd6;
+    }
+    .num-grid {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      align-items: center;
+      gap: 8px 12px;
+      max-width: 340px;
+    }
+    .num-grid input[type="number"] {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      text-align: center;
+      font-weight: 600;
+      color: #0f172a;
+      background: #fff;
+    }
+    .sec-lbl {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #1d5bd6;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      margin-bottom: 8px;
+    }
+    .pos-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .pos-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    .pos-item input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #1d5bd6;
+    }
+    .dlg-ftr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #1d5bd6;
+      border-color: #1d5bd6;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-danger-soft {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+    .btn-danger-soft:hover { background: #fee2e2; }
+    .ftr-right { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="dlg-hdr">
+    <div class="dlg-ico">1|</div>
+    <div>
+      <h1 class="dlg-title">THIẾT LẬP ĐÁNH SỐ TRANG VĂN BẢN</h1>
+      <p class="dlg-sub">Đánh số trang tự động chuẩn Nghị định 30/2020/NĐ-CP và Hướng dẫn 05</p>
+    </div>
+  </div>
+
+  <div class="dlg-body">
+    <div class="opt-card active" id="cardFromStart">
+      <label class="radio-row">
+        <input type="radio" name="pnMode" value="from_start" checked />
+        <span>Đánh số từ đầu văn bản (Chuẩn Quốc gia)</span>
+      </label>
+      <div class="sub-opt" id="subFromStart">
+        <label class="chk-row">
+          <input type="checkbox" id="chkHideFirstPage" checked />
+          <span>Ẩn số trang ở trang bìa / trang đầu (chuẩn NĐ 30 &amp; HD 05)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="opt-card" id="cardFromPage">
+      <label class="radio-row">
+        <input type="radio" name="pnMode" value="from_page" />
+        <span>Đánh số từ trang bất kỳ, với số bắt đầu bất kỳ:</span>
+      </label>
+      <div class="sub-opt disabled" id="subFromPage">
+        <div class="num-grid">
+          <label for="inpStartPage">Trang bắt đầu đánh số:</label>
+          <input type="number" id="inpStartPage" min="1" max="999" value="2" />
+          <label for="inpStartNum">Số bắt đầu đánh:</label>
+          <input type="number" id="inpStartNum" min="1" max="999" value="1" />
+        </div>
+        <label class="chk-row">
+          <input type="checkbox" id="chkMatchPageOrder" />
+          <span>Đánh số theo đúng thứ tự trang (ví dụ trang 3 đánh số 3)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="opt-card">
+      <div class="sec-lbl">VỊ TRÍ ĐẶT SỐ TRANG:</div>
+      <div class="pos-list">
+        <label class="pos-item">
+          <input type="radio" name="pnPos" value="top_center" checked />
+          <span>Lề trên, chính giữa (Top Center - Chuẩn NĐ 30)</span>
+        </label>
+        <label class="pos-item">
+          <input type="radio" name="pnPos" value="bottom_center" />
+          <span>Lề dưới, chính giữa (Bottom Center)</span>
+        </label>
+        <label class="pos-item">
+          <input type="radio" name="pnPos" value="bottom_right" />
+          <span>Lề dưới, bên phải (Bottom Right)</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="dlg-ftr">
+    <button type="button" class="btn btn-danger-soft" id="btnPnRemove">🗑️ Bỏ Đánh Số</button>
+    <span id="pnDlgStatus" style="font-size:11.5px;font-weight:700;color:#1d5bd6;flex:1;text-align:center;"></span>
+    <div class="ftr-right">
+      <button type="button" class="btn btn-primary" id="btnPnApply">✔ Áp Dụng Số Trang</button>
+      <button type="button" class="btn" id="btnPnClose">Đóng</button>
+    </div>
+  </div>
+
+  <script src="js/profiles-config.js?v=42"></script>
+  <script src="js/page-number-dialog.js?v=42"></script>
+</body>
+</html>

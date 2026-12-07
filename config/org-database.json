@@ -1,0 +1,1212 @@
+{
+  "version": "1.1.0",
+  "updatedAt": "2026-12-07T07:32:28.659Z",
+  "unitKindMeta": {
+    "tct": {
+      "label": "Tổng công ty",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "company",
+      "roleLevelLabel": "Tổng công ty"
+    },
+    "company": {
+      "label": "Công ty",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "dept",
+      "roleLevelLabel": "Công ty"
+    },
+    "bgd": {
+      "label": "Ban Giám đốc / Điều hành",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "dept",
+      "roleLevelLabel": "Ban Giám đốc"
+    },
+    "vp": {
+      "label": "Văn phòng",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "team",
+      "roleLevelLabel": "Văn phòng"
+    },
+    "dept": {
+      "label": "Phòng",
+      "prefix": "PHÒNG",
+      "allowPrefixAuto": true,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "team",
+      "roleLevelLabel": "Phòng"
+    },
+    "ban": {
+      "label": "Ban",
+      "prefix": "BAN",
+      "allowPrefixAuto": true,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "team",
+      "roleLevelLabel": "Ban"
+    },
+    "team": {
+      "label": "Tổ chuyên môn / Tổ thuộc Điện lực",
+      "prefix": "TỔ",
+      "allowPrefixAuto": true,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "sub_unit",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Tổ"
+    },
+    "xi_nghiep": {
+      "label": "Xí nghiệp",
+      "prefix": "XÍ NGHIỆP",
+      "allowPrefixAuto": true,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "unit",
+      "defaultChildKind": "dept",
+      "roleLevelLabel": "Xí nghiệp"
+    },
+    "dien_luc": {
+      "label": "Điện lực",
+      "prefix": "ĐIỆN LỰC",
+      "allowPrefixAuto": true,
+      "khois": [
+        "pcdt"
+      ],
+      "unitType": "unit",
+      "defaultChildKind": "team",
+      "roleLevelLabel": "Điện lực"
+    },
+    "dang_cap_tren": {
+      "label": "Đảng ủy cấp trên (Phường / Tỉnh)",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "dang"
+      ],
+      "unitType": "tct",
+      "defaultChildKind": "dang_uy",
+      "roleLevelLabel": "Đảng ủy cấp trên"
+    },
+    "dang_uy": {
+      "label": "Đảng ủy / Đảng bộ Công ty",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "dang"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "chi_bo",
+      "roleLevelLabel": "Đảng ủy"
+    },
+    "chi_bo": {
+      "label": "Chi bộ",
+      "prefix": "CHI BỘ",
+      "allowPrefixAuto": true,
+      "khois": [
+        "dang"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Chi bộ"
+    },
+    "doan_cap_tren": {
+      "label": "Đoàn cấp trên (Phường / Tỉnh)",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "doan"
+      ],
+      "unitType": "tct",
+      "defaultChildKind": "doan_co_so",
+      "roleLevelLabel": "Đoàn cấp trên"
+    },
+    "doan_co_so": {
+      "label": "Đoàn cơ sở",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "doan"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "chi_doan",
+      "roleLevelLabel": "Đoàn cơ sở"
+    },
+    "chi_doan": {
+      "label": "Chi đoàn",
+      "prefix": "CHI ĐOÀN",
+      "allowPrefixAuto": true,
+      "khois": [
+        "doan"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Chi đoàn"
+    },
+    "cd_cap_tren": {
+      "label": "Công đoàn cấp trên (Tập đoàn / TCT)",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "congdoan"
+      ],
+      "unitType": "tct",
+      "defaultChildKind": "cdcs",
+      "roleLevelLabel": "Công đoàn cấp trên"
+    },
+    "cdcs": {
+      "label": "Công đoàn cơ sở",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "congdoan"
+      ],
+      "unitType": "company",
+      "defaultChildKind": "tcd",
+      "roleLevelLabel": "Công đoàn cơ sở"
+    },
+    "tcd": {
+      "label": "Tổ công đoàn",
+      "prefix": "TỔ CÔNG ĐOÀN",
+      "allowPrefixAuto": true,
+      "khois": [
+        "congdoan"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Tổ công đoàn"
+    },
+    "cdbp": {
+      "label": "Công đoàn bộ phận",
+      "prefix": "CÔNG ĐOÀN BỘ PHẬN",
+      "allowPrefixAuto": true,
+      "khois": [
+        "congdoan"
+      ],
+      "unitType": "unit",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Công đoàn bộ phận"
+    },
+    "custom": {
+      "label": "Đặc thù (ghi đầy đủ)",
+      "prefix": "",
+      "allowPrefixAuto": false,
+      "khois": [
+        "pcdt",
+        "dang",
+        "doan",
+        "congdoan"
+      ],
+      "unitType": "dept",
+      "defaultChildKind": "",
+      "roleLevelLabel": "Đơn vị"
+    }
+  },
+  "levelRoleTemplates": {
+    "pcdt": {
+      "bgd": [
+        "Giám đốc",
+        "Phó Giám đốc",
+        "Kế toán trưởng"
+      ],
+      "vp": [
+        "Chánh Văn phòng",
+        "Phó Chánh Văn phòng",
+        "Chuyên viên"
+      ],
+      "dept": [
+        "Trưởng phòng",
+        "Phó Trưởng phòng",
+        "Chuyên viên"
+      ],
+      "ban": [
+        "Trưởng ban",
+        "Phó Trưởng ban",
+        "Chuyên viên"
+      ],
+      "team": [
+        "Tổ trưởng",
+        "Tổ phó",
+        "Thành viên",
+        "Thư ký"
+      ],
+      "unit": [
+        "Trưởng Điện lực",
+        "Phó Trưởng Điện lực"
+      ],
+      "xi_nghiep": [
+        "Giám đốc Xí nghiệp",
+        "Phó Giám đốc Xí nghiệp"
+      ],
+      "sub_unit": [
+        "Tổ trưởng",
+        "Tổ phó",
+        "Chuyên viên",
+        "Nhân viên"
+      ]
+    },
+    "dang": {
+      "company": [
+        "Bí thư",
+        "Phó Bí thư",
+        "Ủy viên Ban Thường vụ",
+        "Ủy viên Ban Chấp hành",
+        "Đảng ủy viên"
+      ],
+      "branch": [
+        "Bí thư",
+        "Phó Bí thư",
+        "Chi ủy viên"
+      ]
+    },
+    "doan": {
+      "company": [
+        "Bí thư",
+        "Phó Bí thư",
+        "Ủy viên Ban Thường vụ",
+        "Ủy viên Ban Chấp hành"
+      ],
+      "branch": [
+        "Bí thư",
+        "Phó Bí thư",
+        "Ủy viên Ban Chấp hành"
+      ]
+    },
+    "congdoan": {
+      "company": [
+        "Chủ tịch",
+        "Phó Chủ tịch",
+        "Ủy viên Ban Thường vụ",
+        "Ủy viên Ban Chấp hành"
+      ],
+      "tcd": [
+        "Tổ trưởng",
+        "Tổ phó"
+      ],
+      "cdbp": [
+        "Chủ tịch",
+        "Phó Chủ tịch",
+        "Ủy viên Ban Chấp hành"
+      ]
+    }
+  },
+  "units": [
+    {
+      "id": "node_pcdt_lvl_1",
+      "parentId": "",
+      "khoi": "pcdt",
+      "unitType": "tct",
+      "unitKind": "tct",
+      "shortName": "CƠ QUAN CẤP TRÊN",
+      "name": "CƠ QUAN CẤP TRÊN",
+      "code": "PCĐT",
+      "levelNum": 1,
+      "order": 0,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp trên (Tổng công ty / Tập đoàn)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_pcdt_lvl_2",
+      "parentId": "node_pcdt_lvl_1",
+      "khoi": "pcdt",
+      "unitType": "company",
+      "unitKind": "company",
+      "shortName": "ĐƠN VỊ MẪU",
+      "name": "ĐƠN VỊ MẪU",
+      "code": "PCĐT",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp Đơn vị / Công ty",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_pcdt_bgd",
+      "parentId": "node_pcdt_lvl_2",
+      "khoi": "pcdt",
+      "unitType": "dept",
+      "unitKind": "bgd",
+      "shortName": "BAN GIÁM ĐỐC & KẾ TOÁN TRƯỞNG",
+      "name": "BAN GIÁM ĐỐC & KẾ TOÁN TRƯỞNG",
+      "code": "BGĐ",
+      "levelNum": 3,
+      "order": 0,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Ban điều hành Công ty",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_pcdt_dept_vp",
+      "parentId": "node_pcdt_lvl_2",
+      "khoi": "pcdt",
+      "unitType": "dept",
+      "unitKind": "vp",
+      "shortName": "VĂN PHÒNG",
+      "name": "VĂN PHÒNG",
+      "code": "VP",
+      "levelNum": 3,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "- Như trên;\n- Lưu: VT.",
+      "note": "Văn phòng",
+      "isTeam": false,
+      "catalogUnitId": "dept_vp"
+    },
+    {
+      "id": "node_pcdt_dept_th",
+      "parentId": "node_pcdt_lvl_2",
+      "khoi": "pcdt",
+      "unitType": "dept",
+      "unitKind": "dept",
+      "shortName": "TỔNG HỢP",
+      "name": "PHÒNG TỔNG HỢP",
+      "code": "TH",
+      "levelNum": 3,
+      "order": 2,
+      "location": "Địa danh",
+      "recipients": "- Như trên;\n- Lưu: VT.",
+      "note": "Phòng Tổng hợp",
+      "isTeam": false,
+      "catalogUnitId": "dept_th"
+    },
+    {
+      "id": "node_pcdt_dept_kt",
+      "parentId": "node_pcdt_lvl_2",
+      "khoi": "pcdt",
+      "unitType": "dept",
+      "unitKind": "dept",
+      "shortName": "KỸ THUẬT",
+      "name": "PHÒNG KỸ THUẬT",
+      "code": "KT",
+      "levelNum": 3,
+      "order": 3,
+      "location": "Địa danh",
+      "recipients": "- Như trên;\n- Lưu: VT.",
+      "note": "Phòng Kỹ thuật",
+      "isTeam": false,
+      "catalogUnitId": "dept_kt"
+    },
+    {
+      "id": "node_dang_lvl_1",
+      "parentId": "",
+      "khoi": "dang",
+      "unitType": "tct",
+      "unitKind": "dang_cap_tren",
+      "shortName": "ĐẢNG ỦY CẤP TRÊN",
+      "name": "ĐẢNG ỦY CẤP TRÊN",
+      "code": "ĐU",
+      "levelNum": 1,
+      "order": 0,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 1 (Đảng ủy cấp trên)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_dang_lvl_2",
+      "parentId": "node_dang_lvl_1",
+      "khoi": "dang",
+      "unitType": "company",
+      "unitKind": "dang_uy",
+      "shortName": "ĐẢNG ỦY ĐƠN VỊ",
+      "name": "ĐẢNG ỦY ĐƠN VỊ",
+      "code": "ĐU",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 2 (Đảng ủy Đơn vị)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_dang_cb_vp",
+      "parentId": "node_dang_lvl_2",
+      "khoi": "dang",
+      "unitType": "dept",
+      "unitKind": "chi_bo",
+      "shortName": "VĂN PHÒNG",
+      "name": "CHI BỘ VĂN PHÒNG",
+      "code": "CB-VP",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "cb_vp"
+    },
+    {
+      "id": "node_dang_cb_th",
+      "parentId": "node_dang_lvl_2",
+      "khoi": "dang",
+      "unitType": "dept",
+      "unitKind": "chi_bo",
+      "shortName": "PHÒNG TỔNG HỢP",
+      "name": "CHI BỘ PHÒNG TỔNG HỢP",
+      "code": "CB-TH",
+      "levelNum": 2,
+      "order": 2,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "cb_th"
+    },
+    {
+      "id": "node_dang_cb_kt",
+      "parentId": "node_dang_lvl_2",
+      "khoi": "dang",
+      "unitType": "dept",
+      "unitKind": "chi_bo",
+      "shortName": "PHÒNG KỸ THUẬT",
+      "name": "CHI BỘ PHÒNG KỸ THUẬT",
+      "code": "CB-KT",
+      "levelNum": 2,
+      "order": 3,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "cb_kt"
+    },
+    {
+      "id": "node_congdoan_lvl_1",
+      "parentId": "",
+      "khoi": "congdoan",
+      "unitType": "tct",
+      "unitKind": "cd_cap_tren",
+      "shortName": "CÔNG ĐOÀN CẤP TRÊN",
+      "name": "CÔNG ĐOÀN CẤP TRÊN",
+      "code": "CĐ",
+      "levelNum": 1,
+      "order": 0,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 1 (Công đoàn cấp trên)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_congdoan_lvl_2",
+      "parentId": "node_congdoan_lvl_1",
+      "khoi": "congdoan",
+      "unitType": "company",
+      "unitKind": "cdcs",
+      "shortName": "CĐCS ĐƠN VỊ",
+      "name": "CĐCS ĐƠN VỊ",
+      "code": "CĐ",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 2 (CĐCS Đơn vị)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_congdoan_tcd_vp",
+      "parentId": "node_congdoan_lvl_2",
+      "khoi": "congdoan",
+      "unitType": "dept",
+      "unitKind": "tcd",
+      "shortName": "VĂN PHÒNG",
+      "name": "TỔ CÔNG ĐOÀN VĂN PHÒNG",
+      "code": "TCĐ-VP",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "tcd_vp"
+    },
+    {
+      "id": "node_congdoan_tcd_th",
+      "parentId": "node_congdoan_lvl_2",
+      "khoi": "congdoan",
+      "unitType": "dept",
+      "unitKind": "tcd",
+      "shortName": "PHÒNG TỔNG HỢP",
+      "name": "TỔ CÔNG ĐOÀN PHÒNG TỔNG HỢP",
+      "code": "TCĐ-TH",
+      "levelNum": 2,
+      "order": 2,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "tcd_th"
+    },
+    {
+      "id": "node_congdoan_tcd_kt",
+      "parentId": "node_congdoan_lvl_2",
+      "khoi": "congdoan",
+      "unitType": "dept",
+      "unitKind": "tcd",
+      "shortName": "PHÒNG KỸ THUẬT",
+      "name": "TỔ CÔNG ĐOÀN PHÒNG KỸ THUẬT",
+      "code": "TCĐ-KT",
+      "levelNum": 2,
+      "order": 3,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "tcd_kt"
+    },
+    {
+      "id": "node_doan_lvl_1",
+      "parentId": "",
+      "khoi": "doan",
+      "unitType": "tct",
+      "unitKind": "doan_cap_tren",
+      "shortName": "ĐOÀN CẤP TRÊN",
+      "name": "ĐOÀN CẤP TRÊN",
+      "code": "ĐT",
+      "levelNum": 1,
+      "order": 0,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 1 (Đoàn cấp trên)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_doan_lvl_2",
+      "parentId": "node_doan_lvl_1",
+      "khoi": "doan",
+      "unitType": "company",
+      "unitKind": "doan_co_so",
+      "shortName": "ĐOÀN CƠ SỞ ĐƠN VỊ",
+      "name": "ĐOÀN CƠ SỞ ĐƠN VỊ",
+      "code": "ĐT",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "Cấp 2 (Đoàn cơ sở Đơn vị)",
+      "isTeam": false,
+      "catalogUnitId": ""
+    },
+    {
+      "id": "node_doan_cd_cq_xn",
+      "parentId": "node_doan_lvl_2",
+      "khoi": "doan",
+      "unitType": "dept",
+      "unitKind": "chi_doan",
+      "shortName": "CƠ QUAN CÔNG TY & CÁC XÍ NGHIỆP",
+      "name": "CHI ĐOÀN CƠ QUAN CÔNG TY & CÁC XÍ NGHIỆP",
+      "code": "CĐ-CQ",
+      "levelNum": 2,
+      "order": 1,
+      "location": "Địa danh",
+      "recipients": "",
+      "note": "",
+      "isTeam": false,
+      "catalogUnitId": "cd_cq_xn"
+    }
+  ],
+  "unitRoles": [
+    {
+      "id": "role_node_pcdt_lvl_1_0",
+      "unitId": "node_pcdt_lvl_1",
+      "title": "Giám đốc",
+      "fullTitle": "Giám đốc",
+      "signingTitle": "GIÁM ĐỐC",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_lvl_1_1",
+      "unitId": "node_pcdt_lvl_1",
+      "title": "Phó Giám đốc",
+      "fullTitle": "Phó Giám đốc",
+      "signingTitle": "KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_lvl_1_2",
+      "unitId": "node_pcdt_lvl_1",
+      "title": "Kế toán trưởng",
+      "fullTitle": "Kế toán trưởng",
+      "signingTitle": "KẾ TOÁN TRƯỞNG",
+      "order": 2
+    },
+    {
+      "id": "role_node_pcdt_lvl_2_0",
+      "unitId": "node_pcdt_lvl_2",
+      "title": "Giám đốc",
+      "fullTitle": "Giám đốc",
+      "signingTitle": "GIÁM ĐỐC",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_lvl_2_1",
+      "unitId": "node_pcdt_lvl_2",
+      "title": "Phó Giám đốc",
+      "fullTitle": "Phó Giám đốc",
+      "signingTitle": "KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_lvl_2_2",
+      "unitId": "node_pcdt_lvl_2",
+      "title": "Kế toán trưởng",
+      "fullTitle": "Kế toán trưởng",
+      "signingTitle": "KẾ TOÁN TRƯỞNG",
+      "order": 2
+    },
+    {
+      "id": "role_node_pcdt_bgd_0",
+      "unitId": "node_pcdt_bgd",
+      "title": "Giám đốc",
+      "fullTitle": "Giám đốc",
+      "signingTitle": "GIÁM ĐỐC",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_bgd_1",
+      "unitId": "node_pcdt_bgd",
+      "title": "Phó Giám đốc",
+      "fullTitle": "Phó Giám đốc",
+      "signingTitle": "KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_bgd_2",
+      "unitId": "node_pcdt_bgd",
+      "title": "Kế toán trưởng",
+      "fullTitle": "Kế toán trưởng",
+      "signingTitle": "KẾ TOÁN TRƯỞNG",
+      "order": 2
+    },
+    {
+      "id": "role_node_pcdt_dept_vp_0",
+      "unitId": "node_pcdt_dept_vp",
+      "title": "Chánh Văn phòng",
+      "fullTitle": "Chánh Văn phòng",
+      "signingTitle": "CHÁNH VĂN PHÒNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_dept_vp_1",
+      "unitId": "node_pcdt_dept_vp",
+      "title": "Phó Chánh Văn phòng",
+      "fullTitle": "Phó Chánh Văn phòng",
+      "signingTitle": "KT. CHÁNH VĂN PHÒNG\nPHÓ CHÁNH VĂN PHÒNG",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_dept_vp_2",
+      "unitId": "node_pcdt_dept_vp",
+      "title": "Chuyên viên",
+      "fullTitle": "Chuyên viên",
+      "signingTitle": "CHUYÊN VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_pcdt_dept_th_0",
+      "unitId": "node_pcdt_dept_th",
+      "title": "Trưởng phòng",
+      "fullTitle": "Trưởng phòng TỔNG HỢP",
+      "signingTitle": "TRƯỞNG PHÒNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_dept_th_1",
+      "unitId": "node_pcdt_dept_th",
+      "title": "Phó Trưởng phòng",
+      "fullTitle": "Phó Trưởng phòng TỔNG HỢP",
+      "signingTitle": "KT. TRƯỞNG PHÒNG\nPHÓ TRƯỞNG PHÒNG",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_dept_th_2",
+      "unitId": "node_pcdt_dept_th",
+      "title": "Chuyên viên",
+      "fullTitle": "Chuyên viên",
+      "signingTitle": "CHUYÊN VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_pcdt_dept_kt_0",
+      "unitId": "node_pcdt_dept_kt",
+      "title": "Trưởng phòng",
+      "fullTitle": "Trưởng phòng KỸ THUẬT",
+      "signingTitle": "TRƯỞNG PHÒNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_pcdt_dept_kt_1",
+      "unitId": "node_pcdt_dept_kt",
+      "title": "Phó Trưởng phòng",
+      "fullTitle": "Phó Trưởng phòng KỸ THUẬT",
+      "signingTitle": "KT. TRƯỞNG PHÒNG\nPHÓ TRƯỞNG PHÒNG",
+      "order": 1
+    },
+    {
+      "id": "role_node_pcdt_dept_kt_2",
+      "unitId": "node_pcdt_dept_kt",
+      "title": "Chuyên viên",
+      "fullTitle": "Chuyên viên",
+      "signingTitle": "CHUYÊN VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_dang_lvl_1_0",
+      "unitId": "node_dang_lvl_1",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư",
+      "signingTitle": "T/M ĐẢNG ỦY\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_dang_lvl_1_1",
+      "unitId": "node_dang_lvl_1",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư",
+      "signingTitle": "T/M ĐẢNG ỦY\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_dang_lvl_1_2",
+      "unitId": "node_dang_lvl_1",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_dang_lvl_1_3",
+      "unitId": "node_dang_lvl_1",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_dang_lvl_1_4",
+      "unitId": "node_dang_lvl_1",
+      "title": "Đảng ủy viên",
+      "fullTitle": "Đảng ủy viên",
+      "signingTitle": "ĐẢNG ỦY VIÊN",
+      "order": 4
+    },
+    {
+      "id": "role_node_dang_lvl_2_0",
+      "unitId": "node_dang_lvl_2",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Đảng ủy",
+      "signingTitle": "T/M ĐẢNG ỦY\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_dang_lvl_2_1",
+      "unitId": "node_dang_lvl_2",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Đảng ủy",
+      "signingTitle": "T/M ĐẢNG ỦY\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_dang_lvl_2_2",
+      "unitId": "node_dang_lvl_2",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ Đảng ủy",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_dang_lvl_2_3",
+      "unitId": "node_dang_lvl_2",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành Đảng ủy",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_dang_lvl_2_4",
+      "unitId": "node_dang_lvl_2",
+      "title": "Đảng ủy viên",
+      "fullTitle": "Đảng ủy viên",
+      "signingTitle": "ĐẢNG ỦY VIÊN",
+      "order": 4
+    },
+    {
+      "id": "role_node_dang_cb_vp_0",
+      "unitId": "node_dang_cb_vp",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_dang_cb_vp_1",
+      "unitId": "node_dang_cb_vp",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_dang_cb_vp_2",
+      "unitId": "node_dang_cb_vp",
+      "title": "Chi ủy viên",
+      "fullTitle": "Chi ủy viên Chi bộ",
+      "signingTitle": "CHI ỦY VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_dang_cb_th_0",
+      "unitId": "node_dang_cb_th",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_dang_cb_th_1",
+      "unitId": "node_dang_cb_th",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_dang_cb_th_2",
+      "unitId": "node_dang_cb_th",
+      "title": "Chi ủy viên",
+      "fullTitle": "Chi ủy viên Chi bộ",
+      "signingTitle": "CHI ỦY VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_dang_cb_kt_0",
+      "unitId": "node_dang_cb_kt",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_dang_cb_kt_1",
+      "unitId": "node_dang_cb_kt",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Chi bộ",
+      "signingTitle": "T/M CHI BỘ\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_dang_cb_kt_2",
+      "unitId": "node_dang_cb_kt",
+      "title": "Chi ủy viên",
+      "fullTitle": "Chi ủy viên Chi bộ",
+      "signingTitle": "CHI ỦY VIÊN",
+      "order": 2
+    },
+    {
+      "id": "role_node_congdoan_lvl_1_0",
+      "unitId": "node_congdoan_lvl_1",
+      "title": "Chủ tịch",
+      "fullTitle": "Chủ tịch",
+      "signingTitle": "TM. BAN CHẤP HÀNH\nCHỦ TỊCH",
+      "order": 0
+    },
+    {
+      "id": "role_node_congdoan_lvl_1_1",
+      "unitId": "node_congdoan_lvl_1",
+      "title": "Phó Chủ tịch",
+      "fullTitle": "Phó Chủ tịch",
+      "signingTitle": "TM. BAN CHẤP HÀNH\nKT. CHỦ TỊCH\nPHÓ CHỦ TỊCH",
+      "order": 1
+    },
+    {
+      "id": "role_node_congdoan_lvl_1_2",
+      "unitId": "node_congdoan_lvl_1",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_congdoan_lvl_1_3",
+      "unitId": "node_congdoan_lvl_1",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_congdoan_lvl_2_0",
+      "unitId": "node_congdoan_lvl_2",
+      "title": "Chủ tịch",
+      "fullTitle": "Chủ tịch Công đoàn cơ sở",
+      "signingTitle": "TM. BAN CHẤP HÀNH\nCHỦ TỊCH",
+      "order": 0
+    },
+    {
+      "id": "role_node_congdoan_lvl_2_1",
+      "unitId": "node_congdoan_lvl_2",
+      "title": "Phó Chủ tịch",
+      "fullTitle": "Phó Chủ tịch Công đoàn cơ sở",
+      "signingTitle": "TM. BAN CHẤP HÀNH\nKT. CHỦ TỊCH\nPHÓ CHỦ TỊCH",
+      "order": 1
+    },
+    {
+      "id": "role_node_congdoan_lvl_2_2",
+      "unitId": "node_congdoan_lvl_2",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ Công đoàn cơ sở",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_congdoan_lvl_2_3",
+      "unitId": "node_congdoan_lvl_2",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành Công đoàn cơ sở",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_congdoan_tcd_vp_0",
+      "unitId": "node_congdoan_tcd_vp",
+      "title": "Tổ trưởng",
+      "fullTitle": "Tổ trưởng Tổ công đoàn",
+      "signingTitle": "TỔ TRƯỞNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_congdoan_tcd_vp_1",
+      "unitId": "node_congdoan_tcd_vp",
+      "title": "Tổ phó",
+      "fullTitle": "Tổ phó Tổ công đoàn",
+      "signingTitle": "KT. TỔ TRƯỞNG\nTỔ PHÓ",
+      "order": 1
+    },
+    {
+      "id": "role_node_congdoan_tcd_th_0",
+      "unitId": "node_congdoan_tcd_th",
+      "title": "Tổ trưởng",
+      "fullTitle": "Tổ trưởng Tổ công đoàn",
+      "signingTitle": "TỔ TRƯỞNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_congdoan_tcd_th_1",
+      "unitId": "node_congdoan_tcd_th",
+      "title": "Tổ phó",
+      "fullTitle": "Tổ phó Tổ công đoàn",
+      "signingTitle": "KT. TỔ TRƯỞNG\nTỔ PHÓ",
+      "order": 1
+    },
+    {
+      "id": "role_node_congdoan_tcd_kt_0",
+      "unitId": "node_congdoan_tcd_kt",
+      "title": "Tổ trưởng",
+      "fullTitle": "Tổ trưởng Tổ công đoàn",
+      "signingTitle": "TỔ TRƯỞNG",
+      "order": 0
+    },
+    {
+      "id": "role_node_congdoan_tcd_kt_1",
+      "unitId": "node_congdoan_tcd_kt",
+      "title": "Tổ phó",
+      "fullTitle": "Tổ phó Tổ công đoàn",
+      "signingTitle": "KT. TỔ TRƯỞNG\nTỔ PHÓ",
+      "order": 1
+    },
+    {
+      "id": "role_node_doan_lvl_1_0",
+      "unitId": "node_doan_lvl_1",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư",
+      "signingTitle": "TM. BCH ĐOÀN CƠ SỞ\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_doan_lvl_1_1",
+      "unitId": "node_doan_lvl_1",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư",
+      "signingTitle": "TM. BCH ĐOÀN CƠ SỞ\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_doan_lvl_1_2",
+      "unitId": "node_doan_lvl_1",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_doan_lvl_1_3",
+      "unitId": "node_doan_lvl_1",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_doan_lvl_2_0",
+      "unitId": "node_doan_lvl_2",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Đoàn cơ sở",
+      "signingTitle": "TM. BCH ĐOÀN CƠ SỞ\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_doan_lvl_2_1",
+      "unitId": "node_doan_lvl_2",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Đoàn cơ sở",
+      "signingTitle": "TM. BCH ĐOÀN CƠ SỞ\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_doan_lvl_2_2",
+      "unitId": "node_doan_lvl_2",
+      "title": "Ủy viên Ban Thường vụ",
+      "fullTitle": "Ủy viên Ban Thường vụ Đoàn cơ sở",
+      "signingTitle": "ỦY VIÊN BAN THƯỜNG VỤ",
+      "order": 2
+    },
+    {
+      "id": "role_node_doan_lvl_2_3",
+      "unitId": "node_doan_lvl_2",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành Đoàn cơ sở",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 3
+    },
+    {
+      "id": "role_node_doan_cd_cq_xn_0",
+      "unitId": "node_doan_cd_cq_xn",
+      "title": "Bí thư",
+      "fullTitle": "Bí thư Chi đoàn",
+      "signingTitle": "TM. BCH CHI ĐOÀN\nBÍ THƯ",
+      "order": 0
+    },
+    {
+      "id": "role_node_doan_cd_cq_xn_1",
+      "unitId": "node_doan_cd_cq_xn",
+      "title": "Phó Bí thư",
+      "fullTitle": "Phó Bí thư Chi đoàn",
+      "signingTitle": "TM. BCH CHI ĐOÀN\nPHÓ BÍ THƯ",
+      "order": 1
+    },
+    {
+      "id": "role_node_doan_cd_cq_xn_2",
+      "unitId": "node_doan_cd_cq_xn",
+      "title": "Ủy viên Ban Chấp hành",
+      "fullTitle": "Ủy viên Ban Chấp hành Chi đoàn",
+      "signingTitle": "ỦY VIÊN BAN CHẤP HÀNH",
+      "order": 2
+    }
+  ],
+  "signers": [
+    {
+      "id": "sig_gd",
+      "group": "approver",
+      "khoi": "pcdt",
+      "deptCode": "",
+      "title": "GIÁM ĐỐC",
+      "approvalTitle": "Giám đốc",
+      "name": "",
+      "note": "Ban Giám đốc"
+    },
+    {
+      "id": "sig_pgd1",
+      "group": "approver",
+      "khoi": "pcdt",
+      "deptCode": "",
+      "title": "KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC",
+      "approvalTitle": "Phó Giám đốc",
+      "name": "",
+      "note": "Ban Giám đốc"
+    },
+    {
+      "id": "sig_cd_ct",
+      "group": "approver",
+      "khoi": "congdoan",
+      "deptCode": "",
+      "title": "TM. BAN CHẤP HÀNH\nCHỦ TỊCH",
+      "approvalTitle": "Chủ tịch Công đoàn",
+      "name": "",
+      "note": "Công đoàn Công ty"
+    },
+    {
+      "id": "sig_doan_bt",
+      "group": "approver",
+      "khoi": "doan",
+      "deptCode": "",
+      "title": "TM. BCH ĐOÀN CÔNG TY\nBÍ THƯ",
+      "approvalTitle": "Bí thư Đoàn Thanh niên",
+      "name": "",
+      "note": "Đoàn Thanh niên Công ty"
+    },
+    {
+      "id": "sig_dang_bt",
+      "group": "approver",
+      "khoi": "dang",
+      "deptCode": "",
+      "title": "T/M ĐẢNG ỦY\nBÍ THƯ",
+      "approvalTitle": "Bí thư Đảng ủy",
+      "name": "",
+      "note": "Đảng ủy Công ty"
+    },
+    {
+      "id": "sig_vp_tp",
+      "group": "dept",
+      "khoi": "pcdt",
+      "deptCode": "vp",
+      "title": "CHÁNH VĂN PHÒNG",
+      "approvalTitle": "Chánh Văn phòng",
+      "name": "",
+      "note": "Văn phòng"
+    },
+    {
+      "id": "sig_kt_tp",
+      "group": "dept",
+      "khoi": "pcdt",
+      "deptCode": "kt",
+      "title": "TRƯỞNG PHÒNG",
+      "approvalTitle": "Trưởng phòng Kỹ thuật",
+      "name": "",
+      "note": "Phòng Kỹ thuật"
+    }
+  ]
+}

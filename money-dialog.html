@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chuyển số tiền sang chữ</title>
+  <link rel="stylesheet" href="css/themes.css?v=40" />
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+    <link rel="stylesheet" href="css/unslop-theme.css?v=47" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .dlg-hdr {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px 12px;
+    }
+    .dlg-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d5bd6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .dlg-title { margin: 0; font-size: 15.5px; font-weight: 800; color: #0f172a; }
+    .dlg-sub { margin: 2px 0 0; font-size: 12.5px; color: #64748b; }
+    .dlg-body {
+      flex: 1;
+      padding: 14px 20px;
+      border-top: 1px solid #f1f5f9;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty-msg {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #1e293b;
+      margin: 4px 0;
+    }
+    .res-box {
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .res-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .res-num {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1d5bd6;
+      margin-bottom: 8px;
+    }
+    .res-words {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.45;
+      padding: 8px 10px;
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    .copy-note {
+      font-size: 12px;
+      color: #16a34a;
+      font-weight: 700;
+      min-height: 16px;
+    }
+    .dlg-ftr {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 20px;
+      background: #ffffff;
+      border-top: 1px solid #f1f5f9;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #1d5bd6;
+      border-color: #1d5bd6;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1e40af; }
+  </style>
+</head>
+<body>
+  <div class="dlg-hdr">
+    <div class="dlg-ico">ⓘ</div>
+    <div>
+      <h1 class="dlg-title">Chuyển số tiền sang chữ</h1>
+      <p class="dlg-sub">Thông tin thể thức &amp; đọc số tiền chuẩn tiếng Việt</p>
+    </div>
+  </div>
+
+  <div class="dlg-body">
+    <div id="moneyEmptyPane" class="empty-msg" style="display:none;">
+      Vui lòng bôi đen số tiền cần chuyển (ví dụ 2345 hoặc 2.345.000) rồi bấm lại.
+    </div>
+
+    <div id="moneyResultPane" style="display:none;">
+      <div class="res-box">
+        <div class="res-lbl">Số tiền đã chọn trong Word</div>
+        <div class="res-num" id="moneyRawDisplay"></div>
+        <div class="res-lbl">Đọc bằng chữ</div>
+        <div class="res-words" id="moneyWordsDisplay"></div>
+      </div>
+      <div class="copy-note" id="moneyCopyNote"></div>
+    </div>
+  </div>
+
+  <div class="dlg-ftr">
+    <button type="button" class="btn" id="btnMoneyCopy" style="display:none;">📋 Copy chữ</button>
+    <button type="button" class="btn" id="btnMoneyReplace" style="display:none;">🔄 Thay thế</button>
+    <button type="button" class="btn btn-primary" id="btnMoneyAppend" style="display:none;">✔ Chèn sau số tiền</button>
+    <button type="button" class="btn btn-primary" id="btnMoneyClose">Đóng</button>
+  </div>
+
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/vn-tools.js?v=37"></script>
+  <script src="js/money-dialog.js?v=37"></script>
+</body>
+</html>

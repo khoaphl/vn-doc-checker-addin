@@ -40,7 +40,7 @@
     if (!std) return;
 
     const sub = document.getElementById("activeStdSub");
-    if (sub) sub.textContent = `PC Đồng Tháp • Quy chuẩn hiện tại: ${std.name}`;
+    if (sub) sub.textContent = `Đơn vị • Quy chuẩn hiện tại: ${std.name}`;
 
     document.getElementById("psPaperSize").value = std.paperSize || "A4";
     setOrientation(std.orientation || "portrait");

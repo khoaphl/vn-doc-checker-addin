@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trợ lý Soạn thảo AI &amp; Điền biểu mẫu - PC Đồng Tháp</title>
-  <link rel="stylesheet" href="css/themes.css?v=37" />
+  <title>Trợ lý Soạn thảo AI &amp; Điền biểu mẫu - Soạn thảo &amp; Rà soát VB</title>
+  <link rel="stylesheet" href="css/themes.css?v=43" />
+  <link rel="stylesheet" href="css/unslop-theme.css?v=43" />
   <script>
     (function () {
       var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -43,7 +44,7 @@
     }
     .hdr-icon {
       width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-      background: linear-gradient(135deg, #1d5bd6, #7c3aed); color: #fff;
+      background: var(--primary-soft, #EBF3FC); color: var(--primary, #0F6CBD); border: 1px solid var(--primary-border, #B4D6FA);
       display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
     .hdr-title { font-size: 14px; font-weight: 800; margin: 0; white-space: nowrap; }
@@ -59,8 +60,8 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-dark { background: #0f172a; border-color: #0f172a; color: #fff; }
-    .btn-dark:hover { background: #1e293b; }
+    .btn-dark { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-dark:hover { background: #115EA3; border-color: #115EA3; }
     .btn-danger { color: var(--danger); border-color: #fecaca; }
     .btn-danger:hover { background: #fef2f2; }
     .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
@@ -104,13 +105,15 @@
     .hint { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
 
     .dropzone {
-      border: 1.5px dashed #93c5fd; background: #f8fbff; border-radius: 9px; padding: 9px 10px;
-      text-align: center; color: #475569; font-size: 11.5px; cursor: pointer; transition: all 0.12s;
+      border: 1.5px dashed #93c5fd; background: #f8fbff; border-radius: 7px; padding: 5px 10px;
+      text-align: center; color: var(--primary); font-size: 11.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.12s; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
     }
-    .dropzone.drag { background: #dbeafe; border-color: var(--primary); }
-    .attach-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .attach-item { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 7px; padding: 4px 7px; font-size: 11.5px; background: #fff; }
-    .attach-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .dropzone.drag, .col-left.drag-over { background: #eff6ff; border-color: var(--primary); box-shadow: inset 0 0 0 2px #93c5fd; }
+    .attach-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 32px; }
+    .attach-list { display: flex; flex-direction: row; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow-x: auto; margin-top: 0; padding: 1px 0; }
+    .attach-item { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: 7px; padding: 3px 7px; font-size: 11px; background: #fff; flex: 0 1 auto; max-width: 100%; min-width: 0; }
+    .attach-item .nm { flex: 0 1 auto; min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .attach-item .meta { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
     .attach-item .warn { color: var(--warn); font-weight: 700; }
     .icon-btn { border: none; background: transparent; cursor: pointer; color: #94a3b8; font-size: 13px; padding: 0 3px; }
@@ -130,8 +133,9 @@
 
     .left-foot { border-top: 1px solid var(--border); padding: 9px 12px; background: #fafcff; flex-shrink: 0; }
     #directiveInput { height: 64px; min-height: 48px; }
-    .mask-tools { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
-    .mask-tools select { width: auto; font-size: 11.5px; padding: 3px 6px; }
+    .mask-tools { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; min-width: 0; }
+    .mask-tools select { width: auto; max-width: 130px; font-size: 11px; padding: 2px 5px; }
+    .mask-tools .btn { white-space: nowrap; padding: 3px 6px; font-size: 11px; }
     .privacy-note { margin-top: 6px; font-size: 10.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 4px 7px; }
 
     /* RIGHT */
@@ -232,16 +236,18 @@
 <body>
   <div class="shell">
     <!-- HEADER -->
-    <header class="hdr">
+    <header class="hdr" style="position:relative;padding-right:44px;">
       <div class="hdr-icon">✨</div>
       <h1 class="hdr-title">Trợ lý Soạn thảo AI &amp; Điền biểu mẫu</h1>
-      <select id="cmpBlocSel" title="Khối tổ chức soạn thảo">
-        <option value="pcdt">⚡ Chuyên môn (Công ty / Phòng ban)</option>
-        <option value="dang">🚩 Đảng ủy / Chi bộ</option>
-        <option value="congdoan">🤝 Công đoàn</option>
-        <option value="doan">🔵 Đoàn Thanh niên</option>
-        <option value="team">👥 Các Tổ trực thuộc Công ty</option>
-      </select>
+      <span class="bloc-select-wrap">
+        <img id="cmpBlocLogo" class="bloc-logo" src="assets/logos/evn.svg" alt="EVN" />
+        <select id="cmpBlocSel" title="Khối tổ chức soạn thảo">
+          <option value="pcdt">Chuyên môn (Công ty / Phòng / Tổ / ĐL / XN)</option>
+          <option value="dang">Đảng ủy / Chi bộ</option>
+          <option value="congdoan">Công đoàn</option>
+          <option value="doan">Đoàn Thanh niên</option>
+        </select>
+      </span>
       <select id="cmpUserRoleSel" title="Vai trò / Chức danh hiện tại của người dùng" style="display:none;max-width:255px;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;font-weight:700;"></select>
       <div class="hdr-spacer"></div>
       <button type="button" class="btn btn-primary btn-sm" id="btnNewSession" title="Phiên mới (Ctrl+N)">＋ Phiên mới</button>
@@ -249,7 +255,7 @@
       <button type="button" class="btn btn-sm" id="btnHistory">🕘 Lịch sử</button>
       <button type="button" class="btn btn-sm" id="btnPromptMgr">📚 Quản lý Mẫu Prompt</button>
       <button type="button" class="btn btn-sm" id="btnAiSettings">⚙️ Cài đặt AI</button>
-      <button type="button" class="btn btn-sm" id="btnCmpFullscreen" title="Phóng rộng / thu nhỏ toàn màn hình">⛶</button>
+      <button type="button" class="btn btn-sm" id="btnCmpFullscreen" title="Phóng to toàn màn hình / Thu nhỏ cửa sổ" style="position:absolute;top:8px;right:10px;min-width:30px;justify-content:center;">❐</button>
     </header>
 
     <div class="body-wrap" id="bodyWrap">
@@ -287,15 +293,13 @@
             <pre id="wordCtxPreview"></pre>
           </div>
 
-          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
-            <button type="button" class="btn btn-soft btn-sm dropzone" id="dropZone" style="padding:6px 12px;margin:0;border-style:dashed;flex:1;justify-content:center;">
-              📥 Tải tài liệu nguồn (bấm chọn hoặc kéo-thả PDF, Word, Excel, Ảnh...)
-            </button>
-            <span id="attachCount" class="acc-hint" style="white-space:nowrap;">0 tệp</span>
+          <div class="attach-row">
+            <div role="button" tabindex="0" class="dropzone" id="dropZone" title="Bấm chọn hoặc kéo-thả PDF, Word, Excel, Ảnh vào đây">📥 + Tệp</div>
+            <div class="attach-list" id="attachList"><span class="acc-hint" style="white-space:nowrap;">Kéo-thả hoặc bấm + Tệp (PDF, Word, Excel, Ảnh)</span></div>
+            <span id="attachCount" class="acc-hint" style="white-space:nowrap;"></span>
           </div>
           <input type="file" id="attachInput" multiple style="display:none"
             accept=".pdf,.docx,.doc,.docm,.xlsx,.xls,.xlsm,.pptx,.ppt,.odt,.ods,.odp,.csv,.tsv,.txt,.md,.json,.xml,.rtf,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" />
-          <div class="attach-list" id="attachList"></div>
 
           <div class="src-tabs">
             <button type="button" class="tab-pill active" id="srcTabText">Văn bản trích xuất</button>
@@ -304,24 +308,19 @@
             <button type="button" class="btn btn-sm" id="pdfZoomOut" title="Thu nhỏ">－</button>
             <button type="button" class="btn btn-sm" id="pdfZoomIn" title="Phóng to">＋</button>
             <button type="button" class="btn btn-sm" id="btnForceOcr" title="Ép kết xuất trang & OCR lại các tệp PDF / ảnh">🔄 Ép OCR</button>
+            <button type="button" class="btn btn-sm btn-soft" id="btnVisionOcr" title="Nhận diện chữ từ PDF / ảnh bằng AI Vision (ưu tiên Ollama Vision nội bộ)">👁️ AI Vision</button>
           </div>
-          <div class="ocr-banner" id="ocrBanner">
-            <div id="ocrBannerText"></div>
-            <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm btn-soft" id="btnVisionOcr">👁️ Nhận diện bằng AI Vision</button>
-            </div>
-          </div>
-          <textarea id="srcTextArea" placeholder="Nội dung trích xuất từ các tệp đính kèm sẽ hiện ở đây (có thể sửa / dán thêm trực tiếp)..."></textarea>
+          <textarea id="srcTextArea" placeholder="Nội dung trích xuất từ các tệp đính kèm sẽ hiện ở đây (có thể sửa / dán thêm trực tiếp hoặc kéo-thả tệp vào)..."></textarea>
           <div id="pdfPagesView"><div class="hint">Chưa có trang PDF / ảnh nào được kết xuất.</div></div>
         </div>
 
         <div class="left-foot">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
-            <label for="directiveInput" style="margin:0;">Yêu cầu bổ sung / Ý chỉ đạo</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;flex-wrap:nowrap;">
+            <label for="directiveInput" style="margin:0;white-space:nowrap;flex-shrink:0;font-size:11.5px;">Yêu cầu / Chỉ đạo</label>
             <div class="mask-tools">
               <select id="maskCatSel" title="Loại thông tin cần mã hóa"></select>
-              <button type="button" class="btn btn-sm" id="btnMaskSelection" title="Bôi đen 1 cụm từ trong ô Yêu cầu hoặc Văn bản trích xuất, rồi bấm để luôn mã hóa cụm từ đó">🛡️ Đánh dấu mã hóa</button>
-              <button type="button" class="btn btn-sm btn-soft" id="btnOptimizePrompt">✨ Tối ưu Prompt</button>
+              <button type="button" class="btn btn-sm" id="btnMaskSelection" title="Bôi đen 1 cụm từ trong ô Yêu cầu hoặc Văn bản trích xuất, rồi bấm để luôn mã hóa cụm từ đó">🛡️ Mã hóa</button>
+              <button type="button" class="btn btn-sm btn-soft" id="btnOptimizePrompt">✨ Tối ưu</button>
             </div>
           </div>
           <textarea id="directiveInput" placeholder="VD: Bám sát mục tiêu và thời hạn của văn bản cấp trên; phân công rõ Phòng/Ban chủ trì, phối hợp..."></textarea>
@@ -336,7 +335,6 @@
             <button type="button" class="btn btn-danger" id="btnStop" style="display:none;">⏹ Dừng</button>
             <button type="button" class="btn btn-dark" id="btnRun">🚀 Thực hiện AI</button>
           </div>
-          <div class="privacy-note">Lưu ý: Lớp bảo mật chỉ giảm thiểu rủi ro lộ thông tin nhạy cảm — tuyệt đối không xử lý văn bản MẬT bằng AI Cloud.</div>
         </div>
       </section>
 
@@ -440,9 +438,9 @@
           <button type="button" class="btn btn-soft" id="btnRefine">✨ Tinh chỉnh</button>
         </div>
         <div class="action-bar" style="border-top:none;padding-top:0;">
-          <button type="button" class="btn btn-success" id="btnInsertDoc">📥 Chèn văn bản chuẩn vào Word</button>
-          <button type="button" class="btn btn-primary" id="btnReplaceSel">🔄 Thay thế vùng đang chọn</button>
-          <button type="button" class="btn" id="btnApplyTable">📊 Điền vào bảng đang chọn</button>
+          <button type="button" class="btn btn-primary" id="btnInsertDoc">Chèn văn bản chuẩn vào Word</button>
+          <button type="button" class="btn" id="btnReplaceSel">Thay thế vùng đang chọn</button>
+          <button type="button" class="btn" id="btnApplyTable">Điền vào bảng đang chọn</button>
         </div>
       </section>
     </div>
@@ -450,6 +448,7 @@
     <footer class="ftr">
       <span id="stageText">Sẵn sàng. Chọn mẫu, đính kèm tài liệu nguồn và bấm "Thực hiện AI".</span>
       <span id="elapsedText" style="color:var(--muted);"></span>
+      <span class="privacy-note" style="margin:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px;" title="Lưu ý: Lớp bảo mật chỉ giảm thiểu rủi ro lộ thông tin nhạy cảm — tuyệt đối không xử lý văn bản MẬT bằng AI Cloud.">⚠️ Lớp bảo mật chỉ giảm thiểu rủi ro — không đưa tài liệu MẬT lên AI Cloud.</span>
       <span class="badge" id="providerBadge">AI</span>
       <span class="badge shield-on" id="shieldToggleBtn" title="Bấm để BẬT / TẮT Bảo mật ẩn danh 7 lớp">🛡️ Bảo mật 7 lớp: BẬT</span>
       <button type="button" class="btn btn-sm" id="btnClose">Đóng</button>
@@ -505,10 +504,10 @@
   <script src="js/word-utils.js?v=37"></script>
   <script src="js/storage-manager.js?v=37"></script>
   <script src="js/catalog-loader.js?v=37"></script>
-  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/profiles-config.js?v=47"></script>
   <script src="js/template-builder.js?v=37"></script>
   <script src="js/privacy-shield.js?v=37"></script>
   <script src="js/ai-composer-engine.js?v=37"></script>
-  <script src="js/ai-composer.js?v=37"></script>
+  <script src="js/ai-composer.js?v=47"></script>
 </body>
 </html>

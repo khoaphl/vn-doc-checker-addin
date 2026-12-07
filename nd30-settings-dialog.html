@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiết lập thông số chuẩn hóa NĐ 30</title>
+  <link rel="stylesheet" href="css/themes.css?v=40" />
+  <script>
+    (function () {
+      var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var src = isLocal
+        ? "offline-server/office-js-local/office.js"
+        : "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      document.write('<script src="' + src + '" onerror="if(!this.dataset.fb){this.dataset.fb=1;var s=document.createElement(\'script\');s.src=\'offline-server/office-js-local/office.js\';document.head.appendChild(s);}"><\/script>');
+    })();
+  </script>
+    <link rel="stylesheet" href="css/unslop-theme.css?v=47" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .dlg-hdr {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px 10px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dlg-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d5bd6;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .dlg-title { margin: 0; font-size: 15px; font-weight: 800; color: #1d5bd6; }
+    .dlg-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .dlg-body {
+      flex: 1;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .opt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 14px;
+    }
+    .opt-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .opt-field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .note-box {
+      font-size: 12px;
+      color: #475569;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 9px 12px;
+      line-height: 1.45;
+    }
+    .dlg-ftr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #1d5bd6;
+      border-color: #1d5bd6;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    .ftr-right { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="dlg-hdr">
+    <div class="dlg-ico">⚙️</div>
+    <div>
+      <h1 class="dlg-title">THIẾT LẬP THÔNG SỐ CHUẨN HÓA (NĐ 30)</h1>
+      <p class="dlg-sub">Các nút trong mục Chuẩn hóa sẽ tự động áp dụng đúng bộ thông số đã lưu mặc định</p>
+    </div>
+  </div>
+
+  <div class="dlg-body">
+    <div class="card">
+      <div class="opt-grid">
+        <div class="opt-field">
+          <label for="ndFontSize">Cỡ chữ nội dung</label>
+          <select id="ndFontSize">
+            <option value="13">13 pt (Chuẩn NĐ 30)</option>
+            <option value="14">14 pt (Đảng / Đoàn / NĐ 30)</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndIndent">Thụt đầu dòng</label>
+          <select id="ndIndent">
+            <option value="1.27">1,27 cm (0.5 inch - Chuẩn NĐ 30)</option>
+            <option value="1.0">1,0 cm</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndLineSpacing">Giãn dòng (Line spacing)</label>
+          <select id="ndLineSpacing">
+            <option value="1.0">1,0 (Đơn)</option>
+            <option value="1.15">1,15 lines (Chuẩn NĐ 30)</option>
+            <option value="1.2">1,2 lines</option>
+            <option value="1.5">1,5 lines</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndSpaceAfter">Cách đoạn (Before / After)</label>
+          <select id="ndSpaceAfter">
+            <option value="0">0 pt</option>
+            <option value="3">3 pt</option>
+            <option value="6">6 pt (Mặc định NĐ 30)</option>
+            <option value="8">8 pt</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndMarginTop">Lề trên (20–25 mm)</label>
+          <select id="ndMarginTop">
+            <option value="20">20 mm (Mặc định)</option>
+            <option value="22">22 mm</option>
+            <option value="25">25 mm</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndMarginBottom">Lề dưới (20–25 mm)</label>
+          <select id="ndMarginBottom">
+            <option value="20">20 mm (Mặc định)</option>
+            <option value="22">22 mm</option>
+            <option value="25">25 mm</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndMarginLeft">Lề trái (30–35 mm)</label>
+          <select id="ndMarginLeft">
+            <option value="30">30 mm (Mặc định)</option>
+            <option value="32">32 mm</option>
+            <option value="35">35 mm</option>
+          </select>
+        </div>
+        <div class="opt-field">
+          <label for="ndMarginRight">Lề phải (15–20 mm)</label>
+          <select id="ndMarginRight">
+            <option value="15">15 mm (Mặc định)</option>
+            <option value="18">18 mm</option>
+            <option value="20">20 mm</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      ⓘ Sau khi bấm <strong>Lưu mặc định</strong>, các nút <strong>Chuẩn hóa toàn văn bản</strong> và <strong>Chuẩn hóa vùng chọn</strong> trong menu <em>Chuẩn hóa</em> trên Ribbon sẽ tự động chạy theo bộ thông số này.
+    </div>
+  </div>
+
+  <div class="dlg-ftr">
+    <button type="button" class="btn" id="btnNdReset">↺ Khôi phục NĐ 30</button>
+    <div class="ftr-right">
+      <button type="button" class="btn btn-primary" id="btnNdSave">💾 Lưu mặc định</button>
+      <button type="button" class="btn" id="btnNdClose">Đóng</button>
+    </div>
+  </div>
+
+  <script src="js/profiles-config.js?v=37"></script>
+  <script src="js/storage-manager.js?v=37"></script>
+  <script src="js/nd30-settings-dialog.js?v=37"></script>
+</body>
+</html>

@@ -7,13 +7,34 @@ window.PCDT = window.PCDT || {};
   const CUSTOM_PRESETS_KEY = "pcdt_custom_unit_presets_v22";
   const SIGNERS_KEY = "pcdt_signers_directory_v22";
 
+  const FOUNDATIONAL_CAN_CU_KEY = "pcdt_foundational_cancu_v1";
   const STANDARD_THREE_CAN_CU_PCDT = [
-    "Căn cứ Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của Tập đoàn Điện lực Việt Nam về việc đổi tên các Điện lực trực thuộc Tổng công ty Điện lực miền Nam;",
-    "Căn cứ Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của Hội đồng thành viên Tổng công ty Điện lực miền Nam về việc ban hành Quy chế tổ chức và hoạt động của Công ty Điện lực Đồng Tháp;",
-    "Căn cứ Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc ban hành Quy chế phân cấp quản lý giữa Tổng Giám đốc và Giám đốc các đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam và Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc sửa đổi, bổ sung một số nội dung trong “Quy chế phân cấp thẩm quyền quản lý giữa Tổng Giám đốc và Giám đốc đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam” được ban hành theo Quyết định số 1677/QĐ-EVNSPC ngày 01/06/2025;"
+    "Căn cứ Nghị định số 30/2020/NĐ-CP ngày 05 tháng 3 năm 2020 của Chính phủ về công tác văn thư;",
+    "Căn cứ Quyết định thành lập / Quy chế tổ chức và hoạt động của đơn vị;"
   ];
 
-  // 12 Phòng/Ban chức năng PC Đồng Tháp (dùng cho cả Cấp Công ty "/PCĐT-<Mã>" và Cấp Phòng "/<Mã>")
+  function getFoundationalCanCuLines() {
+    try {
+      const raw = localStorage.getItem(FOUNDATIONAL_CAN_CU_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.map((x) => String(x || "").trim()).filter(Boolean);
+      }
+    } catch (_e) {}
+    return STANDARD_THREE_CAN_CU_PCDT.slice();
+  }
+
+  function saveFoundationalCanCuLines(linesOrText) {
+    const arr = Array.isArray(linesOrText)
+      ? linesOrText.map((x) => String(x || "").trim()).filter(Boolean)
+      : String(linesOrText || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    try {
+      localStorage.setItem(FOUNDATIONAL_CAN_CU_KEY, JSON.stringify(arr));
+    } catch (_e) {}
+    return arr;
+  }
+
+  // 12 Phòng/Ban chức năng Đơn vị (dùng cho cả Cấp Công ty "/PCĐT-<Mã>" và Cấp Phòng "/<Mã>")
   const PCDT_DEPARTMENTS = [
     { id: "vp", code: "VP", name: "Văn phòng", upper: "VĂN PHÒNG", headTitle: "CHÁNH VĂN PHÒNG", authority: "CHÁNH VĂN PHÒNG" },
     { id: "tcns", code: "TCNS", name: "Phòng Tổ chức và Nhân sự", upper: "PHÒNG TỔ CHỨC VÀ NHÂN SỰ", headTitle: "TRƯỞNG PHÒNG", authority: "TRƯỞNG PHÒNG TỔ CHỨC VÀ NHÂN SỰ" },
@@ -35,7 +56,7 @@ window.PCDT = window.PCDT || {};
     { id: "unit_dsd", code: "ĐSĐ", label: "Điện lực Sa Đéc (/ĐSĐ)", upper: "ĐIỆN LỰC SA ĐÉC" },
     { id: "unit_dlbp", code: "ĐLBP", label: "Điện lực Bình Phú (/ĐLBP)", upper: "ĐIỆN LỰC BÌNH PHÚ" },
     { id: "unit_xnct", code: "XNCT", label: "Xí nghiệp Lưới điện cao thế Đồng Tháp (/XNCT)", upper: "XÍ NGHIỆP LƯỚI ĐIỆN CAO THẾ ĐỒNG THÁP" },
-    { id: "unit_xndv", code: "XNDV", label: "Xí nghiệp Dịch vụ Điện lực Đồng Tháp (/XNDV)", upper: "XÍ NGHIỆP DỊCH VỤ ĐIỆN LỰC ĐỒNG THÁP" }
+    { id: "unit_xndv", code: "XNDV", label: "Xí nghiệp Dịch vụ mẫu (/XNDV)", upper: "XÍ NGHIỆP DỊCH VỤ ĐƠN VỊ MẪU" }
   ];
 
   // Giữ tương thích ngược PCDT_UNIT_PRESETS cho các module cũ
@@ -43,12 +64,12 @@ window.PCDT = window.PCDT || {};
     {
       id: "pcdt_company",
       group: "Cấp Công ty",
-      label: "Công ty Điện lực Đồng Tháp (Cấp Công ty)",
-      parentAgency: "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-      agencyName: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+      label: "Đơn vị (Cấp Công ty)",
+      parentAgency: "CƠ QUAN CẤP TRÊN",
+      agencyName: "ĐƠN VỊ MẪU",
       codeSuffix: "PCĐT-VP",
       decisionSuffix: "QĐ-PCĐT",
-      authorityTitle: "GIÁM ĐỐC\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+      authorityTitle: "GIÁM ĐỐC\nĐƠN VỊ MẪU",
       signerTitle: "GIÁM ĐỐC",
       signerName: "",
       recipients: "- Như trên;\n- Giám đốc, các PGĐ (để b/c);\n- Lưu: VT, VP."
@@ -57,7 +78,7 @@ window.PCDT = window.PCDT || {};
       id: `dept_${d.id}`,
       group: "12 Phòng/Ban",
       label: `${d.name} (/${d.code})`,
-      parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+      parentAgency: "ĐƠN VỊ MẪU",
       agencyName: d.upper,
       codeSuffix: d.code,
       decisionSuffix: d.code,
@@ -70,7 +91,7 @@ window.PCDT = window.PCDT || {};
       id: u.id,
       group: "Đơn vị trực thuộc",
       label: u.label,
-      parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+      parentAgency: "ĐƠN VỊ MẪU",
       agencyName: u.upper,
       codeSuffix: `${u.code}-TH`,
       decisionSuffix: `QĐ-${u.code}`,
@@ -84,9 +105,9 @@ window.PCDT = window.PCDT || {};
   const PROFILES = {
     pcdt: {
       id: "pcdt",
-      name: "PC Đồng Tháp (NĐ 30 & EVN)",
+      name: "Đơn vị (NĐ 30 & EVN)",
       shortName: "PCĐT / NĐ 30",
-      regulation: "Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN & CV 9975/PCĐT-VP",
+      regulation: "Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN & Quy định hiện hành",
       mottoTop: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
       mottoSub: "Độc lập - Tự do - Hạnh phúc",
       hasStarSeparator: false,
@@ -100,12 +121,12 @@ window.PCDT = window.PCDT || {};
         issueLevel: "company",
         unitId: "vp",
         presetId: "pcdt_company",
-        parentAgency: "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-        agencyName: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
-        location: "Đồng Tháp",
+        parentAgency: "CƠ QUAN CẤP TRÊN",
+        agencyName: "ĐƠN VỊ MẪU",
+        location: "Địa danh",
         codeSuffix: "PCĐT-VP",
         decisionSuffix: "QĐ-PCĐT",
-        authorityTitle: "GIÁM ĐỐC\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        authorityTitle: "GIÁM ĐỐC\nĐƠN VỊ MẪU",
         signerTitle: "GIÁM ĐỐC",
         signerName: "",
         recipients: "- Như trên;\n- Giám đốc, các PGĐ (để b/c);\n- Lưu: VT, VP."
@@ -127,12 +148,12 @@ window.PCDT = window.PCDT || {};
         issueLevel: "company",
         unitId: "dang_du",
         presetId: "dang_default",
-        parentAgency: "ĐẢNG ỦY TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-        agencyName: "ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
-        location: "Đồng Tháp",
+        parentAgency: "ĐẢNG ỦY CƠ QUAN CẤP TRÊN",
+        agencyName: "ĐẢNG ỦY ĐƠN VỊ MẪU",
+        location: "Địa danh",
         codeSuffix: "CV/ĐU",
         decisionSuffix: "QĐ/ĐU",
-        authorityTitle: "BAN CHẤP HÀNH ĐẢNG BỘ\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        authorityTitle: "BAN CHẤP HÀNH ĐẢNG BỘ\nĐƠN VỊ MẪU",
         signerTitle: "T/M ĐẢNG ỦY\nBÍ THƯ",
         signerName: "",
         recipients: "- Như trên;\n- Các đ/c Ủy viên BCH Đảng bộ;\n- Các Chi bộ trực thuộc;\n- Lưu Văn phòng Đảng ủy."
@@ -154,12 +175,12 @@ window.PCDT = window.PCDT || {};
         issueLevel: "company",
         unitId: "doan_dcs",
         presetId: "doan_default",
-        parentAgency: "ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-        agencyName: "BCH ĐOÀN CƠ SỞ CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
-        location: "Đồng Tháp",
+        parentAgency: "ĐOÀN CƠ QUAN CẤP TRÊN",
+        agencyName: "BCH ĐOÀN CƠ SỞ ĐƠN VỊ MẪU",
+        location: "Địa danh",
         codeSuffix: "CV/ĐTN",
         decisionSuffix: "QĐ/ĐTN",
-        authorityTitle: "BAN CHẤP HÀNH ĐOÀN CƠ SỞ\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        authorityTitle: "BAN CHẤP HÀNH ĐOÀN CƠ SỞ\nĐƠN VỊ MẪU",
         signerTitle: "TM. BAN CHẤP HÀNH\nBÍ THƯ",
         signerName: "",
         recipients: "- Như trên;\n- Đảng ủy, Ban Giám đốc Công ty (để b/c);\n- Các Chi đoàn trực thuộc;\n- Lưu: VP ĐCS."
@@ -174,19 +195,19 @@ window.PCDT = window.PCDT || {};
       mottoSub: "Độc lập - Tự do - Hạnh phúc",
       hasStarSeparator: false,
       levels: [
-        { id: "company", label: "Cấp Công đoàn Công ty (/CĐPCĐT)" },
+        { id: "company", label: "Cấp Công đoàn Công ty (/CĐCS)" },
         { id: "branch", label: "Cấp Công đoàn bộ phận (/CĐBP)" }
       ],
       defaultInfo: {
         issueLevel: "company",
         unitId: "cd_cty",
         presetId: "congdoan_default",
-        parentAgency: "CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-        agencyName: "CÔNG ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
-        location: "Đồng Tháp",
-        codeSuffix: "CĐPCĐT",
-        decisionSuffix: "QĐ-CĐPCĐT",
-        authorityTitle: "BAN CHẤP HÀNH CÔNG ĐOÀN\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        parentAgency: "CÔNG ĐOÀN CƠ QUAN CẤP TRÊN",
+        agencyName: "CÔNG ĐOÀN ĐƠN VỊ MẪU",
+        location: "Địa danh",
+        codeSuffix: "CĐCS",
+        decisionSuffix: "QĐ-CĐCS",
+        authorityTitle: "BAN CHẤP HÀNH CÔNG ĐOÀN\nĐƠN VỊ MẪU",
         signerTitle: "TM. BAN CHẤP HÀNH\nCHỦ TỊCH",
         signerName: "",
         recipients: "- Như trên;\n- Đảng ủy, Ban Giám đốc Công ty (để b/c);\n- Các CĐBP trực thuộc;\n- Lưu: VT, CĐ."
@@ -201,7 +222,7 @@ window.PCDT = window.PCDT || {};
       unitId: row.ma_don_vi || "",
       parentAgency: row.co_quan_cap_tren || "",
       agencyName: row.don_vi_ban_hanh || "",
-      location: row.dia_danh || "Đồng Tháp",
+      location: row.dia_danh || "Địa danh",
       separatorType: row.dau_phan_cach || "line",
       codeSuffix: row.ky_hieu_cong_van || "",
       decisionSuffix:
@@ -246,7 +267,7 @@ window.PCDT = window.PCDT || {};
           unitId,
           parentAgency: found.parentAgency,
           agencyName: found.agencyName,
-          location: found.location || "Đồng Tháp",
+          location: found.location || "Địa danh",
           separatorType: found.separatorType || (id === "dang" ? "*" : id === "doan" ? "***" : "line"),
           codeSuffix: found.codeSuffix,
           decisionSuffix: found.decisionSuffix,
@@ -274,9 +295,9 @@ window.PCDT = window.PCDT || {};
         return {
           issueLevel: "dept",
           unitId: d.id,
-          parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+          parentAgency: "ĐƠN VỊ MẪU",
           agencyName: d.upper,
-          location: "Đồng Tháp",
+          location: "Địa danh",
           codeSuffix: d.code,
           decisionSuffix: d.code,
           authorityTitle: d.authority,
@@ -287,13 +308,13 @@ window.PCDT = window.PCDT || {};
       }
       if (levelId === "team") {
         const teams = getCompanyTeams();
-        const tm = teams.find((t) => t.id === unitId) || teams[0] || { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" };
+        const tm = teams.find((t) => t.id === unitId) || teams[0] || { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", parentAgency: "ĐƠN VỊ MẪU" };
         return {
           issueLevel: "team",
           unitId: tm.id,
-          parentAgency: tm.parentAgency || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+          parentAgency: tm.parentAgency || "ĐƠN VỊ MẪU",
           agencyName: tm.name,
-          location: "Đồng Tháp",
+          location: "Địa danh",
           codeSuffix: tm.code || "ĐT",
           decisionSuffix: tm.code || "ĐT",
           authorityTitle: tm.name,
@@ -307,9 +328,9 @@ window.PCDT = window.PCDT || {};
         return {
           issueLevel: "unit",
           unitId: u.id,
-          parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+          parentAgency: "ĐƠN VỊ MẪU",
           agencyName: u.upper,
-          location: "Đồng Tháp",
+          location: "Địa danh",
           codeSuffix: `${u.code}-TH`,
           decisionSuffix: `QĐ-${u.code}`,
           authorityTitle: `GIÁM ĐỐC ${u.upper}`,
@@ -323,12 +344,12 @@ window.PCDT = window.PCDT || {};
       return {
         issueLevel: "company",
         unitId: d.id,
-        parentAgency: "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM",
-        agencyName: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
-        location: "Đồng Tháp",
+        parentAgency: "CƠ QUAN CẤP TRÊN",
+        agencyName: "ĐƠN VỊ MẪU",
+        location: "Địa danh",
         codeSuffix: `PCĐT-${d.code}`,
         decisionSuffix: "QĐ-PCĐT",
-        authorityTitle: "GIÁM ĐỐC\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        authorityTitle: "GIÁM ĐỐC\nĐƠN VỊ MẪU",
         signerTitle: "GIÁM ĐỐC",
         signerName: "",
         recipients: `- Như trên;\n- Giám đốc, các PGĐ (để b/c);\n- Lưu: VT, ${d.code}.`
@@ -339,9 +360,9 @@ window.PCDT = window.PCDT || {};
       return {
         issueLevel: "branch",
         unitId: "dang_cb",
-        parentAgency: "ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        parentAgency: "ĐẢNG ỦY ĐƠN VỊ MẪU",
         agencyName: "CHI BỘ ...",
-        location: "Đồng Tháp",
+        location: "Địa danh",
         codeSuffix: "CV/CB",
         decisionSuffix: "QĐ/CB",
         authorityTitle: "CHI ỦY CHI BỘ ...",
@@ -355,9 +376,9 @@ window.PCDT = window.PCDT || {};
       return {
         issueLevel: "branch",
         unitId: "doan_cd",
-        parentAgency: "ĐOÀN CƠ SỞ CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        parentAgency: "ĐOÀN CƠ SỞ ĐƠN VỊ MẪU",
         agencyName: "BCH CHI ĐOÀN ...",
-        location: "Đồng Tháp",
+        location: "Địa danh",
         codeSuffix: "CV/CĐ",
         decisionSuffix: "QĐ/CĐ",
         authorityTitle: "BAN CHẤP HÀNH CHI ĐOÀN ...",
@@ -371,9 +392,9 @@ window.PCDT = window.PCDT || {};
       return {
         issueLevel: "branch",
         unitId: "cd_bp",
-        parentAgency: "CÔNG ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP",
+        parentAgency: "CÔNG ĐOÀN ĐƠN VỊ MẪU",
         agencyName: "CÔNG ĐOÀN BỘ PHẬN ...",
-        location: "Đồng Tháp",
+        location: "Địa danh",
         codeSuffix: "CĐBP",
         decisionSuffix: "QĐ-CĐBP",
         authorityTitle: "BAN CHẤP HÀNH CÔNG ĐOÀN BỘ PHẬN ...",
@@ -390,7 +411,11 @@ window.PCDT = window.PCDT || {};
     const id = profileId || getActiveProfileId();
     const list = [];
 
-    const csvUnits = (PCDT.CATALOG_UNITS || []).filter((u) => u.khoi === id && u.cap === levelId);
+    let csvUnits = (PCDT.CATALOG_UNITS || []).filter((u) => u.khoi === id && u.cap === levelId);
+    if ((id === "congdoan" || id === "dang" || id === "doan") && levelId === "company") {
+      // Loại bỏ các cơ quan cấp trên (Tổng công ty / Tập đoàn / Phường) nếu bị ghi nhầm cap=company trong CSV override cũ
+      csvUnits = csvUnits.filter((u) => !/tổng\s*công\s*ty|điện\s*lực\s*việt\s*nam|phường\s*mỹ\s*trà/i.test(String(u.don_vi_ban_hanh || "")));
+    }
     if (csvUnits.length > 0) {
       const grpLabel =
         id === "pcdt" && levelId === "company"
@@ -568,7 +593,7 @@ window.PCDT = window.PCDT || {};
     }
     try {
       const saved = JSON.parse(localStorage.getItem(SIGNERS_KEY) || "null");
-      if (Array.isArray(saved) && saved.length > 0) return saved.map(normalizeSignerEntry);
+      if (Array.isArray(saved)) return saved.map(normalizeSignerEntry);
     } catch (_e) {}
     return DEFAULT_SIGNERS.map(normalizeSignerEntry);
   }
@@ -678,7 +703,7 @@ window.PCDT = window.PCDT || {};
 
   function importTemplateConfigBundle(rawObj) {
     if (!rawObj || typeof rawObj !== "object" || rawObj.schema !== "pcdt-template-config-v2.2") {
-      throw new Error("Tệp JSON không đúng định dạng cấu hình thể thức PC Đồng Tháp v2.2.");
+      throw new Error("Tệp JSON không đúng định dạng cấu hình thể thức Đơn vị v2.2.");
     }
     if (rawObj.customProfilesInfo && typeof rawObj.customProfilesInfo === "object") {
       localStorage.setItem(CUSTOM_PROFILES_KEY, JSON.stringify(rawObj.customProfilesInfo));
@@ -1230,10 +1255,10 @@ window.PCDT = window.PCDT || {};
   const DEFAULT_STANDARDS = {
     pcdt: {
       id: "pcdt",
-      name: "PC Đồng Tháp (NĐ 30 & QĐ 739/EVN)",
+      name: "Đơn vị (NĐ 30 & QĐ 739/EVN)",
       shortName: "PCĐT / NĐ 30",
       baseType: "pcdt",
-      regulation: "Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN & CV 9975/PCĐT-VP",
+      regulation: "Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN & Quy định hiện hành",
       mottoTop: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
       mottoTopSize: 12,
       mottoTopBold: true,
@@ -1559,7 +1584,7 @@ window.PCDT = window.PCDT || {};
 
   function importFullStudioBundle(rawObj) {
     if (!rawObj || typeof rawObj !== "object" || !/^pcdt-template-config-v2\./.test(rawObj.schema || "")) {
-      throw new Error("Tệp JSON không đúng định dạng cấu hình PC Đồng Tháp v2.x.");
+      throw new Error("Tệp JSON không đúng định dạng cấu hình Đơn vị v2.x.");
     }
     const compat = { ...rawObj, schema: "pcdt-template-config-v2.2" };
     importTemplateConfigBundle(compat);
@@ -1668,13 +1693,13 @@ window.PCDT = window.PCDT || {};
           colsPerRow: parsed.colsPerRow,
           leaderAtBottom: parsed.leaderAtBottom,
           note: parsed.note,
-          parentAgency: u.co_quan_cap_tren || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"
+          parentAgency: u.co_quan_cap_tren || "ĐƠN VỊ MẪU"
         };
       });
     }
     return [
-      { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", deptSlug: "dt", layout: "grid2", showHeading: true, headingText: "TỔ THẨM ĐỊNH./.", colsPerRow: 2, leaderAtBottom: true, note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" },
-      { id: "team_chuyengia", name: "TỔ CHUYÊN GIA", code: "ĐT", deptSlug: "dt", layout: "split2", showHeading: false, headingText: "TỔ CHUYÊN GIA./.", colsPerRow: 2, leaderAtBottom: false, note: "", parentAgency: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" }
+      { id: "team_thamdinh", name: "TỔ THẨM ĐỊNH", code: "ĐT", deptSlug: "dt", layout: "grid2", showHeading: true, headingText: "TỔ THẨM ĐỊNH./.", colsPerRow: 2, leaderAtBottom: true, note: "", parentAgency: "ĐƠN VỊ MẪU" },
+      { id: "team_chuyengia", name: "TỔ CHUYÊN GIA", code: "ĐT", deptSlug: "dt", layout: "split2", showHeading: false, headingText: "TỔ CHUYÊN GIA./.", colsPerRow: 2, leaderAtBottom: false, note: "", parentAgency: "ĐƠN VỊ MẪU" }
     ];
   }
 
@@ -1813,7 +1838,7 @@ window.PCDT = window.PCDT || {};
    * Tự động suy diễn chức vụ ký ban hành (tự thêm KT. / TM. khi phù hợp) từ chức danh người dùng tự nhập
    * orgGroup: "bgd" | "dang" | "congdoan" | "doan" | "unit"
    */
-  function inferIssuingTitleFromRole(orgGroup, rawRoleTitle) {
+  function inferIssuingTitleFromRole(orgGroup, rawRoleTitle, unitNameHint = "") {
     const clean = String(rawRoleTitle || "").trim();
     if (!clean) return "";
     // Nếu người dùng đã tự ghi rõ KT. / TM. / T/M hoặc tự xuống dòng bằng | -> giữ nguyên ý đồ
@@ -1821,6 +1846,7 @@ window.PCDT = window.PCDT || {};
       return clean.replace(/\s*\|\s*/g, "\n").toUpperCase();
     }
     const low = normSignerCmp(clean);
+    const unitLow = normSignerCmp(unitNameHint);
     const grp = String(orgGroup || "bgd").toLowerCase();
 
     if (grp === "bgd") {
@@ -1832,18 +1858,42 @@ window.PCDT = window.PCDT || {};
       return clean.toUpperCase();
     }
     if (grp === "dang") {
+      const isChiBo = unitLow.includes("chi bộ") || low.includes("chi bộ");
+      if (isChiBo) {
+        if (low.includes("phó bí thư")) return "T/M CHI BỘ\nPHÓ BÍ THƯ";
+        if (low.includes("bí thư")) return "T/M CHI BỘ\nBÍ THƯ";
+        return clean.toUpperCase();
+      }
       if (low.includes("phó bí thư")) return "T/M ĐẢNG ỦY\nPHÓ BÍ THƯ";
       if (low.includes("bí thư")) return "T/M ĐẢNG ỦY\nBÍ THƯ";
       return clean.toUpperCase();
     }
     if (grp === "congdoan") {
+      const isTcd = unitLow.includes("tổ công đoàn") || unitLow.includes("tổ cđ") || low.includes("tổ trưởng") || low.includes("tổ phó");
+      if (isTcd) {
+        if (low.includes("tổ phó")) return "KT. TỔ TRƯỞNG\nTỔ PHÓ";
+        if (low.includes("tổ trưởng")) return "TỔ TRƯỞNG";
+        return clean.toUpperCase();
+      }
+      const isCdbp = unitLow.includes("bộ phận") || unitLow.includes("cđbp");
+      if (isCdbp) {
+        if (low.includes("phó chủ tịch")) return "TM. BCH CĐ BỘ PHẬN\nKT. CHỦ TỊCH\nPHÓ CHỦ TỊCH";
+        if (low.includes("chủ tịch")) return "TM. BCH CĐ BỘ PHẬN\nCHỦ TỊCH";
+        return clean.toUpperCase();
+      }
       if (low.includes("phó chủ tịch")) return "TM. BAN CHẤP HÀNH\nKT. CHỦ TỊCH\nPHÓ CHỦ TỊCH";
       if (low.includes("chủ tịch")) return "TM. BAN CHẤP HÀNH\nCHỦ TỊCH";
       return clean.toUpperCase();
     }
     if (grp === "doan") {
-      if (low.includes("phó bí thư")) return "TM. BCH ĐOÀN CÔNG TY\nPHÓ BÍ THƯ";
-      if (low.includes("bí thư")) return "TM. BCH ĐOÀN CÔNG TY\nBÍ THƯ";
+      const isChiDoan = unitLow.includes("chi đoàn") || low.includes("chi đoàn");
+      if (isChiDoan) {
+        if (low.includes("phó bí thư")) return "TM. BCH CHI ĐOÀN\nPHÓ BÍ THƯ";
+        if (low.includes("bí thư")) return "TM. BCH CHI ĐOÀN\nBÍ THƯ";
+        return clean.toUpperCase();
+      }
+      if (low.includes("phó bí thư")) return "TM. BCH ĐOÀN CƠ SỞ\nPHÓ BÍ THƯ";
+      if (low.includes("bí thư")) return "TM. BCH ĐOÀN CƠ SỞ\nBÍ THƯ";
       return clean.toUpperCase();
     }
     // Nhóm Đơn vị trực thuộc (Phòng / Ban / Điện lực / Xí nghiệp)
@@ -2281,17 +2331,24 @@ window.PCDT = window.PCDT || {};
       let companyNodeId = "";
       levels.forEach((lvl, idx) => {
         const nid = `node_${khoi}_lvl_${lvl.cap_so}`;
-        const isCompany = /công\s*ty|đảng\s*ủy\s*công\s*ty|công\s*đoàn\s*công\s*ty|đoàn\s*thanh\s*niên\s*công\s*ty/i.test(lvl.ten_co_quan || "") || idx === Math.min(1, levels.length - 1);
-        if (isCompany || !companyNodeId) companyNodeId = nid;
+        const nm = String(lvl.ten_co_quan || lvl.ten_cap || "");
+        const isBranchLevel = /chi\s*bộ|chi\s*đoàn|tổ\s*công\s*đoàn|công\s*đoàn\s*bộ\s*phận/i.test(nm);
+        const isTct = !isBranchLevel && (
+          /tổng\s*công\s*ty|điện\s*lực\s*việt\s*nam|phường\s*mỹ\s*trà/i.test(nm) ||
+          (levels.length >= 3 && idx < levels.length - 1 && !/cđcs|đảng\s*ủy\s*công\s*ty|công\s*ty\s*điện\s*lực\s*đồng\s*tháp/i.test(nm)) ||
+          (idx === 0 && levels.length > 1)
+        );
+        const isCompany = !isBranchLevel && !isTct;
+        if (isCompany || (!isBranchLevel && !isTct && !companyNodeId)) companyNodeId = nid;
         nodes.push({
           id: nid,
           khoi,
           parentId: prevId,
-          name: lvl.ten_co_quan || lvl.ten_cap,
-          code: khoi === "pcdt" ? "PCĐT" : khoi === "dang" ? "ĐU" : khoi === "congdoan" ? "CĐ" : "ĐT",
+          name: nm,
+          code: khoi === "pcdt" ? "PCĐT" : khoi === "dang" ? (isBranchLevel ? "CB" : "ĐU") : khoi === "congdoan" ? "CĐ" : "ĐT",
           levelNum: Number(lvl.cap_so) || idx + 1,
-          unitType: "agency",
-          location: "Đồng Tháp",
+          unitType: isBranchLevel ? "dept" : isTct ? "tct" : "company",
+          location: "Địa danh",
           recipients: "",
           note: lvl.ten_cap || "",
           order: idx
@@ -2304,11 +2361,11 @@ window.PCDT = window.PCDT || {};
           id: companyNodeId,
           khoi,
           parentId: "",
-          name: khoi === "pcdt" ? "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP" : `ĐƠN VỊ ${khoi.toUpperCase()}`,
+          name: khoi === "pcdt" ? "ĐƠN VỊ MẪU" : `ĐƠN VỊ ${khoi.toUpperCase()}`,
           code: khoi.toUpperCase(),
           levelNum: 1,
-          unitType: "agency",
-          location: "Đồng Tháp",
+          unitType: "company",
+          location: "Địa danh",
           recipients: "",
           note: "Cấp gốc",
           order: 0
@@ -2323,7 +2380,7 @@ window.PCDT = window.PCDT || {};
           code: "BGĐ",
           levelNum: 3,
           unitType: "dept",
-          location: "Đồng Tháp",
+          location: "Địa danh",
           recipients: "",
           note: "Ban điều hành Công ty",
           order: 0
@@ -2331,6 +2388,7 @@ window.PCDT = window.PCDT || {};
       }
       const catUnits = (PCDT.CATALOG_UNITS || []).filter((u) => u.khoi === khoi && u.cap !== "company");
       catUnits.forEach((u, uIdx) => {
+        const isTeamCap = u.cap === "team";
         nodes.push({
           id: `node_${khoi}_${u.ma_don_vi}`,
           khoi,
@@ -2338,8 +2396,9 @@ window.PCDT = window.PCDT || {};
           name: u.don_vi_ban_hanh || u.ma_don_vi,
           code: u.ky_hieu_cong_van || "",
           levelNum: 3,
-          unitType: u.cap === "team" ? "team" : u.cap === "unit" ? "unit" : "dept",
-          location: u.dia_danh || "Đồng Tháp",
+          unitType: u.cap === "unit" ? "unit" : u.cap === "sub_unit" ? "sub_unit" : "dept",
+          isTeam: isTeamCap,
+          location: u.dia_danh || "Địa danh",
           recipients: u.noi_nhan_mac_dinh || "",
           note: u.ghi_chu || "",
           order: uIdx + 1,
@@ -2348,6 +2407,220 @@ window.PCDT = window.PCDT || {};
       });
     });
     return nodes;
+  }
+
+  function isAgencyUnitType(unitType) {
+    return unitType === "tct" || unitType === "company" || unitType === "agency";
+  }
+
+  function isCompanyTeamNode(n) {
+    if (!n) return false;
+    if (n.unitType === "team" || n.isTeam === true) return true;
+    const cid = String(n.catalogUnitId || "");
+    if (/^team_/i.test(cid)) return true;
+    return n.khoi === "pcdt" && n.unitType === "dept" && /^tổ\b/i.test(String(n.name || "").trim());
+  }
+
+  const ORG_UNIT_KINDS = {
+    tct: { label: "Tổng công ty", prefix: "", allowPrefixAuto: false, khois: ["pcdt"], unitType: "company", defaultChildKind: "company", roleLevelLabel: "Tổng công ty" },
+    company: { label: "Công ty", prefix: "", allowPrefixAuto: false, khois: ["pcdt"], unitType: "company", defaultChildKind: "dept", roleLevelLabel: "Công ty" },
+    bgd: { label: "Ban Giám đốc / Điều hành", prefix: "", allowPrefixAuto: false, khois: ["pcdt"], unitType: "company", defaultChildKind: "dept", roleLevelLabel: "Ban Giám đốc" },
+    vp: { label: "Văn phòng", prefix: "", allowPrefixAuto: false, khois: ["pcdt"], unitType: "dept", defaultChildKind: "team", roleLevelLabel: "Văn phòng" },
+    dept: { label: "Phòng", prefix: "PHÒNG", allowPrefixAuto: true, khois: ["pcdt"], unitType: "dept", defaultChildKind: "team", roleLevelLabel: "Phòng" },
+    ban: { label: "Ban", prefix: "BAN", allowPrefixAuto: true, khois: ["pcdt"], unitType: "dept", defaultChildKind: "team", roleLevelLabel: "Ban" },
+    team: { label: "Tổ chuyên môn / Tổ thuộc Điện lực", prefix: "TỔ", allowPrefixAuto: true, khois: ["pcdt"], unitType: "sub_unit", defaultChildKind: "", roleLevelLabel: "Tổ" },
+    xi_nghiep: { label: "Xí nghiệp", prefix: "XÍ NGHIỆP", allowPrefixAuto: true, khois: ["pcdt"], unitType: "unit", defaultChildKind: "dept", roleLevelLabel: "Xí nghiệp" },
+    dien_luc: { label: "Điện lực", prefix: "ĐIỆN LỰC", allowPrefixAuto: true, khois: ["pcdt"], unitType: "unit", defaultChildKind: "team", roleLevelLabel: "Điện lực" },
+    dang_cap_tren: { label: "Đảng ủy cấp trên (Phường / Tỉnh)", prefix: "", allowPrefixAuto: false, khois: ["dang"], unitType: "tct", defaultChildKind: "dang_uy", roleLevelLabel: "Đảng ủy cấp trên" },
+    dang_uy: { label: "Đảng ủy / Đảng bộ Công ty", prefix: "", allowPrefixAuto: false, khois: ["dang"], unitType: "company", defaultChildKind: "chi_bo", roleLevelLabel: "Đảng ủy" },
+    chi_bo: { label: "Chi bộ", prefix: "CHI BỘ", allowPrefixAuto: true, khois: ["dang"], unitType: "dept", defaultChildKind: "", roleLevelLabel: "Chi bộ" },
+    doan_cap_tren: { label: "Đoàn cấp trên (Phường / Tỉnh)", prefix: "", allowPrefixAuto: false, khois: ["doan"], unitType: "tct", defaultChildKind: "doan_co_so", roleLevelLabel: "Đoàn cấp trên" },
+    doan_co_so: { label: "Đoàn cơ sở", prefix: "", allowPrefixAuto: false, khois: ["doan"], unitType: "company", defaultChildKind: "chi_doan", roleLevelLabel: "Đoàn cơ sở" },
+    chi_doan: { label: "Chi đoàn", prefix: "CHI ĐOÀN", allowPrefixAuto: true, khois: ["doan"], unitType: "dept", defaultChildKind: "", roleLevelLabel: "Chi đoàn" },
+    cd_cap_tren: { label: "Công đoàn cấp trên (Tập đoàn / TCT)", prefix: "", allowPrefixAuto: false, khois: ["congdoan"], unitType: "tct", defaultChildKind: "cdcs", roleLevelLabel: "Công đoàn cấp trên" },
+    cdcs: { label: "Công đoàn cơ sở", prefix: "", allowPrefixAuto: false, khois: ["congdoan"], unitType: "company", defaultChildKind: "tcd", roleLevelLabel: "Công đoàn cơ sở" },
+    tcd: { label: "Tổ công đoàn", prefix: "TỔ CÔNG ĐOÀN", allowPrefixAuto: true, khois: ["congdoan"], unitType: "dept", defaultChildKind: "", roleLevelLabel: "Tổ công đoàn" },
+    cdbp: { label: "Công đoàn bộ phận", prefix: "CÔNG ĐOÀN BỘ PHẬN", allowPrefixAuto: true, khois: ["congdoan"], unitType: "unit", defaultChildKind: "", roleLevelLabel: "Công đoàn bộ phận" },
+    custom: { label: "Đặc thù (ghi đầy đủ)", prefix: "", allowPrefixAuto: false, khois: ["pcdt", "dang", "doan", "congdoan"], unitType: "dept", defaultChildKind: "", roleLevelLabel: "Đơn vị" }
+  };
+
+  function inferUnitKind(n) {
+    if (!n) return "dept";
+    const khoi = n.khoi || "pcdt";
+    const name = String(n.name || "").trim();
+    const nameLow = normSignerCmp(name);
+    if (n.unitKind && ORG_UNIT_KINDS[n.unitKind]) {
+      // Sửa lại nếu bản ghi cũ bị gắn nhầm chi_doan cho Đoàn Công ty
+      if (!(khoi === "doan" && n.unitKind === "chi_doan" && !nameLow.includes("chi đoàn") && (nameLow.includes("đoàn công ty") || nameLow.includes("đoàn cơ sở") || nameLow.includes("đoàn phường")))) {
+        return n.unitKind;
+      }
+    }
+    if (n.unitType === "tct" || nameLow.includes("tổng công ty") || nameLow.includes("điện lực việt nam") || nameLow.includes("phường mỹ trà")) {
+      if (khoi === "dang") return "dang_cap_tren";
+      if (khoi === "doan") return "doan_cap_tren";
+      if (khoi === "congdoan") return "cd_cap_tren";
+      return "tct";
+    }
+    if (khoi === "dang") {
+      if (nameLow.includes("chi bộ")) return "chi_bo";
+      if (nameLow.includes("đảng ủy") || nameLow.includes("đảng bộ") || isAgencyUnitType(n.unitType)) return "dang_uy";
+      return "chi_bo";
+    }
+    if (khoi === "doan") {
+      if (nameLow.includes("chi đoàn")) return "chi_doan";
+      if (nameLow.includes("đoàn cơ sở") || nameLow.includes("đoàn công ty") || isAgencyUnitType(n.unitType)) return "doan_co_so";
+      return "chi_doan";
+    }
+    if (khoi === "congdoan") {
+      if (nameLow.includes("tổ công đoàn") || nameLow.includes("tổ cđ") || /^tổ\s+/i.test(name)) return "tcd";
+      if (nameLow.includes("bộ phận") || nameLow.includes("cđbp") || n.unitType === "unit") return "cdbp";
+      if (nameLow.includes("công đoàn cơ sở") || nameLow.includes("cđcs") || nameLow.includes("công đoàn công ty") || isAgencyUnitType(n.unitType)) return "cdcs";
+      return "tcd";
+    }
+    if (n.id === "node_pcdt_lvl_1" || /tổng\s*công\s*ty/i.test(name)) return "tct";
+    if (n.id === "node_pcdt_bgd" || /ban\s*(giám\s*đốc|điều\s*hành)/i.test(name)) return "bgd";
+    if (isAgencyUnitType(n.unitType)) return "company";
+    if (/^văn\s*phòng/i.test(name)) return "vp";
+    if (/tổ\s*thẩm\s*định/i.test(name)) return "custom";
+    if (n.unitType === "sub_unit" || isCompanyTeamNode(n) || /^tổ\b/i.test(name)) return "team";
+    if (n.unitType === "unit") return /xí\s*nghiệp/i.test(name) ? "xi_nghiep" : "dien_luc";
+    if (/^ban\s+/i.test(name)) return "ban";
+    return "dept";
+  }
+
+  function suggestChildUnitKind(parentNode, khoiFallback = "pcdt") {
+    if (parentNode) {
+      const pk = inferUnitKind(parentNode);
+      const def = ORG_UNIT_KINDS[pk]?.defaultChildKind;
+      if (def && ORG_UNIT_KINDS[def]) return def;
+    }
+    const k = String((parentNode && parentNode.khoi) || khoiFallback || "pcdt").toLowerCase();
+    if (k === "dang") return "chi_bo";
+    if (k === "doan") return "chi_doan";
+    if (k === "congdoan") return "tcd";
+    return "dept";
+  }
+
+  function composeUnitFullName(unitKind, rawName) {
+    let clean = String(rawName || "").trim();
+    if (!clean) return "";
+    // Tự làm sạch nếu trước đó lỡ bị ghép nhầm chữ "PHÒNG " trước ĐOÀN/ĐẢNG/CÔNG ĐOÀN
+    if (unitKind !== "dept") {
+      clean = clean.replace(/^PHÒNG\s+(ĐOÀN|ĐẢNG|CÔNG\s*ĐOÀN)\b/i, "$1").trim();
+    }
+    const meta = ORG_UNIT_KINDS[unitKind];
+    if (!meta || !meta.allowPrefixAuto || !meta.prefix) return clean.toUpperCase();
+    const low = normSignerCmp(clean);
+    const prefLow = normSignerCmp(meta.prefix);
+    if (low === prefLow || low.startsWith(prefLow + " ")) return clean.toUpperCase();
+    if (unitKind === "cdbp" && (low.startsWith("cđbp ") || low.startsWith("công đoàn bộ phận"))) return clean.toUpperCase();
+    if (unitKind === "tcd" && (low.startsWith("tổ cđ ") || low.startsWith("tổ công đoàn"))) return clean.toUpperCase();
+    return `${meta.prefix} ${clean}`.toUpperCase();
+  }
+
+  function extractUnitShortName(unitKind, fullName) {
+    const clean = String(fullName || "").trim();
+    if (!clean) return "";
+    const meta = ORG_UNIT_KINDS[unitKind];
+    if (!meta || !meta.allowPrefixAuto || !meta.prefix) return clean;
+    const escaped = meta.prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stripped = clean.replace(new RegExp(`^${escaped}\\s+`, "i"), "").trim();
+    return stripped || clean;
+  }
+
+  function getRoleDisplayMeta(unitNode, rawRoleTitle) {
+    const title = String(rawRoleTitle || "").trim();
+    if (!title) return { title: "", fullTitle: "", signingTitle: "", levelLabel: "" };
+    const kind = inferUnitKind(unitNode);
+    const khoi = (unitNode && unitNode.khoi) || "pcdt";
+    const levelLabel = (ORG_UNIT_KINDS[kind] && ORG_UNIT_KINDS[kind].roleLevelLabel) || "";
+    const low = normSignerCmp(title);
+
+    let fullTitle = title;
+    if (kind === "chi_bo") {
+      if (!low.includes("chi bộ")) {
+        fullTitle = low === "chi ủy viên" ? "Chi ủy viên Chi bộ" : `${title} Chi bộ`;
+      }
+    } else if (kind === "dang_uy") {
+      if (!low.includes("đảng ủy") && !low.includes("đảng bộ")) {
+        fullTitle = low === "đảng ủy viên" ? "Đảng ủy viên" : `${title} Đảng ủy`;
+      }
+    } else if (kind === "chi_doan") {
+      if (!low.includes("chi đoàn")) fullTitle = `${title} Chi đoàn`;
+    } else if (kind === "doan_co_so") {
+      if (!low.includes("đoàn cơ sở")) fullTitle = `${title} Đoàn cơ sở`;
+    } else if (kind === "cdcs") {
+      if (!low.includes("công đoàn")) fullTitle = `${title} Công đoàn cơ sở`;
+    } else if (kind === "cdbp") {
+      if (!low.includes("công đoàn") && !low.includes("bộ phận")) fullTitle = `${title} Công đoàn bộ phận`;
+    } else if (kind === "tcd") {
+      if (!low.includes("công đoàn") && !low.includes("tổ cđ")) fullTitle = `${title} Tổ công đoàn`;
+    } else if (unitNode && unitNode.name) {
+      const shortUnit = extractUnitShortName(kind, unitNode.name);
+      if (/^(trưởng phòng|phó trưởng phòng|trưởng ban|phó trưởng ban|tổ trưởng|tổ phó)$/i.test(title) && shortUnit) {
+        fullTitle = `${title} ${shortUnit}`;
+      }
+    }
+
+    let grp = "unit";
+    if (khoi === "dang") grp = "dang";
+    else if (khoi === "doan") grp = "doan";
+    else if (khoi === "congdoan") grp = "congdoan";
+    else if (kind === "bgd" || kind === "company" || kind === "tct") grp = "bgd";
+
+    const signingTitle = inferIssuingTitleFromRole(grp, title, (unitNode && unitNode.name) || "");
+    return { title, fullTitle, signingTitle, levelLabel };
+  }
+
+  const ORG_ROLE_TEMPLATES = {
+    pcdt: {
+      bgd: ["Giám đốc", "Phó Giám đốc", "Kế toán trưởng"],
+      vp: ["Chánh Văn phòng", "Phó Chánh Văn phòng", "Chuyên viên"],
+      dept: ["Trưởng phòng", "Phó Trưởng phòng", "Chuyên viên"],
+      ban: ["Trưởng ban", "Phó Trưởng ban", "Chuyên viên"],
+      team: ["Tổ trưởng", "Tổ phó", "Thành viên", "Thư ký"],
+      unit: ["Trưởng Điện lực", "Phó Trưởng Điện lực"],
+      xi_nghiep: ["Giám đốc Xí nghiệp", "Phó Giám đốc Xí nghiệp"],
+      sub_unit: ["Tổ trưởng", "Tổ phó", "Chuyên viên", "Nhân viên"]
+    },
+    dang: {
+      company: ["Bí thư", "Phó Bí thư", "Ủy viên Ban Thường vụ", "Ủy viên Ban Chấp hành", "Đảng ủy viên"],
+      branch: ["Bí thư", "Phó Bí thư", "Chi ủy viên"]
+    },
+    doan: {
+      company: ["Bí thư", "Phó Bí thư", "Ủy viên Ban Thường vụ", "Ủy viên Ban Chấp hành"],
+      branch: ["Bí thư", "Phó Bí thư", "Ủy viên Ban Chấp hành"]
+    },
+    congdoan: {
+      company: ["Chủ tịch", "Phó Chủ tịch", "Ủy viên Ban Thường vụ", "Ủy viên Ban Chấp hành"],
+      tcd: ["Tổ trưởng", "Tổ phó"],
+      cdbp: ["Chủ tịch", "Phó Chủ tịch", "Ủy viên Ban Chấp hành"]
+    }
+  };
+
+  function getSuggestedRolesForNode(n) {
+    if (!n) return [];
+    const kind = inferUnitKind(n);
+    if (kind === "bgd" || kind === "company" || kind === "tct") return ORG_ROLE_TEMPLATES.pcdt.bgd.slice();
+    if (kind === "vp") return ORG_ROLE_TEMPLATES.pcdt.vp.slice();
+    if (kind === "ban") return ORG_ROLE_TEMPLATES.pcdt.ban.slice();
+    if (kind === "xi_nghiep") return ORG_ROLE_TEMPLATES.pcdt.xi_nghiep.slice();
+    if (kind === "dien_luc") return ORG_ROLE_TEMPLATES.pcdt.unit.slice();
+    if (kind === "team") return n.unitType === "sub_unit" ? ORG_ROLE_TEMPLATES.pcdt.sub_unit.slice() : ORG_ROLE_TEMPLATES.pcdt.team.slice();
+    if (kind === "dept" || kind === "custom") {
+      if ((n.khoi || "pcdt") === "pcdt") {
+        if (/^tổ\b/i.test(n.name || "")) return ORG_ROLE_TEMPLATES.pcdt.team.slice();
+        return ORG_ROLE_TEMPLATES.pcdt.dept.slice();
+      }
+    }
+    if (kind === "chi_bo") return ORG_ROLE_TEMPLATES.dang.branch.slice();
+    if (kind === "dang_uy" || kind === "dang_cap_tren") return ORG_ROLE_TEMPLATES.dang.company.slice();
+    if (kind === "chi_doan") return ORG_ROLE_TEMPLATES.doan.branch.slice();
+    if (kind === "doan_co_so" || kind === "doan_cap_tren") return ORG_ROLE_TEMPLATES.doan.company.slice();
+    if (kind === "tcd") return ORG_ROLE_TEMPLATES.congdoan.tcd.slice();
+    if (kind === "cdbp") return ORG_ROLE_TEMPLATES.congdoan.cdbp.slice();
+    if (kind === "cdcs" || kind === "cd_cap_tren") return ORG_ROLE_TEMPLATES.congdoan.company.slice();
+    return [];
   }
 
   function buildDefaultUnitRolesFromCatalog(treeNodes) {
@@ -2360,37 +2633,26 @@ window.PCDT = window.PCDT || {};
     };
     const nodes = Array.isArray(treeNodes) ? treeNodes : getOrgTree();
     nodes.forEach((n) => {
-      if (n.id === "node_pcdt_bgd") {
-        ["Giám đốc", "Phó Giám đốc", "Kế toán trưởng"].forEach((r) => ensure(n.id, r));
-      } else if (n.unitType === "team") {
-        ["Tổ trưởng", "Tổ phó", "Thành viên", "Thư ký"].forEach((r) => ensure(n.id, r));
-      } else if (n.unitType === "dept" && n.khoi === "pcdt") {
-        if (/văn phòng/i.test(n.name)) ["Chánh Văn phòng", "Phó Chánh Văn phòng", "Chuyên viên"].forEach((r) => ensure(n.id, r));
-        else ["Trưởng phòng", "Phó Trưởng phòng", "Chuyên viên"].forEach((r) => ensure(n.id, r));
-      } else if (n.khoi === "doan") {
-        ["Bí thư Đoàn Thanh niên", "Phó Bí thư Đoàn Thanh niên", "Ủy viên BCH"].forEach((r) => ensure(n.id, r));
-      } else if (n.khoi === "congdoan") {
-        ["Chủ tịch Công đoàn", "Phó Chủ tịch Công đoàn", "Ủy viên BCH Công đoàn"].forEach((r) => ensure(n.id, r));
-      } else if (n.khoi === "dang") {
-        ["Bí thư Đảng ủy", "Phó Bí thư Đảng ủy", "Bí thư Chi bộ", "Đảng ủy viên"].forEach((r) => ensure(n.id, r));
-      }
+      getSuggestedRolesForNode(n).forEach((r) => ensure(n.id, r));
     });
-    getSignersDirectory().forEach((s) => {
-      const roleTxt = String(s.approvalTitle || s.title || "").trim();
-      if (!roleTxt) return;
-      let targetNode = null;
-      if (s.group === "approver" && s.khoi === "pcdt") {
-        targetNode = nodes.find((n) => n.id === "node_pcdt_bgd");
-      } else if (s.group === "dept") {
-        const slug = String(s.deptCode || "").toLowerCase();
-        targetNode = nodes.find((n) => n.khoi === "pcdt" && (n.catalogUnitId === `dept_${slug}` || n.catalogUnitId === slug || n.id === `node_pcdt_dept_${slug}`));
-      } else if (s.group === "team") {
-        targetNode = nodes.find((n) => n.unitType === "team" && (n.catalogUnitId === s.deptCode || n.id === `node_pcdt_${s.deptCode}`));
-      } else {
-        targetNode = nodes.find((n) => n.khoi === s.khoi && n.unitType === "agency") || nodes.find((n) => n.khoi === s.khoi);
-      }
-      if (targetNode) ensure(targetNode.id, roleTxt);
-    });
+    if (localStorage.getItem(SIGNERS_KEY) || (PCDT.CATALOG_SIGNERS && PCDT.CATALOG_SIGNERS.length > 0)) {
+      getSignersDirectory().forEach((s) => {
+        const roleTxt = String(s.approvalTitle || s.title || "").trim();
+        if (!roleTxt) return;
+        let targetNode = null;
+        if (s.group === "approver" && s.khoi === "pcdt") {
+          targetNode = nodes.find((n) => n.id === "node_pcdt_bgd");
+        } else if (s.group === "dept") {
+          const slug = String(s.deptCode || "").toLowerCase();
+          targetNode = nodes.find((n) => n.khoi === "pcdt" && (n.catalogUnitId === `dept_${slug}` || n.catalogUnitId === slug || n.id === `node_pcdt_dept_${slug}`));
+        } else if (s.group === "team") {
+          targetNode = nodes.find((n) => isCompanyTeamNode(n) && (n.catalogUnitId === s.deptCode || n.id === `node_pcdt_${s.deptCode}`));
+        } else {
+          targetNode = nodes.find((n) => n.khoi === s.khoi && isAgencyUnitType(n.unitType)) || nodes.find((n) => n.khoi === s.khoi);
+        }
+        if (targetNode) ensure(targetNode.id, roleTxt);
+      });
+    }
     return map;
   }
 
@@ -2406,6 +2668,19 @@ window.PCDT = window.PCDT || {};
         localStorage.setItem(ORG_TREE_KEY, JSON.stringify(nodes));
       } catch (_e) {}
     }
+    let healed = false;
+    nodes.forEach((n) => {
+      if ((n.khoi === "dang" || n.khoi === "doan" || n.khoi === "congdoan") && /^PHÒNG\s+(ĐOÀN|ĐẢNG|CÔNG\s*ĐOÀN)\b/i.test(String(n.name || ""))) {
+        n.name = String(n.name).replace(/^PHÒNG\s+(ĐOÀN|ĐẢNG|CÔNG\s*ĐOÀN)\b/i, "$1").trim();
+        if (n.shortName) n.shortName = String(n.shortName).replace(/^PHÒNG\s+(ĐOÀN|ĐẢNG|CÔNG\s*ĐOÀN)\b/i, "$1").trim();
+        n.unitKind = inferUnitKind(n);
+        if (ORG_UNIT_KINDS[n.unitKind]) n.unitType = ORG_UNIT_KINDS[n.unitKind].unitType;
+        healed = true;
+      }
+    });
+    if (healed) {
+      try { localStorage.setItem(ORG_TREE_KEY, JSON.stringify(nodes)); } catch (_e) {}
+    }
     return khoiFilter ? nodes.filter((n) => n.khoi === khoiFilter) : nodes;
   }
 
@@ -2413,6 +2688,19 @@ window.PCDT = window.PCDT || {};
     const clean = Array.isArray(nodes) ? nodes : [];
     try {
       localStorage.setItem(ORG_TREE_KEY, JSON.stringify(clean));
+      // Dọn các unitId mồ côi trong UNIT_ROLES_KEY nếu đơn vị đó đã bị xóa khỏi cây
+      const rawRoles = JSON.parse(localStorage.getItem(UNIT_ROLES_KEY) || "null");
+      if (rawRoles && typeof rawRoles === "object" && !Array.isArray(rawRoles)) {
+        const validIds = new Set(clean.map((n) => n.id));
+        let changed = false;
+        Object.keys(rawRoles).forEach((uid) => {
+          if (!validIds.has(uid)) {
+            delete rawRoles[uid];
+            changed = true;
+          }
+        });
+        if (changed) localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(rawRoles));
+      }
     } catch (_e) {}
     return clean;
   }
@@ -2431,7 +2719,7 @@ window.PCDT = window.PCDT || {};
     let map = null;
     try {
       const raw = JSON.parse(localStorage.getItem(UNIT_ROLES_KEY) || "null");
-      if (raw && typeof raw === "object" && !Array.isArray(raw) && Object.keys(raw).length > 0) map = raw;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) map = raw;
     } catch (_e) {}
     if (!map) {
       map = buildDefaultUnitRolesFromCatalog(getOrgTree());
@@ -2485,11 +2773,11 @@ window.PCDT = window.PCDT || {};
     const byId = new Map(tree.map((n) => [n.id, n]));
 
     ["pcdt", "dang", "congdoan", "doan"].forEach((khoi) => {
-      const agencies = tree.filter((n) => n.khoi === khoi && n.unitType === "agency").sort((a, b) => (a.levelNum - b.levelNum) || (a.order - b.order));
+      const agencies = tree.filter((n) => n.khoi === khoi && isAgencyUnitType(n.unitType)).sort((a, b) => (a.levelNum - b.levelNum) || (a.order - b.order));
       agencies.forEach((ag, idx) => {
         hierRows.push({ khoi, cap_so: idx + 1, ten_cap: ag.note || `Cấp ${idx + 1}`, ten_co_quan: ag.name });
       });
-      const compNode = agencies[Math.min(1, agencies.length - 1)] || agencies[0];
+      const compNode = agencies.find((a) => a.unitType === "company") || agencies[Math.min(1, agencies.length - 1)] || agencies[0];
       if (compNode) {
         const parentNode = byId.get(compNode.parentId);
         unitRows.push({
@@ -2499,23 +2787,23 @@ window.PCDT = window.PCDT || {};
           don_vi_ban_hanh: compNode.name,
           co_quan_cap_tren: parentNode ? parentNode.name : "",
           ky_hieu_cong_van: compNode.code || (khoi === "pcdt" ? "PCĐT" : khoi.toUpperCase()),
-          dia_danh: compNode.location || "Đồng Tháp",
+          dia_danh: compNode.location || "Địa danh",
           noi_nhan_mac_dinh: compNode.recipients || "- Như trên;\n- Lưu: VT.",
           ghi_chu: ""
         });
       }
       tree
-        .filter((n) => n.khoi === khoi && n.unitType !== "agency" && n.id !== "node_pcdt_bgd")
+        .filter((n) => n.khoi === khoi && !isAgencyUnitType(n.unitType) && n.id !== "node_pcdt_bgd")
         .forEach((u) => {
           const p = byId.get(u.parentId);
           unitRows.push({
             khoi,
-            cap: u.unitType === "team" ? "team" : u.unitType === "unit" ? "unit" : "dept",
+            cap: isCompanyTeamNode(u) ? "team" : u.unitType === "unit" ? "unit" : u.unitType === "sub_unit" ? "sub_unit" : "dept",
             ma_don_vi: u.catalogUnitId || u.id.replace(`node_${khoi}_`, ""),
             don_vi_ban_hanh: u.name,
             co_quan_cap_tren: p ? p.name : (compNode ? compNode.name : ""),
             ky_hieu_cong_van: u.code || "",
-            dia_danh: u.location || "Đồng Tháp",
+            dia_danh: u.location || "Địa danh",
             noi_nhan_mac_dinh: u.recipients || "",
             ghi_chu: u.note || ""
           });
@@ -2558,7 +2846,7 @@ window.PCDT = window.PCDT || {};
         code: String(r.code || "").trim(),
         levelNum: Number(r.levelNum) || 1,
         unitType: ["agency", "dept", "unit", "team"].includes(r.unitType) ? r.unitType : "dept",
-        location: String(r.location || "Đồng Tháp").trim(),
+        location: String(r.location || "Địa danh").trim(),
         recipients: "",
         note: String(r.note || "").trim(),
         order: Number(r.order) || i
@@ -2575,8 +2863,9 @@ window.PCDT = window.PCDT || {};
     const lines = ["unitId,unitName,khoi,roleTitle"];
     Object.keys(map).forEach((uid) => {
       const node = byId.get(uid);
+      if (!node) return;
       (map[uid] || []).forEach((role) => {
-        lines.push([uid, node ? node.name : "", node ? node.khoi : "", role].map(csvCellEsc).join(","));
+        lines.push([uid, node.name || "", node.khoi || "", role].map(csvCellEsc).join(","));
       });
     });
     return "\uFEFF" + lines.join("\r\n");
@@ -2598,6 +2887,49 @@ window.PCDT = window.PCDT || {};
     return map;
   }
 
+  function resolveAllowedContextForRoleAndScope(activeRole, scope = "external", currentBloc = "pcdt") {
+    const cleanScope = scope === "internal" ? "internal" : "external";
+    if (!activeRole || (activeRole.orgGroup !== "team" && activeRole.orgGroup !== currentBloc && activeRole.profileId !== currentBloc)) {
+      return { constrained: false, scope: cleanScope, allowedLevels: null, fixedUnitId: "", allowTeamInInternal: false, signerMode: "free", internalPeerScope: "" };
+    }
+    if (activeRole.orgGroup === "team" || activeRole.level === "team") {
+      if (cleanScope === "internal") {
+        return { constrained: true, scope: "internal", forceBloc: "pcdt", allowedLevels: ["team"], fixedUnitId: activeRole.unitId || "", allowTeamInInternal: true, signerMode: "team", internalPeerScope: "company_dept" };
+      }
+      return { constrained: true, scope: "external", forceBloc: "pcdt", allowedLevels: ["company"], fixedUnitId: "", allowTeamInInternal: false, signerMode: "bgd", internalPeerScope: "" };
+    }
+    if (activeRole.orgGroup === "pcdt") {
+      const slug = normalizeDeptSlug(activeRole.unitId).toLowerCase();
+      const tree = typeof getOrgTree === "function" ? getOrgTree("pcdt") : [];
+      const byId = new Map(tree.map((n) => [n.id, n]));
+      const node = tree.find((n) => n.id === activeRole.unitId || n.catalogUnitId === activeRole.unitId || n.catalogUnitId === `dept_${slug}` || n.catalogUnitId === `unit_${slug}`);
+      const parent = node && node.parentId ? byId.get(node.parentId) : null;
+      const isUnderSubUnit = Boolean(
+        activeRole.level === "unit" ||
+        (node && (node.unitType === "unit" || node.unitType === "sub_unit")) ||
+        (parent && parent.unitType === "unit")
+      );
+      if (isUnderSubUnit) {
+        const subUnitSlug = parent && parent.unitType === "unit"
+          ? normalizeDeptSlug(parent.catalogUnitId || parent.id).replace(/^node_pcdt_/i, "")
+          : (node && node.catalogUnitId ? node.catalogUnitId : activeRole.unitId);
+        if (cleanScope === "external") {
+          return { constrained: true, scope: "external", allowedLevels: ["unit"], fixedUnitId: subUnitSlug, allowTeamInInternal: false, signerMode: "unit_head", internalPeerScope: "" };
+        }
+        return { constrained: true, scope: "internal", allowedLevels: ["dept"], fixedUnitId: activeRole.unitId || "", allowTeamInInternal: false, signerMode: "dept_head", internalPeerScope: "sub_unit", internalParentUnitId: subUnitSlug };
+      }
+      if (cleanScope === "external") {
+        return { constrained: true, scope: "external", allowedLevels: ["company"], fixedUnitId: slug === "pcdt_company" ? "vp" : slug, allowTeamInInternal: false, signerMode: "bgd", internalPeerScope: "" };
+      }
+      return { constrained: true, scope: "internal", allowedLevels: ["dept", "team"], fixedUnitId: slug.startsWith("dept_") ? slug : `dept_${slug}`, allowTeamInInternal: true, signerMode: "dept_head", internalPeerScope: "company_dept" };
+    }
+    // Đảng / Công đoàn / Đoàn
+    if (cleanScope === "external") {
+      return { constrained: true, scope: "external", allowedLevels: ["company"], fixedUnitId: "", allowTeamInInternal: false, signerMode: "bloc_company", internalPeerScope: "" };
+    }
+    return { constrained: true, scope: "internal", allowedLevels: ["branch", "dept"], fixedUnitId: "", allowTeamInInternal: false, signerMode: "bloc_branch", internalPeerScope: "company_dept" };
+  }
+
   function generateMassOrgTreesFromPcdt() {
     const allTree = getOrgTree();
     const pcdtNodes = allTree.filter((n) => n.khoi === "pcdt");
@@ -2608,10 +2940,14 @@ window.PCDT = window.PCDT || {};
     const rolesMap = getAllUnitRolesMap();
 
     const ensureParentAgency = (khoi, fallbackName, fallbackCode) => {
-      const existingAgencies = allTree.filter((n) => n.khoi === khoi && n.unitType === "agency");
+      const existingAgencies = allTree.filter((n) => n.khoi === khoi && isAgencyUnitType(n.unitType));
       if (existingAgencies.length > 0) {
         existingAgencies.forEach((a) => keptOther.push(a));
-        return existingAgencies[existingAgencies.length - 1].id;
+        const compAgency =
+          existingAgencies.find((a) => /công\s*ty|cơ\s*sở|cđcs/i.test(a.name || "")) ||
+          existingAgencies[Math.min(1, existingAgencies.length - 1)] ||
+          existingAgencies[0];
+        return compAgency.id;
       }
       const rootId = `node_${khoi}_company`;
       keptOther.push({
@@ -2621,8 +2957,8 @@ window.PCDT = window.PCDT || {};
         name: fallbackName,
         code: fallbackCode,
         levelNum: 1,
-        unitType: "agency",
-        location: "Đồng Tháp",
+        unitType: "company",
+        location: "Địa danh",
         recipients: "",
         note: "Cấp Công ty",
         order: 0
@@ -2639,49 +2975,52 @@ window.PCDT = window.PCDT || {};
         code,
         levelNum: 2,
         unitType: "dept",
-        location: "Đồng Tháp",
+        location: "Địa danh",
         recipients: "",
         note: "",
         order,
         catalogUnitId: id.replace(`node_${khoi}_`, "")
       });
-      if (!rolesMap[id] || rolesMap[id].length === 0) {
+      if (!rolesMap[id] || rolesMap[id].length === 0 || (khoi === "dang" && rolesMap[id].includes("Bí thư Đảng ủy"))) {
         rolesMap[id] = rolesList.slice();
       }
     };
 
-    // 1. ĐẢNG: Mỗi Phòng/Ban = 1 Chi bộ; Mỗi Điện lực / Xí nghiệp = 1 Chi bộ
-    const dangParent = ensureParentAgency("dang", "ĐẢNG ỦY CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "ĐU");
+    // 1. ĐẢNG: Đảng ủy + các Chi bộ trực thuộc
+    const dangParent = ensureParentAgency("dang", "ĐẢNG ỦY ĐƠN VỊ MẪU", "ĐU");
+    rolesMap[dangParent] = ORG_ROLE_TEMPLATES.dang.company.slice();
     let dOrd = 1;
     pcdtDepts.forEach((d) => {
       const slug = String(d.catalogUnitId || d.id).replace(/^node_pcdt_/i, "").replace(/^dept_/i, "");
-      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${d.name}`, `CB-${d.code || slug.toUpperCase()}`, ["Bí thư Chi bộ", "Phó Bí thư Chi bộ", "Chi ủy viên", "Đảng viên"], dOrd++);
+      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${d.name}`, `CB-${d.code || slug.toUpperCase()}`, ORG_ROLE_TEMPLATES.dang.branch, dOrd++);
     });
     pcdtUnits.forEach((u) => {
       const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
-      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${u.name}`, `CB-${u.code || slug.toUpperCase()}`, ["Bí thư Chi bộ", "Phó Bí thư Chi bộ", "Chi ủy viên", "Đảng viên"], dOrd++);
+      addBranch("dang", dangParent, `node_dang_cb_${slug}`, `CHI BỘ ${u.name}`, `CB-${u.code || slug.toUpperCase()}`, ORG_ROLE_TEMPLATES.dang.branch, dOrd++);
     });
 
-    // 2. CÔNG ĐOÀN: Mỗi Phòng/Ban = 1 Tổ Công đoàn; Mỗi Điện lực / Xí nghiệp = 1 Công đoàn bộ phận
-    const cdParent = ensureParentAgency("congdoan", "CĐCS CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "CĐCS");
+    // 2. CÔNG ĐOÀN: CĐCS + Tổ Công đoàn (Phòng/Ban) + Công đoàn Bộ phận (ĐL/XN)
+    const cdParent = ensureParentAgency("congdoan", "CĐCS ĐƠN VỊ MẪU", "CĐCS");
+    rolesMap[cdParent] = ORG_ROLE_TEMPLATES.congdoan.company.slice();
     let cOrd = 1;
     pcdtDepts.forEach((d) => {
       const slug = String(d.catalogUnitId || d.id).replace(/^node_pcdt_/i, "").replace(/^dept_/i, "");
-      addBranch("congdoan", cdParent, `node_congdoan_tcd_${slug}`, `TỔ CÔNG ĐOÀN ${d.name}`, `TCĐ-${d.code || slug.toUpperCase()}`, ["Tổ trưởng Công đoàn", "Tổ phó Công đoàn", "Đoàn viên Công đoàn"], cOrd++);
+      addBranch("congdoan", cdParent, `node_congdoan_tcd_${slug}`, `TỔ CÔNG ĐOÀN ${d.name}`, `TCĐ-${d.code || slug.toUpperCase()}`, ORG_ROLE_TEMPLATES.congdoan.tcd, cOrd++);
     });
     pcdtUnits.forEach((u) => {
       const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
-      addBranch("congdoan", cdParent, `node_congdoan_cdbp_${slug}`, `CÔNG ĐOÀN BỘ PHẬN ${u.name}`, `CĐBP-${u.code || slug.toUpperCase()}`, ["Chủ tịch CĐBP", "Phó Chủ tịch CĐBP", "Ủy viên BCH CĐBP", "Đoàn viên Công đoàn"], cOrd++);
+      addBranch("congdoan", cdParent, `node_congdoan_cdbp_${slug}`, `CÔNG ĐOÀN BỘ PHẬN ${u.name}`, `CĐBP-${u.code || slug.toUpperCase()}`, ORG_ROLE_TEMPLATES.congdoan.cdbp, cOrd++);
     });
 
-    // 3. ĐOÀN THANH NIÊN: Các Phòng/Ban Công ty + 2 Xí nghiệp gom chung thành 1 Chi đoàn; Mỗi Điện lực = 1 Chi đoàn riêng
-    const doanParent = ensureParentAgency("doan", "BCH ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", "ĐT");
+    // 3. ĐOÀN THANH NIÊN: Đoàn cơ sở + Chi đoàn trực thuộc
+    const doanParent = ensureParentAgency("doan", "ĐOÀN CƠ SỞ ĐƠN VỊ MẪU", "ĐTN");
+    rolesMap[doanParent] = ORG_ROLE_TEMPLATES.doan.company.slice();
     let yOrd = 1;
-    addBranch("doan", doanParent, "node_doan_cd_cq_xn", "CHI ĐOÀN CƠ QUAN CÔNG TY & CÁC XÍ NGHIỆP", "CĐ-CQ", ["Bí thư Chi đoàn", "Phó Bí thư Chi đoàn", "Ủy viên BCH Chi đoàn", "Đoàn viên"], yOrd++);
+    addBranch("doan", doanParent, "node_doan_cd_cq_xn", "CHI ĐOÀN CƠ QUAN CÔNG TY & CÁC XÍ NGHIỆP", "CĐ-CQ", ORG_ROLE_TEMPLATES.doan.branch, yOrd++);
     pcdtUnits.forEach((u) => {
-      if (/xí\s*nghiệp/i.test(u.name || "")) return; // 2 Xí nghiệp gom chung vào Chi đoàn Cơ quan Công ty & Xí nghiệp
+      if (/xí\s*nghiệp/i.test(u.name || "")) return;
       const slug = String(u.catalogUnitId || u.id).replace(/^node_pcdt_/i, "").replace(/^unit_/i, "");
-      addBranch("doan", doanParent, `node_doan_cd_${slug}`, `CHI ĐOÀN ${u.name}`, `CĐ-${u.code || slug.toUpperCase()}`, ["Bí thư Chi đoàn", "Phó Bí thư Chi đoàn", "Ủy viên BCH Chi đoàn", "Đoàn viên"], yOrd++);
+      addBranch("doan", doanParent, `node_doan_cd_${slug}`, `CHI ĐOÀN ${u.name}`, `CĐ-${u.code || slug.toUpperCase()}`, ORG_ROLE_TEMPLATES.doan.branch, yOrd++);
     });
 
     const nextTree = [...pcdtNodes, ...keptOther];
@@ -2722,6 +3061,182 @@ window.PCDT = window.PCDT || {};
     return mapped;
   }
 
+  function getBlocLogoPath(blocId) {
+    const id = String(blocId || "pcdt").toLowerCase();
+    if (id === "dang") return "assets/logos/dang.svg";
+    if (id === "congdoan") return "assets/logos/congdoan.svg";
+    if (id === "doan") return "assets/logos/doan.svg";
+    return "assets/logos/evn.svg";
+  }
+
+  const ORG_DB_KEY = "pcdt_org_db_v1";
+
+  function buildOrgDatabaseSnapshot() {
+    const units = getOrgTree().map((n) => {
+      const unitKind = inferUnitKind(n);
+      const shortName = n.shortName ? String(n.shortName).trim() : extractUnitShortName(unitKind, n.name || "");
+      return {
+        id: n.id,
+        parentId: n.parentId || "",
+        khoi: n.khoi || "pcdt",
+        unitType: n.unitType || (ORG_UNIT_KINDS[unitKind] && ORG_UNIT_KINDS[unitKind].unitType) || "dept",
+        unitKind,
+        shortName,
+        name: n.name || "",
+        code: n.code || "",
+        levelNum: Number(n.levelNum) || 1,
+        order: Number(n.order) || 0,
+        location: n.location || "Địa danh",
+        recipients: n.recipients || "",
+        note: n.note || "",
+        isTeam: Boolean(n.isTeam),
+        catalogUnitId: n.catalogUnitId || ""
+      };
+    });
+    const rolesMap = getAllUnitRolesMap();
+    const unitRoles = [];
+    units.forEach((u) => {
+      const list = Array.isArray(rolesMap[u.id]) ? rolesMap[u.id] : [];
+      list.forEach((title, idx) => {
+        const meta = getRoleDisplayMeta(u, title);
+        unitRoles.push({
+          id: `role_${u.id}_${idx}`,
+          unitId: u.id,
+          title: meta.title || title,
+          fullTitle: meta.fullTitle || title,
+          signingTitle: meta.signingTitle || String(title).toUpperCase(),
+          order: idx
+        });
+      });
+    });
+    const signers = getSignersDirectory().map((s) => ({
+      id: s.id,
+      group: s.group || "dept",
+      khoi: s.khoi || "pcdt",
+      deptCode: s.deptCode || "",
+      title: s.title || "",
+      approvalTitle: s.approvalTitle || "",
+      name: s.name || "",
+      note: s.note || ""
+    }));
+    return {
+      version: "1.1.0",
+      updatedAt: new Date().toISOString(),
+      unitKindMeta: ORG_UNIT_KINDS,
+      levelRoleTemplates: ORG_ROLE_TEMPLATES,
+      units,
+      unitRoles,
+      signers
+    };
+  }
+
+  async function saveOrgDatabaseToServer(snapshotOverride = null) {
+    const db = snapshotOverride || buildOrgDatabaseSnapshot();
+    try {
+      localStorage.setItem(ORG_DB_KEY, JSON.stringify(db));
+    } catch (_e) {}
+    try {
+      const resp = await fetch("/api/org-db", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ db })
+      });
+      if (!resp.ok) return { ok: false, savedToDisk: false };
+      return await resp.json();
+    } catch (_e2) {
+      return { ok: false, savedToDisk: false };
+    }
+  }
+
+  async function loadOrgDatabaseFromServer(force = false) {
+    try {
+      const resp = await fetch("/api/org-db");
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (!data || !data.exists || !data.db || !Array.isArray(data.db.units)) return null;
+      const db = data.db;
+      const existingTree = (() => {
+        try { return JSON.parse(localStorage.getItem(ORG_TREE_KEY) || "null"); } catch (_e) { return null; }
+      })();
+      if (force || !Array.isArray(existingTree) || existingTree.length === 0) {
+        saveOrgTree(db.units);
+        if (Array.isArray(db.unitRoles)) {
+          const rMap = {};
+          db.unitRoles.forEach((r) => {
+            if (!r.unitId || !r.title) return;
+            if (!rMap[r.unitId]) rMap[r.unitId] = [];
+            rMap[r.unitId].push(r.title);
+          });
+          localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(rMap));
+        }
+      }
+      localStorage.setItem(ORG_DB_KEY, JSON.stringify(db));
+      return db;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function cloneOrgSubtree(rootNodeId) {
+    const allTree = getOrgTree();
+    const srcRoot = allTree.find((n) => n.id === rootNodeId);
+    if (!srcRoot) return null;
+    const rolesMap = getAllUnitRolesMap();
+    const idMap = new Map();
+    const stamp = Date.now().toString(36).slice(-4);
+    const collect = (pid) => {
+      const kids = allTree.filter((n) => n.parentId === pid);
+      let out = [];
+      kids.forEach((k) => {
+        out.push(k);
+        out = out.concat(collect(k.id));
+      });
+      return out;
+    };
+    const subNodes = [srcRoot, ...collect(srcRoot.id)];
+    subNodes.forEach((n, idx) => {
+      idMap.set(n.id, `node_${n.khoi || "pcdt"}_copy_${stamp}_${idx}`);
+    });
+    const clonedNodes = subNodes.map((n, idx) => {
+      const newId = idMap.get(n.id);
+      const newParentId = idx === 0 ? (n.parentId || "") : (idMap.get(n.parentId) || idMap.get(srcRoot.id));
+      const newCode = n.code ? (idx === 0 ? `${n.code}_COPY` : n.code) : "";
+      const newName = idx === 0 ? `${n.name} (BẢN SAO)` : n.name;
+      const cloned = {
+        ...n,
+        id: newId,
+        parentId: newParentId,
+        name: newName,
+        code: newCode,
+        order: allTree.filter((x) => x.khoi === n.khoi).length + idx,
+        catalogUnitId: ""
+      };
+      const srcRoles = Array.isArray(rolesMap[n.id]) ? rolesMap[n.id].slice() : getSuggestedRolesForNode(n);
+      rolesMap[newId] = srcRoles;
+      return cloned;
+    });
+    saveOrgTree([...allTree, ...clonedNodes]);
+    try {
+      localStorage.setItem(UNIT_ROLES_KEY, JSON.stringify(rolesMap));
+    } catch (_e) {}
+    return { rootNode: clonedNodes[0], clonedCount: clonedNodes.length };
+  }
+
+  PCDT.ORG_UNIT_KINDS = ORG_UNIT_KINDS;
+  PCDT.inferUnitKind = inferUnitKind;
+  PCDT.suggestChildUnitKind = suggestChildUnitKind;
+  PCDT.composeUnitFullName = composeUnitFullName;
+  PCDT.extractUnitShortName = extractUnitShortName;
+  PCDT.getRoleDisplayMeta = getRoleDisplayMeta;
+  PCDT.ORG_ROLE_TEMPLATES = ORG_ROLE_TEMPLATES;
+  PCDT.getSuggestedRolesForNode = getSuggestedRolesForNode;
+  PCDT.buildOrgDatabaseSnapshot = buildOrgDatabaseSnapshot;
+  PCDT.saveOrgDatabaseToServer = saveOrgDatabaseToServer;
+  PCDT.loadOrgDatabaseFromServer = loadOrgDatabaseFromServer;
+  PCDT.cloneOrgSubtree = cloneOrgSubtree;
+  PCDT.isAgencyUnitType = isAgencyUnitType;
+  PCDT.isCompanyTeamNode = isCompanyTeamNode;
+  PCDT.getBlocLogoPath = getBlocLogoPath;
   PCDT.getUiThemeSettings = getUiThemeSettings;
   PCDT.saveUiThemeSettings = saveUiThemeSettings;
   PCDT.applyUiThemeToDocument = applyUiThemeToDocument;
@@ -2730,6 +3245,7 @@ window.PCDT = window.PCDT || {};
   PCDT.saveOrgTree = saveOrgTree;
   PCDT.resetOrgTreeFromCatalog = resetOrgTreeFromCatalog;
   PCDT.generateMassOrgTreesFromPcdt = generateMassOrgTreesFromPcdt;
+  PCDT.resolveAllowedContextForRoleAndScope = resolveAllowedContextForRoleAndScope;
   PCDT.syncCatalogFromOrgTree = syncCatalogFromOrgTree;
   PCDT.getAllUnitRolesMap = getAllUnitRolesMap;
   PCDT.getRolesForUnit = getRolesForUnit;
@@ -2782,6 +3298,8 @@ window.PCDT = window.PCDT || {};
   PCDT.PCDT_SUB_UNITS = PCDT_SUB_UNITS;
   PCDT.PCDT_UNIT_PRESETS = PCDT_UNIT_PRESETS;
   PCDT.STANDARD_THREE_CAN_CU_PCDT = STANDARD_THREE_CAN_CU_PCDT;
+  PCDT.getFoundationalCanCuLines = getFoundationalCanCuLines;
+  PCDT.saveFoundationalCanCuLines = saveFoundationalCanCuLines;
   PCDT.DEFAULT_TEMPLATE_OPTIONS = DEFAULT_TEMPLATE_OPTIONS;
   PCDT.getActiveProfileId = getActiveProfileId;
   PCDT.setActiveProfileId = setActiveProfileId;

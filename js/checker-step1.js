@@ -144,8 +144,8 @@ window.PCDT = window.PCDT || {};
             category: "Kỹ thuật",
             checkType: "text",
             quote: m,
-            issue: `Viết tắt viện dẫn văn bản "${m}" sai quy định (CV 9975/PCĐT-VP).`,
-            suggestion: "Ghi đầy đủ tên loại và số, ký hiệu (ví dụ: Công văn số 1041/EVNSPC-VTCNTT).",
+            issue: `Viết tắt viện dẫn văn bản "${m}" sai quy định (Quy định hiện hành).`,
+            suggestion: "Ghi đầy đủ tên loại và số, ký hiệu (ví dụ: Công văn số 1041/CẤP TRÊN-VTCNTT).",
             replacement: ""
           });
         });
@@ -159,7 +159,7 @@ window.PCDT = window.PCDT || {};
             category: "Kỹ thuật",
             checkType: "text",
             quote: badSubject[0].slice(0, 80),
-            issue: "Trích yếu Công văn có chứa từ 'thông báo' hoặc 'báo cáo' (sai theo CV 9975/PCĐT-VP).",
+            issue: "Trích yếu Công văn có chứa từ 'thông báo' hoặc 'báo cáo' (sai theo Quy định hiện hành).",
             suggestion: "Bỏ từ 'thông báo'/'báo cáo' trong trích yếu Công văn, hoặc chuyển sang mẫu văn bản có tên loại THÔNG BÁO / BÁO CÁO.",
             replacement: ""
           });
@@ -178,116 +178,6 @@ window.PCDT = window.PCDT || {};
             suggestion: "Đổi thành 'Theo đề nghị của ...' và kết thúc bằng dấu chấm (.).",
             replacement: ""
           });
-        }
-
-        // Kiểm tra phần viện dẫn pháp lý theo Công văn 9975/PCĐT-VP (Mục II.2.b) — chỉ áp dụng cho khối PCĐT
-        if (activeProfile === "pcdt") {
-        const dieu1Boundary = fullText.search(/^[ \t]*Điều\s+1\b/im);
-        const preambleText = dieu1Boundary > 0 ? fullText.slice(0, dieu1Boundary) : fullText.slice(0, 5000);
-        const firstCanCuMatch = preambleText.match(/^[ \t]*Căn cứ[^\r\n]{0,65}/im);
-        const fallbackQuote = firstCanCuMatch
-          ? firstCanCuMatch[0].trim().slice(0, 70)
-          : (preambleText.match(/^[ \t]*QUYẾT ĐỊNH[^\r\n]{0,55}/im)?.[0]?.trim().slice(0, 70) || "");
-
-        const evnSpcSpaceMatch = preambleText.match(/[^\r\n]{0,25}EVN\s+SPC[^\r\n]{0,25}/i);
-        if (evnSpcSpaceMatch) {
-          const badSpc = evnSpcSpaceMatch[0].trim();
-          issues.push({
-            category: "Kỹ thuật",
-            checkType: "text",
-            quote: badSpc.slice(0, 70),
-            issue: "Viết thừa khoảng trắng trong ký hiệu 'EVN SPC' ở phần căn cứ.",
-            suggestion: "Viết liền 'EVNSPC' (ví dụ: 1677/QĐ-EVNSPC, 1824/QĐ-EVNSPC).",
-            replacement: badSpc.replace(/EVN\s+SPC/gi, "EVNSPC")
-          });
-        }
-
-        const foundationalBases = [
-          {
-            key: "235/QĐ-EVN",
-            regex: /235\s*\/\s*Q[ĐÐ]-EVN\b/i,
-            label: "Căn cứ 1: Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của EVN"
-          },
-          {
-            key: "201/QĐ-HĐTV",
-            regex: /201\s*\/\s*Q[ĐÐ]-HĐTV\b/i,
-            label: "Căn cứ 2: Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của HĐTV EVNSPC"
-          },
-          {
-            key: "1677/QĐ-EVNSPC",
-            regex: /1677\s*\/\s*Q[ĐÐ]-EVN\s*SPC\b/i,
-            label: "Căn cứ 3: Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 của EVNSPC"
-          },
-          {
-            key: "1824/QĐ-EVNSPC",
-            regex: /1824\s*\/\s*Q[ĐÐ]-EVN\s*SPC\b/i,
-            label: "Căn cứ 3 (cùng dòng): Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của EVNSPC"
-          }
-        ];
-
-        const standardThreeCanCu = [
-          "1) Căn cứ Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của Tập đoàn Điện lực Việt Nam về việc đổi tên các Điện lực trực thuộc Tổng công ty Điện lực miền Nam;",
-          "2) Căn cứ Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của Hội đồng thành viên Tổng công ty Điện lực miền Nam về việc ban hành Quy chế tổ chức và hoạt động của Công ty Điện lực Đồng Tháp;",
-          "3) Căn cứ Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc ban hành Quy chế phân cấp quản lý giữa Tổng Giám đốc và Giám đốc các đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam và Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của Tổng công ty Điện lực miền Nam về việc sửa đổi, bổ sung một số nội dung trong “Quy chế phân cấp thẩm quyền quản lý giữa Tổng Giám đốc và Giám đốc đơn vị trực thuộc trong Tổng công ty Điện lực miền Nam” được ban hành theo Quyết định số 1677/QĐ-EVNSPC ngày 01/06/2025;"
-        ].join(" ");
-
-        const foundPositions = foundationalBases.map((b) => {
-          const m = preambleText.match(b.regex);
-          return { ...b, index: m ? m.index : -1 };
-        });
-
-        const missingBases = foundPositions.filter((b) => b.index === -1);
-        if (missingBases.length > 0) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: fallbackQuote,
-            issue: `Phần viện dẫn Quyết định thiếu căn cứ bắt buộc theo Công văn 9975/PCĐT-VP: ${missingBases.map((b) => b.key).join(", ")}.`,
-            suggestion: `Bổ sung đầy đủ 3 căn cứ bắt buộc lên đầu phần viện dẫn theo đúng mẫu quy định: ${standardThreeCanCu}`,
-            replacement: ""
-          });
-        }
-
-        // Kiểm tra thứ tự: 235/QĐ-EVN phải đứng ở căn cứ đầu tiên, sau đó lần lượt 201/QĐ-HĐTV -> 1677/QĐ-EVNSPC -> 1824/QĐ-EVNSPC
-        if (firstCanCuMatch && foundPositions[0].index !== -1) {
-          const firstCanCuIdx = firstCanCuMatch.index;
-          const nextCanCuRelIdx = preambleText
-            .slice(firstCanCuIdx + firstCanCuMatch[0].length)
-            .search(/^[ \t]*(Căn cứ|Theo đề nghị|Xét đề nghị|Xét\b)(?=\s|$)/im);
-          const firstBlockEnd = nextCanCuRelIdx !== -1
-            ? firstCanCuIdx + firstCanCuMatch[0].length + nextCanCuRelIdx
-            : preambleText.length;
-
-          if (foundPositions[0].index > firstBlockEnd) {
-            issues.push({
-              category: "Thể thức",
-              checkType: "text",
-              quote: firstCanCuMatch[0].trim().slice(0, 70),
-              issue: "Thứ tự viện dẫn chưa đúng Công văn 9975/PCĐT-VP: Đặt căn cứ pháp lý khác trước Quyết định thành lập (235/QĐ-EVN).",
-              suggestion: "Đưa các căn cứ nền tảng lên đầu phần viện dẫn theo thứ tự: (1) QĐ 235/QĐ-EVN -> (2) QĐ 201/QĐ-HĐTV -> (3) QĐ 1677/QĐ-EVNSPC & 1824/QĐ-EVNSPC -> các căn cứ khác.",
-              replacement: ""
-            });
-          }
-        }
-
-        const presentBases = foundPositions.filter((b) => b.index !== -1);
-        let isOrderWrong = false;
-        for (let i = 1; i < presentBases.length; i++) {
-          if (presentBases[i].index < presentBases[i - 1].index) {
-            isOrderWrong = true;
-            break;
-          }
-        }
-        if (isOrderWrong && fallbackQuote) {
-          issues.push({
-            category: "Thể thức",
-            checkType: "text",
-            quote: fallbackQuote,
-            issue: "Thứ tự các căn cứ nền tảng trong phần viện dẫn chưa đúng theo Công văn 9975/PCĐT-VP.",
-            suggestion: "Sắp xếp lại đúng thứ tự: (1) QĐ 235/QĐ-EVN (Thành lập) -> (2) QĐ 201/QĐ-HĐTV (Quy chế TC&HĐ) -> (3) QĐ 1677/QĐ-EVNSPC & 1824/QĐ-EVNSPC (Quy chế phân cấp).",
-            replacement: ""
-          });
-        }
         }
       }
 
@@ -602,13 +492,13 @@ window.PCDT = window.PCDT || {};
         });
       }
 
-      // Chuyên môn PCĐT: cấp Phòng/Đơn vị trực thuộc tuyệt đối không ghi TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM
+      // Chuyên môn PCĐT: cấp Phòng/Đơn vị trực thuộc tuyệt đối không ghi CƠ QUAN CẤP TRÊN
       if (activeProfile === "pcdt" && matchedUnit.cap !== "company" && /TỔNG\s+CÔNG\s+TY\s+ĐIỆN\s+LỰC\s+MIỀN\s+NAM/i.test(headerFlatUp)) {
         issues.push({
           category: "Thể thức",
           checkType: "text",
           quote: quoteAgency.slice(0, 70),
-          issue: `Văn bản cấp Phòng/Đơn vị trực thuộc (${matchedUnit.don_vi_ban_hanh}) không được ghi cơ quan chủ quản là 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM'.`,
+          issue: `Văn bản cấp Phòng/Đơn vị trực thuộc (${matchedUnit.don_vi_ban_hanh}) không được ghi cơ quan chủ quản là 'CƠ QUAN CẤP TRÊN'.`,
           suggestion: `Đổi cơ quan cấp trên thành '${matchedUnit.co_quan_cap_tren}'.`,
           replacement: ""
         });
@@ -741,7 +631,7 @@ window.PCDT = window.PCDT || {};
             checkType: "text",
             quote: soLine.slice(0, 65),
             issue: "Số, ký hiệu Công văn hành chính có chứa '/CV-' (sai theo Phụ lục I NĐ 30).",
-            suggestion: "Công văn không ghi chữ 'CV' trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP hoặc Số: 15/CĐPCĐT).",
+            suggestion: "Công văn không ghi chữ 'CV' trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP hoặc Số: 15/CĐCS).",
             replacement: ""
           });
         }
@@ -804,7 +694,7 @@ window.PCDT = window.PCDT || {};
             });
           }
         } else if (validTypeCodes.length > 0 && afterSlash.includes("-")) {
-          // Văn bản đi ra ngoài / cấp Công ty / Đơn vị có tên loại NĐ 30: Số: 123/QĐ-PCĐT, 45/KH-PCĐT, 08/QĐ-CĐPCĐT
+          // Văn bản đi ra ngoài / cấp Công ty / Đơn vị có tên loại NĐ 30: Số: 123/QĐ-PCĐT, 45/KH-PCĐT, 08/QĐ-CĐCS
           const prefixCode = normUpper(afterSlash.split("-")[0]);
           if (prefixCode !== "PCĐT" && !validTypeCodes.some((c) => normUpper(c) === prefixCode)) {
             issues.push({

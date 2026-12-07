@@ -425,6 +425,50 @@ async function handleAiChatProxy(req, res) {
   }
 }
 
+function handleGetOrgDb(req, res) {
+  const dbPath = path.join(ROOT_DIR, "config", "org-database.json");
+  try {
+    if (!fs.existsSync(dbPath)) {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, exists: false, db: null }));
+      return;
+    }
+    const raw = fs.readFileSync(dbPath, "utf8");
+    const db = JSON.parse(raw);
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true, exists: true, db }));
+  } catch (err) {
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "Lỗi đọc CSDL org-database.json: " + err.message }));
+  }
+}
+
+function handleSaveOrgDb(req, res) {
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "Chỉ cho phép ghi CSDL từ localhost." }));
+    return;
+  }
+  readJsonBody(req, 6 * 1024 * 1024)
+    .then((payload) => {
+      const db = payload && payload.db ? payload.db : payload;
+      if (!db || !Array.isArray(db.units)) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Cấu trúc CSDL không hợp lệ (thiếu mảng units)." }));
+        return;
+      }
+      const dbPath = path.join(ROOT_DIR, "config", "org-database.json");
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), "utf8");
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, savedToDisk: true, unitsCount: db.units.length }));
+    })
+    .catch((err) => {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message }));
+    });
+}
+
 function handleSaveConfigText(req, res) {
   if (!isLoopbackRequest(req)) {
     res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
@@ -779,6 +823,12 @@ function handleRequest(req, res) {
   }
   if (rawUrl === "/api/config/save-text" && req.method === "POST") {
     return handleSaveConfigText(req, res);
+  }
+  if (rawUrl === "/api/org-db" && req.method === "GET") {
+    return handleGetOrgDb(req, res);
+  }
+  if (rawUrl === "/api/org-db" && req.method === "POST") {
+    return handleSaveOrgDb(req, res);
   }
 
   const relPath = rawUrl === "/" ? "taskpane.html" : rawUrl.replace(/^\/+/, "");

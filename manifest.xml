@@ -5,10 +5,10 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>8a1b2c3d-4e5f-6789-abcd-ef0123456789</Id>
-  <Version>3.0.0.0</Version>
-  <ProviderName>PC Đồng Tháp</ProviderName>
+  <Version>0.9.0.0</Version>
+  <ProviderName>VN Doc Checker</ProviderName>
   <DefaultLocale>vi-VN</DefaultLocale>
-  <DisplayName DefaultValue="Rà soát văn bản (PC Đồng Tháp)" />
+  <DisplayName DefaultValue="Rà soát &amp; Soạn thảo văn bản" />
   <Description DefaultValue="Phiên bản v3.0: Trợ lý Soạn thảo AI 2 cột &amp; Điền biểu mẫu, Bảo mật 7 lớp, Đọc đa định dạng + OCR tiếng Việt ngoại tuyến, 22 mẫu QĐ 739/EVN &amp; D-Office." />
   <IconUrl DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/assets/icon-80.png" />
@@ -157,6 +157,21 @@
                         <FunctionName>cmdCondenseLine</FunctionName>
                       </Action>
                     </Item>
+                    <Item id="PCDT.ItemFmtSettings">
+                      <Label resid="Item.FmtSettings.Label" />
+                      <Supertip>
+                        <Title resid="Item.FmtSettings.Label" />
+                        <Description resid="Item.FmtSettings.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SysSet.16" />
+                        <bt:Image size="32" resid="Ico.SysSet.32" />
+                        <bt:Image size="80" resid="Ico.SysSet.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenNd30Settings</FunctionName>
+                      </Action>
+                    </Item>
                   </Items>
                 </Control>
                 <Control xsi:type="Menu" id="PCDT.MenuMargins">
@@ -284,6 +299,21 @@
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
                         <FunctionName>cmdOpenApprovalPicker</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="PCDT.ItemInsUrgency">
+                      <Label resid="Item.InsUrgency.Label" />
+                      <Supertip>
+                        <Title resid="Item.InsUrgency.Label" />
+                        <Description resid="Item.InsUrgency.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.3CC.16" />
+                        <bt:Image size="32" resid="Ico.3CC.32" />
+                        <bt:Image size="80" resid="Ico.3CC.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenUrgencyPicker</FunctionName>
                       </Action>
                     </Item>
                     <Item id="PCDT.ItemPageLand">
@@ -505,6 +535,22 @@
                     <bt:Image size="80" resid="Ico.AiCheck.80" />
                   </Icon>
                   <Items>
+                    <Item id="PCDT.ItemOpenCheckPane">
+                      <Label resid="Btn.OpenCheck.Label" />
+                      <Supertip>
+                        <Title resid="Btn.OpenCheck.Label" />
+                        <Description resid="Item.OpenCheck.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SpellScan.16" />
+                        <bt:Image size="32" resid="Ico.SpellScan.32" />
+                        <bt:Image size="80" resid="Ico.SpellScan.80" />
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>ButtonId1</TaskpaneId>
+                        <SourceLocation resid="Taskpane.Check.Url" />
+                      </Action>
+                    </Item>
                     <Item id="PCDT.ItemQuickSpell">
                       <Label resid="Item.QuickSpell.Label" />
                       <Supertip>
@@ -548,22 +594,6 @@
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
                         <FunctionName>cmdRibbonClearHighlights</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="PCDT.ItemOpenCheckPane">
-                      <Label resid="Item.OpenCheck.Label" />
-                      <Supertip>
-                        <Title resid="Item.OpenCheck.Label" />
-                        <Description resid="Item.OpenCheck.Tip" />
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Ico.Review.16" />
-                        <bt:Image size="32" resid="Ico.Review.32" />
-                        <bt:Image size="80" resid="Ico.Review.80" />
-                      </Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>ButtonId1</TaskpaneId>
-                        <SourceLocation resid="Taskpane.Url" />
                       </Action>
                     </Item>
                   </Items>
@@ -779,6 +809,21 @@
                         <FunctionName>cmdOpenSettingsStudio</FunctionName>
                       </Action>
                     </Item>
+                    <Item id="PCDT.ItemAboutVersion">
+                      <Label resid="Item.AboutVersion.Label" />
+                      <Supertip>
+                        <Title resid="Item.AboutVersion.Label" />
+                        <Description resid="Item.AboutVersion.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ico.SysSet.16" />
+                        <bt:Image size="32" resid="Ico.SysSet.32" />
+                        <bt:Image size="80" resid="Ico.SysSet.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>cmdOpenAboutVersion</FunctionName>
+                      </Action>
+                    </Item>
                   </Items>
                 </Control>
               </Group>
@@ -918,15 +963,17 @@
       <bt:Urls>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/taskpane.html"/>
         <bt:Url id="Taskpane.Url" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/taskpane.html"/>
+        <bt:Url id="Taskpane.Check.Url" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/taskpane.html?view=check&amp;v=49"/>
         <bt:Url id="Commands.Url" DefaultValue="https://khoaphl.github.io/vn-doc-checker-addin/commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="PC Đồng Tháp - Văn bản v3.0"/>
-        <bt:String id="PCDT.CustomTabLabel" DefaultValue="PC Đồng Tháp"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Soạn thảo &amp; Rà soát VB v0.9"/>
+        <bt:String id="PCDT.CustomTabLabel" DefaultValue="Soạn thảo VB"/>
         <bt:String id="Grp.Control.Label" DefaultValue="Điều khiển"/>
         <bt:String id="Btn.OpenPane.Label" DefaultValue="Rà soát &amp; Bảng điều khiển"/>
         <bt:String id="Grp.Format.Label" DefaultValue="Chuẩn hóa NĐ 30"/>
-        <bt:String id="Menu.Format.Label" DefaultValue="Chuẩn hóa nhanh"/>
+        <bt:String id="Menu.Format.Label" DefaultValue="Chuẩn hóa"/>
+        <bt:String id="Item.FmtSettings.Label" DefaultValue="Thiết lập thông số chuẩn hóa..."/>
         <bt:String id="Item.FmtAll.Label" DefaultValue="Chuẩn hóa toàn văn theo QC"/>
         <bt:String id="Item.FmtSel.Label" DefaultValue="Chuẩn hóa vùng đang chọn"/>
         <bt:String id="Item.FmtPunct.Label" DefaultValue="Chuẩn hóa dấu câu &amp; phông chữ"/>
@@ -941,9 +988,10 @@
         <bt:String id="Menu.Template.Label" DefaultValue="Chèn Thể thức"/>
         <bt:String id="Menu.DocModels.Label" DefaultValue="Tạo Mẫu VB"/>
         <bt:String id="Item.InsHeader.Label" DefaultValue="Chèn Quốc hiệu &amp; Cơ quan"/>
-        <bt:String id="Item.Ins3CC.Label" DefaultValue="Chèn 3 Căn cứ CV 9975"/>
+        <bt:String id="Item.Ins3CC.Label" DefaultValue="Chèn Căn cứ nền tảng"/>
         <bt:String id="Item.InsSign.Label" DefaultValue="Chèn Nơi nhận &amp; Chữ ký"/>
         <bt:String id="Item.InsApproval.Label" DefaultValue="Chèn Ý kiến phê duyệt..."/>
+        <bt:String id="Item.InsUrgency.Label" DefaultValue="Chèn Ký hiệu Mật / Khẩn..."/>
         <bt:String id="Item.TplCV.Label" DefaultValue="Công văn"/>
         <bt:String id="Item.TplQD.Label" DefaultValue="Quyết định"/>
         <bt:String id="Item.TplTTr.Label" DefaultValue="Tờ trình"/>
@@ -962,6 +1010,7 @@
         <bt:String id="Item.QuickSpell.Label" DefaultValue="Quét nhanh Chính tả"/>
         <bt:String id="Item.QuickStep1.Label" DefaultValue="Quét nhanh Thể thức (Bước 1)"/>
         <bt:String id="Item.ClearHl.Label" DefaultValue="Xóa đánh dấu màu lỗi trên Word"/>
+        <bt:String id="Btn.OpenCheck.Label" DefaultValue="Rà soát &amp; Chính tả"/>
         <bt:String id="Item.OpenCheck.Label" DefaultValue="Mở bảng Rà soát (3 bước)"/>
         <bt:String id="Grp.Tools.Label" DefaultValue="Tiện ích Tham mưu"/>
         <bt:String id="Btn.ReadVnd.Label" DefaultValue="Đọc tiền VND"/>
@@ -972,14 +1021,15 @@
         <bt:String id="Btn.PageNum.Label" DefaultValue="Đánh số trang"/>
         <bt:String id="Btn.PointNum.Label" DefaultValue="a-đ) Điểm NĐ 30"/>
         <bt:String id="Btn.CleanMd.Label" DefaultValue="Làm sạch AI"/>
-        <bt:String id="Grp.System.Label" DefaultValue="Hệ thống"/>
+        <bt:String id="Grp.System.Label" DefaultValue="Hệ thống (v0.9)"/>
         <bt:String id="Menu.System.Label" DefaultValue="Cài đặt"/>
+        <bt:String id="Item.AboutVersion.Label" DefaultValue="Thông tin phiên bản (v0.9)..."/>
         <bt:String id="Item.SysGen.Label" DefaultValue="Cài đặt chung &amp; Phòng ban..."/>
         <bt:String id="Item.SysAi.Label" DefaultValue="Cài đặt AI &amp; API Key..."/>
         <bt:String id="Item.SysRules.Label" DefaultValue="Quy định nội bộ &amp; Từ điển..."/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'PC Đồng Tháp' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v3.0 (gồm Trợ lý Soạn thảo AI)."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Bấm vào thẻ 'Soạn thảo VB' trên thanh Ribbon Word để dùng đầy đủ 6 nhóm công cụ v3.0 (gồm Trợ lý Soạn thảo AI)."/>
         <bt:String id="Btn.OpenPane.Tip" DefaultValue="Mở bảng điều khiển 3 tab: Chuẩn hóa &amp; Mẫu, Rà soát 3 bước tùy chọn, Cài đặt AI cục bộ / Online."/>
         <bt:String id="Menu.Format.Tip" DefaultValue="Các thao tác chuẩn hóa NĐ 30 nhanh không cần mở bảng điều khiển."/>
         <bt:String id="Item.FmtAll.Tip" DefaultValue="Chuẩn hóa đồng loạt 7 mục mặc định (lề A4, phông chữ, giãn dòng, căn đều, dấu câu, đánh số trang, xóa dòng trống) theo quy chuẩn đang chọn."/>
@@ -990,10 +1040,11 @@
         <bt:String id="Item.PointNum.Tip" DefaultValue="Đánh thứ tự điểm theo bảng chữ cái tiếng Việt chuẩn NĐ 30: a) b) c) d) đ) e) g)..."/>
         <bt:String id="Item.LegacyFont.Tip" DefaultValue="Chuyển mã tự động các đoạn văn dùng font .VnTime (TCVN3) hoặc VNI-Times sang Unicode chuẩn."/>
         <bt:String id="Item.Condense.Tip" DefaultValue="Ép gọn khoảng cách ký tự (-0.2pt) cho đoạn văn đang chọn để kéo chữ lẻ rớt dòng lên trên."/>
+        <bt:String id="Item.FmtSettings.Tip" DefaultValue="Hiệu chỉnh và lưu mặc định 8 thông số chuẩn hóa NĐ 30 (cỡ chữ, thụt dòng, giãn dòng, lề A4)."/>
         <bt:String id="Menu.Margins.Tip" DefaultValue="Áp dụng nhanh lề A4 hợp chuẩn hoặc mở cửa sổ thiết lập lề, khổ giấy, lề gáy trực quan."/>
         <bt:String id="Item.QuickA4.Tip" DefaultValue="Áp dụng ngay khổ giấy A4 và 4 thông số lề chuẩn của quy chuẩn đang chọn (VD: NĐ 30 20-20-30-15mm hoặc Đoàn HD 29 20-20-30-20mm)."/>
         <bt:String id="Item.PageSetup.Tip" DefaultValue="Mở cửa sổ trực quan thiết lập khổ giấy (A4/A5/A3/Letter), hướng đứng/ngang, 4 lề, lề gáy, Header/Footer và in 2 mặt đối xứng."/>
-        <bt:String id="Menu.Template.Tip" DefaultValue="Chèn nhanh từng thành phần thể thức: Quốc hiệu &amp; Cơ quan, 3 Căn cứ CV 9975, Nơi nhận &amp; Chữ ký, Ý kiến phê duyệt Lãnh đạo, Trang ngang / Trang dọc."/>
+        <bt:String id="Menu.Template.Tip" DefaultValue="Chèn nhanh từng thành phần thể thức: Quốc hiệu &amp; Cơ quan, Căn cứ nền tảng, Nơi nhận &amp; Chữ ký, Ý kiến phê duyệt Lãnh đạo, Trang ngang / Trang dọc."/>
         <bt:String id="Menu.DocModels.Tip" DefaultValue="Tạo nhanh khung mẫu văn bản hoàn chỉnh chuẩn Phụ lục VII QĐ 739/EVN và Tờ trình nội bộ đồng trình D-Office."/>
         <bt:String id="Item.InsApproval.Tip" DefaultValue="Mở hộp chọn 1 hoặc 2 Lãnh đạo phê duyệt (Ban Giám đốc, Chủ tịch Công đoàn, Bí thư Đoàn TN, Bí thư Đảng ủy) và chèn đúng chuẩn 11 dòng đơn D-Office."/>
         <bt:String id="Item.TplTB.Tip" DefaultValue="Tạo nhanh khung Thông báo chuẩn QĐ 739/EVN theo phòng ban mặc định."/>
@@ -1002,10 +1053,11 @@
         <bt:String id="Item.TplInternal.Tip" DefaultValue="Mở khung cấu hình Tờ trình / Báo cáo nội bộ: chọn 1–3 Phòng đồng trình, tự điền tên Trưởng/Phó phòng và chọn 1–2 Lãnh đạo phê duyệt (7/11 dòng D-Office)."/>
         <bt:String id="Item.TplGallery.Tip" DefaultValue="Mở Thư viện đầy đủ 22 biểu mẫu chuẩn Phụ lục VII QĐ 739/EVN (Chỉ thị, Kế hoạch, Công điện, Giấy giới thiệu, Giấy nghỉ phép, Biên nhận, Phiếu chuyển/gửi, Thư công...)."/>
         <bt:String id="Item.InsHeader.Tip" DefaultValue="Chèn bảng 2 cột chuẩn OOXML chứa Tên cơ quan, Số ký hiệu, Quốc hiệu/Tiêu ngữ và Địa danh ngày tháng."/>
-        <bt:String id="Item.Ins3CC.Tip" DefaultValue="Chèn chuẩn xác 3 căn cứ nền tảng (QĐ 235/EVN, QĐ 201/HĐTV, QĐ 1677 &amp; 1824/EVNSPC) theo CV 9975/PCĐT-VP."/>
+        <bt:String id="Item.Ins3CC.Tip" DefaultValue="Chèn chuẩn xác 3 căn cứ nền tảng (các căn cứ pháp lý nền tảng mặc định) đã cấu hình trong Cài đặt Hệ thống."/>
+        <bt:String id="Item.InsUrgency.Tip" DefaultValue="Mở bảng chọn nhanh các ký hiệu Mật &amp; Độ Khẩn chuẩn NĐ 30/2020 (KHẨN, THƯỢNG KHẨN, HỎA TỐC, MẬT, TỐI MẬT, TUYỆT MẬT)."/>
         <bt:String id="Item.InsSign.Tip" DefaultValue="Chèn bảng 2 cột chuẩn OOXML chứa mục Nơi nhận (trái) và Quyền hạn ký/Chức vụ (phải)."/>
         <bt:String id="Item.TplCV.Tip" DefaultValue="Sinh toàn bộ khung Công văn chuẩn theo khối văn bản và quy chuẩn đã lưu."/>
-        <bt:String id="Item.TplQD.Tip" DefaultValue="Sinh toàn bộ khung Quyết định chuẩn (tự kèm 3 căn cứ CV 9975 khi dùng khối PCĐT)."/>
+        <bt:String id="Item.TplQD.Tip" DefaultValue="Sinh toàn bộ khung Quyết định chuẩn (tự kèm 3 căn cứ Căn cứ nền tảng khi dùng khối PCĐT)."/>
         <bt:String id="Item.TplTTr.Tip" DefaultValue="Sinh toàn bộ khung Tờ trình chuẩn theo khối văn bản đang chọn."/>
         <bt:String id="Item.TplBC.Tip" DefaultValue="Sinh toàn bộ khung Báo cáo chuẩn theo khối văn bản đang chọn."/>
         <bt:String id="Item.PageLand.Tip" DefaultValue="Chèn ngắt phần (Next Page Section Break) và tự chuyển phần mới sang khổ giấy A4 Ngang cho bảng biểu rộng."/>
@@ -1014,15 +1066,16 @@
         <bt:String id="Btn.AiComposer.Tip" DefaultValue="Mở Trợ lý Soạn thảo AI 2 cột &amp; Điền biểu mẫu Word: hỗ trợ đính kèm PDF scan/DOCX/XLSX, 12 Mẫu Prompt 5 khối và Bảo mật Ẩn danh 7 lớp."/>
         <bt:String id="Menu.AiCheck.Tip" DefaultValue="Quét chính tả &amp; thể thức trực tiếp trên văn bản Word (tự tô màu và gắn Comment [PCĐT]) hoặc mở bảng Rà soát chi tiết."/>
         <bt:String id="Item.QuickSpell.Tip" DefaultValue="Quét nhanh lỗi chính tả (AI đang cấu hình hoặc Từ điển 3 lớp Offline), tự tô màu vàng và gắn Comment [PCĐT] ngay trên Word."/>
-        <bt:String id="Item.QuickStep1.Tip" DefaultValue="Tự nhận diện hệ thống (PCĐT/Đảng/Đoàn/Công đoàn) và loại văn bản theo CSV, soát kỹ thuật Bước 1 và gắn Comment [PCĐT]."/>
+        <bt:String id="Item.QuickStep1.Tip" DefaultValue="Tự nhận diện hệ thống (Chuyên môn/Đảng/Đoàn/Công đoàn) và loại văn bản theo CSV, soát kỹ thuật Bước 1 và gắn Comment [PCĐT]."/>
         <bt:String id="Item.ClearHl.Tip" DefaultValue="Xóa sạch toàn bộ màu tô đánh dấu lỗi chính tả/thể thức trên tài liệu Word hiện tại."/>
         <bt:String id="Item.OpenCheck.Tip" DefaultValue="Mở bảng điều khiển Rà soát 3 bước chi tiết với nút Đến vị trí, Sửa 1 chạm và bỏ qua lỗi thông minh."/>
         <bt:String id="Btn.ReadVnd.Tip" DefaultValue="Bôi đen con số tiền (VD: 54.903.814.522) rồi bấm để tự động chèn (Bằng chữ: ... đồng) ngay bên cạnh."/>
         <bt:String id="Menu.Comments.Tip" DefaultValue="Xóa nhanh Comment: chọn chỉ xóa nhận xét của Add-in (giữ góp ý lãnh đạo) hoặc xóa toàn bộ."/>
-        <bt:String id="Item.DelAddinCmt.Tip" DefaultValue="Chỉ xóa các Comment do Add-in gắn thẻ [PCĐT], giữ nguyên bình luận của lãnh đạo và đồng nghiệp."/>
+        <bt:String id="Item.DelAddinCmt.Tip" DefaultValue="Chỉ xóa các Comment do Add-in do Add-in tạo, giữ nguyên bình luận của lãnh đạo và đồng nghiệp."/>
         <bt:String id="Item.DelAllCmt.Tip" DefaultValue="Xóa toàn bộ Comment đang có trong tài liệu Word hiện tại."/>
         <bt:String id="Btn.QuickQr.Tip" DefaultValue="Bôi đen đường dẫn URL hoặc số hiệu văn bản trong Word rồi bấm để chèn mã QR Code (100% Offline)."/>
-        <bt:String id="Menu.System.Tip" DefaultValue="Thiết lập phòng ban công tác mặc định, động cơ AI / API Key, quy định nội bộ PC Đồng Tháp và mẫu thể thức."/>
+        <bt:String id="Menu.System.Tip" DefaultValue="Thiết lập phòng ban công tác mặc định, động cơ AI / API Key, quy định nội bộ, mẫu thể thức và xem phiên bản Add-in."/>
+        <bt:String id="Item.AboutVersion.Tip" DefaultValue="Xem thông tin phiên bản hiện tại của Add-in (v0.9.0.0) và chế độ máy chủ đang chạy."/>
         <bt:String id="Item.SysGen.Tip" DefaultValue="Khai báo phòng ban đang làm việc để tự động ghim và ưu tiên hiển thị mặc định khi chèn thể thức, mẫu văn bản."/>
         <bt:String id="Item.SysAi.Tip" DefaultValue="Cấu hình động cơ AI (Gemini Online BYOK, Ollama cục bộ Offline, hoặc Chỉ Offline 3 lớp) và API Key."/>
         <bt:String id="Item.SysRules.Tip" DefaultValue="Soạn thảo trực tiếp quy định nội bộ (đồng bộ config/quy-dinh-noi-bo.txt), quản lý từ điển tudung/tusai và danh sách bỏ qua chung."/>

@@ -36,7 +36,7 @@ window.PCDT = window.PCDT || {};
   }
 
   // --- Helper mở Dialog Office.js (gọi event.completed() ngay khi mở để tránh lỗi timeout 60s của Word) ---
-  function openRibbonDialog(event, relativeUrl, options, onMessage, autoCloseOnSaved = false) {
+  function openRibbonDialog(event, relativeUrl, options, onMessage, autoCloseOnSaved = false, isFull = false, onClosed = null) {
     let completed = false;
     const done = () => {
       if (!completed) {
@@ -46,10 +46,13 @@ window.PCDT = window.PCDT || {};
     };
 
     try {
-      const fullUrl = new URL(relativeUrl, window.location.href).href;
+      const u = new URL(relativeUrl, window.location.href);
+      u.searchParams.set("fs", isFull ? "1" : "0");
+      const fullUrl = u.href;
+      const dialogOpts = Object.assign({ displayInIframe: false }, options || {}, isFull ? { height: 100, width: 100 } : {});
       Office.context.ui.displayDialogAsync(
         fullUrl,
-        Object.assign({ displayInIframe: false }, options || {}),
+        dialogOpts,
         (asyncResult) => {
           if (asyncResult.status !== Office.AsyncResultStatus.Succeeded) {
             console.error("[PCĐT Dialog]", asyncResult.error);
@@ -57,32 +60,60 @@ window.PCDT = window.PCDT || {};
             return;
           }
           const dialog = asyncResult.value;
+          let closedHandled = false;
+          const fireClosed = (reason) => {
+            if (closedHandled) return;
+            closedHandled = true;
+            if (typeof onClosed === "function") onClosed(reason);
+          };
+          if (Office.EventType && Office.EventType.DialogEventReceived && typeof dialog.addEventHandler === "function") {
+            try {
+              dialog.addEventHandler(Office.EventType.DialogEventReceived, () => fireClosed("event"));
+            } catch (_e) {}
+          }
           dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
             let msg = {};
             try {
               msg = JSON.parse(arg.message || "{}");
             } catch (_e) {}
 
+            if (msg.type === "TOGGLE_FULLSCREEN") {
+              closedHandled = true;
+              try { dialog.close(); } catch (_e) {}
+              setTimeout(() => openRibbonDialog(null, relativeUrl, options, onMessage, autoCloseOnSaved, !isFull, onClosed), 220);
+              return;
+            }
+
+            let handlerRes;
             try {
               if (typeof onMessage === "function") {
-                await onMessage(msg, dialog);
+                handlerRes = await onMessage(msg, dialog, isFull);
               }
             } catch (err) {
               console.error("[PCĐT Dialog Handler]", err);
             }
 
             if (
+              handlerRes !== false && (
               msg.type === "CLOSE_DIALOG" ||
               msg.type === "APPLY_PAGE_SETUP" ||
+              msg.type === "SAVE_ND30_DEFAULTS" ||
+              msg.type === "APPLY_PAGE_NUMBERS" ||
+              msg.type === "REMOVE_PAGE_NUMBERS" ||
+              msg.type === "APPLY_MONEY_TO_TEXT" ||
+              msg.type === "INSERT_CUSTOM_QR" ||
+              msg.type === "INSERT_URGENCY" ||
               msg.type === "INSERT_QD739" ||
               msg.type === "INSERT_APPROVAL" ||
               msg.type === "INSERT_HEADER" ||
               msg.type === "INSERT_SIGNATURE" ||
               (autoCloseOnSaved && msg.type === "STUDIO_SAVED")
+              )
             ) {
               try {
                 dialog.close();
               } catch (_e) {}
+              if (msg.type === "CLOSE_DIALOG") fireClosed("message");
             }
           });
 
@@ -127,6 +158,13 @@ window.PCDT = window.PCDT || {};
   function cmdCondenseLine(event) {
     runRibbonAction(event, () => PCDT.condenseSelectedParagraph(-0.2));
   }
+  function cmdOpenNd30Settings(event) {
+    openRibbonDialog(event, "nd30-settings-dialog.html?v=40", { height: 62, width: 48 }, async (msg) => {
+      if (msg.type === "SAVE_ND30_DEFAULTS" && msg.settings && PCDT.saveND30Defaults) {
+        PCDT.saveND30Defaults(msg.settings);
+      }
+    });
+  }
   function cmdQuickMarginsA4(event) {
     runRibbonAction(event, () => PCDT.applyQuickStandardMargins(activeProfile()));
   }
@@ -142,7 +180,7 @@ window.PCDT = window.PCDT || {};
   // NHÓM 3: CHÈN THỂ THỨC & TẠO MẪU VĂN BẢN (QĐ 739/EVN)
   // =========================================================================
   function cmdInsertHeader(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=header&v=36", { height: 74, width: 64 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=header&v=46", { height: 74, width: 64 }, async (msg) => {
       if (msg.type === "INSERT_HEADER") {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertHeaderBlock(msg.profileId || activeProfile(), msg.docType || "Công văn", msg.infoOverride || null);
@@ -153,7 +191,7 @@ window.PCDT = window.PCDT || {};
     runRibbonAction(event, () => PCDT.insertThreeFoundationalCanCu());
   }
   function cmdInsertSignature(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=signature&v=36", { height: 78, width: 66 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=signature&v=46", { height: 78, width: 66 }, async (msg) => {
       if (msg.type === "INSERT_SIGNATURE") {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertSignatureAndRecipientBlock(
@@ -168,15 +206,22 @@ window.PCDT = window.PCDT || {};
     });
   }
   function cmdOpenApprovalPicker(event) {
-    openRibbonDialog(event, "template-gallery.html?mode=approval&v=36", { height: 72, width: 60 }, async (msg) => {
+    openRibbonDialog(event, "template-gallery.html?mode=approval&v=46", { height: 72, width: 60 }, async (msg) => {
       if (msg.type === "INSERT_APPROVAL" && Array.isArray(msg.approvers)) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertMultiLeadershipApprovalBlocks(activeProfile(), msg.approvers, msg.blankLines || 11);
       }
     });
   }
+  function cmdOpenUrgencyPicker(event) {
+    openRibbonDialog(event, "urgency-dialog.html?v=48", { height: 42, width: 42 }, async (msg) => {
+      if (msg.type === "INSERT_URGENCY" && msg.mark && PCDT.insertUrgencyOrSecurityMark) {
+        await PCDT.insertUrgencyOrSecurityMark(msg.mark);
+      }
+    });
+  }
   function openSingleTemplateDialog(event, tplCode) {
-    openRibbonDialog(event, `template-gallery.html?mode=single&tpl=${tplCode}&v=36`, { height: 82, width: 68 }, async (msg) => {
+    openRibbonDialog(event, `template-gallery.html?mode=single&tpl=${tplCode}&v=46`, { height: 82, width: 68 }, async (msg) => {
       if (msg.type === "INSERT_QD739" && msg.code) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
@@ -205,7 +250,7 @@ window.PCDT = window.PCDT || {};
     openSingleTemplateDialog(event, "BM12");
   }
   function openGalleryModeDialog(event, mode) {
-    openRibbonDialog(event, `template-gallery.html?mode=${mode}&v=36`, { height: 84, width: 82 }, async (msg) => {
+    openRibbonDialog(event, `template-gallery.html?mode=${mode}&v=46`, { height: 84, width: 82 }, async (msg) => {
       if (msg.type === "INSERT_QD739" && msg.code) {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
         await PCDT.insertQd739Template(msg.code, msg.opts || { profileId: activeProfile() });
@@ -238,13 +283,25 @@ window.PCDT = window.PCDT || {};
   // =========================================================================
   // NHÓM 6: HỆ THỐNG — CÀI ĐẶT CHUNG, AI/API & QUY ĐỊNH NỘI BỘ (v2.5)
   // =========================================================================
-  function openSystemSettingsAtTab(event, tabName) {
-    openRibbonDialog(event, `system-settings.html?tab=${tabName}&v=36`, { height: 84, width: 82 }, async (msg) => {
-      if (msg.type === "SYSTEM_SETTINGS_SAVED") {
-        if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
-        if (PCDT.applyUserDeptDefaultsForSession) PCDT.applyUserDeptDefaultsForSession();
+  function openSystemSettingsAtTab(event, tabName, opts = {}) {
+    openRibbonDialog(
+      event,
+      `system-settings.html?tab=${tabName}&v=48`,
+      { height: 84, width: 82 },
+      async (msg) => {
+        if (msg.type === "SYSTEM_SETTINGS_SAVED") {
+          if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
+          if (PCDT.applyUserDeptDefaultsForSession) PCDT.applyUserDeptDefaultsForSession();
+        }
+      },
+      false,
+      Boolean(opts && opts.isFull),
+      () => {
+        if (opts && opts.returnTo === "ai-composer") {
+          setTimeout(() => cmdOpenAiComposer(null, Boolean(opts.isFull)), 220);
+        }
       }
-    });
+    );
   }
   function cmdOpenSysGeneral(event) {
     openSystemSettingsAtTab(event, "general");
@@ -255,11 +312,14 @@ window.PCDT = window.PCDT || {};
   function cmdOpenSysRules(event) {
     openSystemSettingsAtTab(event, "rules");
   }
+  function cmdOpenAboutVersion(event) {
+    openRibbonDialog(event, "about-dialog.html?v=53", { height: 38, width: 42 }, async () => {});
+  }
 
   // =========================================================================
   // NHÓM 4: TRỢ LÝ SOẠN THẢO AI & KIỂM TRA TRỰC TIẾP TRÊN WORD
   // =========================================================================
-  function cmdOpenAiComposer(event) {
+  function cmdOpenAiComposer(event, isFull = false) {
     const startAndOpen = async () => {
       try {
         if (PCDT.loadOrgCatalog) await PCDT.loadOrgCatalog(true);
@@ -269,7 +329,7 @@ window.PCDT = window.PCDT || {};
         }
       } catch (_e) {}
 
-      openRibbonDialog(event, "ai-composer.html?v=37", { height: 88, width: 90 }, async (msg, dialog) => {
+      openRibbonDialog(event, "ai-composer.html?v=48", { height: 88, width: 90 }, async (msg, dialog, curFull) => {
         const replyChild = (obj) => {
           try {
             if (dialog && typeof dialog.messageChild === "function") {
@@ -292,9 +352,9 @@ window.PCDT = window.PCDT || {};
           }
         } else if (msg.type === "OPEN_SYSTEM_SETTINGS") {
           try { dialog.close(); } catch (_e) {}
-          setTimeout(() => openSystemSettingsAtTab(null, msg.tab || "ai"), 220);
+          setTimeout(() => openSystemSettingsAtTab(null, msg.tab || "ai", { returnTo: msg.returnTo || "ai-composer", isFull: curFull }), 220);
         }
-      });
+      }, false, isFull);
     };
     startAndOpen();
   }
@@ -375,11 +435,32 @@ window.PCDT = window.PCDT || {};
   // =========================================================================
   // NHÓM 5: TIỆN ÍCH THAM MƯU
   // =========================================================================
-  function cmdReadVndAppend(event) {
-    runRibbonAction(event, () => PCDT.convertSelectedVndToWords("append"));
+  async function cmdReadVndAppend(event) {
+    let sel = "";
+    try {
+      if (PCDT.getWordSelectionText) sel = await PCDT.getWordSelectionText();
+    } catch (_e) {}
+    const q = sel ? `&amount=${encodeURIComponent(sel)}` : "";
+    openRibbonDialog(event, `money-dialog.html?v=41${q}`, { height: 38, width: 42 }, async (msg) => {
+      if (msg.type === "APPLY_MONEY_TO_TEXT" && PCDT.convertSelectedVndToWords) {
+        await PCDT.convertSelectedVndToWords(msg.mode || "append");
+      }
+    });
   }
   function cmdPageNumbers(event) {
-    runRibbonAction(event, () => PCDT.applyPageNumbersND30());
+    openRibbonDialog(event, "page-number-dialog.html?v=42", { height: 70, width: 46 }, async (msg, dialog) => {
+      if (msg.type === "APPLY_PAGE_NUMBERS") {
+        const res = PCDT.applyPageNumbersCustom
+          ? await PCDT.applyPageNumbersCustom(msg.options || {})
+          : { ok: false, error: "Chưa nạp applyPageNumbersCustom (hãy khởi động lại Word)." };
+        if (res && !res.ok) {
+          try { localStorage.setItem("pcdt_pn_result", JSON.stringify(res)); } catch (_e) {}
+          return false;
+        }
+      } else if (msg.type === "REMOVE_PAGE_NUMBERS" && PCDT.removePageNumbers) {
+        await PCDT.removePageNumbers();
+      }
+    });
   }
   function cmdPointNumbering(event) {
     runRibbonAction(event, () => PCDT.applyVietnamesePointNumbering());
@@ -393,8 +474,17 @@ window.PCDT = window.PCDT || {};
   function cmdDeleteAllComments(event) {
     runRibbonAction(event, () => PCDT.deleteCommentsInWord(false));
   }
-  function cmdQuickQrFromSelection(event) {
-    runRibbonAction(event, () => PCDT.insertQrCodeToWord("", 3.0, "#000000"));
+  async function cmdQuickQrFromSelection(event) {
+    let sel = "";
+    try {
+      if (PCDT.getWordSelectionText) sel = await PCDT.getWordSelectionText();
+    } catch (_e) {}
+    const q = sel ? `&text=${encodeURIComponent(sel)}` : "";
+    openRibbonDialog(event, `qr-dialog.html?v=41${q}`, { height: 78, width: 64 }, async (msg) => {
+      if (msg.type === "INSERT_CUSTOM_QR" && PCDT.insertCustomQrToWord) {
+        await PCDT.insertCustomQrToWord({ dataUrl: msg.dataUrl, sizeCm: msg.sizeCm });
+      }
+    });
   }
 
   const actionsMap = {
@@ -403,12 +493,14 @@ window.PCDT = window.PCDT || {};
     cmdFormatPunctuationFont,
     cmdConvertLegacyFonts,
     cmdCondenseLine,
+    cmdOpenNd30Settings,
     cmdQuickMarginsA4,
     cmdOpenPageSetupDialog,
     cmdInsertHeader,
     cmdInsertThreeCanCu,
     cmdInsertSignature,
     cmdOpenApprovalPicker,
+    cmdOpenUrgencyPicker,
     cmdInsertTemplateQD,
     cmdInsertTemplateCV,
     cmdInsertTemplateTTr,
@@ -424,6 +516,7 @@ window.PCDT = window.PCDT || {};
     cmdOpenSysGeneral,
     cmdOpenSysAi,
     cmdOpenSysRules,
+    cmdOpenAboutVersion,
     cmdOpenAiComposer,
     cmdRibbonQuickSpellCheck,
     cmdRibbonQuickStep1Check,

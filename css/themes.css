@@ -119,6 +119,22 @@ html[data-theme] .paper,
 html[data-theme] .paper * {
   color: #111827;
 }
+
+/* Logo khối cơ quan (EVN / Đảng / Công đoàn / Đoàn TN) */
+.bloc-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+.bloc-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 html[data-theme] .paper {
   background: #ffffff !important;
 }

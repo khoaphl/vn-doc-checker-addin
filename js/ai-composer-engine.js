@@ -20,7 +20,7 @@ window.PCDT = window.PCDT || {};
       defaultDirective:
         "Bám sát mục tiêu, chỉ tiêu, nhiệm vụ và mốc thời gian của văn bản cấp trên; phân công rõ Phòng/Ban chủ trì, đơn vị phối hợp và thời hạn hoàn thành nội bộ sớm hơn hạn cấp trên.",
       systemPrompt:
-        "Vai trò: Bạn là Chuyên viên Tham mưu Tổng hợp cao cấp của Công ty Điện lực Đồng Tháp, nắm vững Nghị định 30/2020/NĐ-CP và QĐ 739/QĐ-EVN.\nNhiệm vụ: Xây dựng dự thảo KẾ HOẠCH triển khai chi tiết (I. MỤC ĐÍCH, YÊU CẦU; II. NỘI DUNG NHIỆM VỤ VÀ PHÂN CÔNG THỰC HIỆN; III. TỔ CHỨC THỰC HIỆN)."
+        "Vai trò: Bạn là Chuyên viên Tham mưu Tổng hợp cao cấp của Đơn vị, nắm vững Nghị định 30/2020/NĐ-CP và QĐ 739/QĐ-EVN.\nNhiệm vụ: Xây dựng dự thảo KẾ HOẠCH triển khai chi tiết (I. MỤC ĐÍCH, YÊU CẦU; II. NỘI DUNG NHIỆM VỤ VÀ PHÂN CÔNG THỰC HIỆN; III. TỔ CHỨC THỰC HIỆN)."
     }
   ];
 
@@ -400,9 +400,9 @@ window.PCDT = window.PCDT || {};
     const prof = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : null;
     const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
     let ctx = `\n[HỒ SƠ ĐƠN VỊ ĐANG ÁP DỤNG]:\n`;
-    ctx += `- Cơ quan cấp trên: ${unitInfo.parentAgency || "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM"}\n`;
-    ctx += `- Đơn vị ban hành: ${unitInfo.agencyName || "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"}\n`;
-    ctx += `- Địa danh: ${unitInfo.location || "Đồng Tháp"} | Ký hiệu hậu tố: /${unitInfo.codeSuffix || "PCĐT-VP"}\n`;
+    ctx += `- Cơ quan cấp trên: ${unitInfo.parentAgency || "CƠ QUAN CẤP TRÊN"}\n`;
+    ctx += `- Đơn vị ban hành: ${unitInfo.agencyName || "ĐƠN VỊ MẪU"}\n`;
+    ctx += `- Địa danh: ${unitInfo.location || "Địa danh"} | Ký hiệu hậu tố: /${unitInfo.codeSuffix || "PCĐT-VP"}\n`;
     if (prof && (prof.userName || activeRole)) {
       if (activeRole) {
         const directSign = PCDT.isDirectSigningUserRole ? PCDT.isDirectSigningUserRole(activeRole) : false;
@@ -514,7 +514,7 @@ window.PCDT = window.PCDT || {};
     const baseSysPrompt =
       (promptTemplate && promptTemplate.systemPrompt
         ? promptTemplate.systemPrompt
-        : "Bạn là chuyên gia tham mưu tổng hợp và soạn thảo văn bản hành chính tại Công ty Điện lực Đồng Tháp.") +
+        : "Bạn là chuyên gia tham mưu tổng hợp và soạn thảo văn bản hành chính tại Đơn vị.") +
       unitBlock +
       shieldRule +
       formatRulesForStandard +
@@ -959,7 +959,7 @@ TUYỆT ĐỐI KHÔNG sửa hàng tiêu đề (thường là row 0), KHÔNG tự
 
       const plain = stripMdInline(trimmed);
 
-      // Thẩm quyền ban hành của Quyết định ("GIÁM ĐỐC CÔNG TY ĐIỆN LỰC ĐỒNG THÁP") hoặc "QUYẾT ĐỊNH:" / "QUYẾT NGHỊ:"
+      // Thẩm quyền ban hành của Quyết định ("GIÁM ĐỐC ĐƠN VỊ MẪU") hoặc "QUYẾT ĐỊNH:" / "QUYẾT NGHỊ:"
       if (/^(GIÁM ĐỐC|HỘI ĐỒNG|BAN CHẤP HÀNH|BAN THƯỜNG VỤ|ĐẢNG ỦY|CHỦ TỊCH)\s+/i.test(plain) && plain === plain.toUpperCase()) {
         xml += pBuilder(plain, { size: bodySize, bold: true, align: "center", spaceBeforePt: 6, spaceAfterPt: 6, keepNext: true });
         i++;

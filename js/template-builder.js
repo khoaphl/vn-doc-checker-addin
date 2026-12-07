@@ -177,9 +177,9 @@ window.PCDT = window.PCDT || {};
 
   /**
    * Ngắt dòng thông minh theo cụm danh từ hành chính Việt Nam (chuẩn PCĐT / EVN):
-   * VD: "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"     -> ["CÔNG TY", "ĐIỆN LỰC ĐỒNG THÁP"]
-   *     "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM" -> ["TỔNG CÔNG TY", "ĐIỆN LỰC MIỀN NAM"]
-   *     "TẬP ĐOÀN ĐIỆN LỰC VIỆT NAM"     -> ["TẬP ĐOÀN", "ĐIỆN LỰC VIỆT NAM"]
+   * VD: "ĐƠN VỊ MẪU"     -> ["CÔNG TY", "ĐƠN VỊ MẪU"]
+   *     "CƠ QUAN CẤP TRÊN" -> ["TỔNG CÔNG TY", "ĐIỆN LỰC MIỀN NAM"]
+   *     "CƠ QUAN CHỦ QUẢN"     -> ["TẬP ĐOÀN", "ĐIỆN LỰC VIỆT NAM"]
    */
   function splitBalancedAgencyLines(rawText, maxSingleLineChars = 27) {
     const clean = String(rawText || "").trim();
@@ -273,8 +273,13 @@ window.PCDT = window.PCDT || {};
   function getDocCodeByType(profileId, info, docType) {
     const suffix = (info.codeSuffix || "PCĐT-VP").trim();
     const decSuffix = (info.decisionSuffix || "QĐ-PCĐT").trim();
+    const FALLBACK_DOC_ABBR = {
+      "Kế hoạch": "KH", "Thông báo": "TB", "Quyết định": "QĐ", "Tờ trình": "TTr",
+      "Báo cáo": "BC", "Biên bản": "BB", "Giấy mời": "GM", "Chương trình": "CTr",
+      "Hướng dẫn": "HD", "Nghị quyết": "NQ", "Quy chế": "QC", "Quy định": "QyĐ"
+    };
     const typeSpec = PCDT.getDocTypeSpec ? PCDT.getDocTypeSpec(docType) : null;
-    const typeAbbr = typeSpec && typeSpec.ma_viet_tat && typeSpec.ma_viet_tat[0] ? typeSpec.ma_viet_tat[0] : "";
+    const typeAbbr = (typeSpec && typeSpec.ma_viet_tat && typeSpec.ma_viet_tat[0]) || FALLBACK_DOC_ABBR[docType] || "";
 
     if (profileId === "dang") {
       const org = (info.typeOrgCode || (suffix.includes("/") ? suffix.split("/").pop() : "ĐU")).trim();
@@ -289,9 +294,10 @@ window.PCDT = window.PCDT || {};
     }
 
     // PCĐT & Công đoàn (chuẩn NĐ 30)
-    // Văn bản nội bộ cấp Phòng/Ban (PCĐT): mọi loại văn bản (kể cả Tờ trình, Báo cáo, Kế hoạch...) đều dùng ký hiệu Số: .../<Mã phòng> (VD: .../VP, .../KT)
-    if (profileId === "pcdt" && info.issueLevel === "dept") {
-      return `Số: .../${suffix}`;
+    // Văn bản nội bộ cấp Phòng/Ban/Tổ (PCĐT): mọi loại văn bản (kể cả Tờ trình, Báo cáo, Kế hoạch...) đều dùng ký hiệu Số: .../<Mã phòng/tổ> (VD: .../ĐT, .../TH)
+    if (profileId === "pcdt" && (info.issueLevel === "dept" || info.issueLevel === "team" || info.scope === "internal")) {
+      const internalCode = (info.deptCode || (suffix.includes("-") ? suffix.split("-").pop() : suffix) || "VP").trim();
+      return `Số: .../${internalCode}`;
     }
     if (docType === "Công văn") {
       return `Số: .../${suffix}`;
@@ -321,7 +327,7 @@ window.PCDT = window.PCDT || {};
   }
 
   function formatHeaderDateLine(location, dateMode) {
-    const loc = location || "Đồng Tháp";
+    const loc = location || "Địa danh";
     const { day, month, year } = getTodayFormattedParts();
     if (dateMode === "blank") {
       return `${loc}, ngày     tháng     năm ${year}`;
@@ -466,14 +472,15 @@ window.PCDT = window.PCDT || {};
   }
 
   // =========================================================================
-  // 2. BUILDER OOXML: 3 CĂN CỨ NỀN TẢNG CV 9975/PCĐT-VP
+  // 2. BUILDER OOXML: CĂN CỨ NỀN TẢNG (TÙY CHỈNH THEO ĐƠN VỊ)
   // =========================================================================
   function buildThreeCanCuXml(defaults) {
     const bodySize = defaults.fontSize || 13;
     const indentCm = defaults.indent || 1.27;
     const sp = defaults.spaceBeforeAfter || 6;
     const lineMult = defaults.lineSpacing || 1.15;
-    return PCDT.STANDARD_THREE_CAN_CU_PCDT.map((line) =>
+    const lines = PCDT.getFoundationalCanCuLines ? PCDT.getFoundationalCanCuLines() : (PCDT.STANDARD_THREE_CAN_CU_PCDT || []);
+    return lines.map((line) =>
       buildParagraphXml(line, {
         size: bodySize,
         italic: true,
@@ -490,14 +497,19 @@ window.PCDT = window.PCDT || {};
     try {
       await Word.run(async (context) => {
         const defaults = PCDT.getND30Defaults ? PCDT.getND30Defaults() : { fontSize: 13, indent: 1.27, spaceBeforeAfter: 6, lineSpacing: 1.15 };
+        const lines = PCDT.getFoundationalCanCuLines ? PCDT.getFoundationalCanCuLines() : [];
+        if (lines.length === 0) {
+          PCDT.setStatus("⚠️ Chưa thiết lập Căn cứ nền tảng. Vào Cài đặt Hệ thống → Quy định & Từ điển để thêm.");
+          return;
+        }
         const ooxml = wrapFlatOpcOoxml(buildThreeCanCuXml(defaults));
         const sel = context.document.getSelection();
         sel.insertOoxml(ooxml, Word.InsertLocation.after);
         await context.sync();
-        PCDT.setStatus("✅ Đã chèn chuẩn 3 căn cứ nền tảng theo Công văn 9975/PCĐT-VP!");
+        PCDT.setStatus("✅ Đã chèn Căn cứ nền tảng (có thể tùy chỉnh trong Cài đặt Hệ thống)!");
       });
     } catch (err) {
-      PCDT.setStatus("Lỗi khi chèn 3 căn cứ nền tảng: " + err.message);
+      PCDT.setStatus("Lỗi khi chèn Căn cứ nền tảng: " + err.message);
     }
   }
 
@@ -1006,7 +1018,7 @@ window.PCDT = window.PCDT || {};
       xml += buildDocTypeTitleXml(docType, bodySize, usableTwips);
 
       if (docType === "Quyết định") {
-        const authLines = (info.authorityTitle || "GIÁM ĐỐC\nCÔNG TY ĐIỆN LỰC ĐỒNG THÁP").split(/\r?\n/);
+        const authLines = (info.authorityTitle || "GIÁM ĐỐC\nĐƠN VỊ MẪU").split(/\r?\n/);
         authLines.forEach((al) => {
           xml += buildParagraphXml(al.trim().toUpperCase(), { size: 14, bold: true, align: "center", spaceBeforePt: 2, spaceAfterPt: 2 });
         });
@@ -1110,7 +1122,7 @@ window.PCDT = window.PCDT || {};
   const QD739_TEMPLATES = [
     // Nhóm 1: Hành chính & Điều hành
     { code: "BM2", group: "admin", title: "Công văn", desc: "Văn bản trao đổi, hướng dẫn, đôn đốc (Số: .../PCĐT-<Phòng>, V/v ...)" },
-    { code: "BM1", group: "admin", title: "Quyết định", desc: "Quyết định ban hành (tự kèm 3 Căn cứ CV 9975 đối với khối PCĐT)" },
+    { code: "BM1", group: "admin", title: "Quyết định", desc: "Quyết định ban hành (tự kèm 3 Căn cứ Quy định hiện hành đối với khối PCĐT)" },
     { code: "BM3", group: "admin", title: "Tờ trình", desc: "Tờ trình đề xuất cấp trên phê duyệt (có Kính gửi)" },
     { code: "BM4", group: "admin", title: "Báo cáo", desc: "Báo cáo định kỳ / chuyên đề (có Kính gửi)" },
     { code: "BM17", group: "admin", title: "Thông báo", desc: "Thông báo kết luận cuộc họp, chủ trương, lịch làm việc" },
@@ -1349,7 +1361,7 @@ window.PCDT = window.PCDT || {};
       // Giấy mời
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("GM") }, usableTwips);
       xml += pTitleBlock("GIẤY MỜI", "[Trích yếu nội dung cuộc họp / hội nghị]");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} trân trọng kính mời: [Ông/Bà hoặc Đơn vị được mời]`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} trân trọng kính mời: [Ông/Bà hoặc Đơn vị được mời]`);
       xml += pBody("Tới dự: [Tên cuộc họp / hội nghị / hội thảo...]");
       xml += pBody("Thời gian: ... giờ ..., ngày ... tháng ... năm ...");
       xml += pBody("Địa điểm: [Phòng họp / Hội trường...]");
@@ -1363,7 +1375,7 @@ window.PCDT = window.PCDT || {};
       // Công điện
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("CĐ") }, usableTwips);
       xml += pTitleBlock("CÔNG ĐIỆN", "[Trích yếu nội dung Công điện]");
-      xml += buildParagraphXml(`${info.authorityTitle ? info.authorityTitle.replace(/\r?\n/g, " ") : "GIÁM ĐỐC CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"} điện:`, {
+      xml += buildParagraphXml(`${info.authorityTitle ? info.authorityTitle.replace(/\r?\n/g, " ") : "GIÁM ĐỐC ĐƠN VỊ MẪU"} điện:`, {
         size: bodySize,
         bold: true,
         align: "center",
@@ -1382,7 +1394,7 @@ window.PCDT = window.PCDT || {};
       // Giấy giới thiệu
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("GGT") }, usableTwips);
       xml += pTitleBlock("GIẤY GIỚI THIỆU", "");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} trân trọng giới thiệu:`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} trân trọng giới thiệu:`);
       xml += pBody("Ông (Bà): [Họ và tên người được giới thiệu]");
       xml += pBody("Chức vụ: [Chức vụ, đơn vị công tác]");
       xml += pBody("Được cử đến: [Tên cơ quan, tổ chức liên hệ công tác]");
@@ -1399,7 +1411,7 @@ window.PCDT = window.PCDT || {};
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("GNP") }, usableTwips);
       xml += pTitleBlock("GIẤY NGHỈ PHÉP", "");
       xml += pBody("Xét Đơn xin nghỉ phép ngày ... tháng ... năm ... của ông (bà) [Họ và tên];");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} cấp cho:`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} cấp cho:`);
       xml += pBody("Ông (Bà): [Họ và tên] — Chức vụ: [Chức vụ, đơn vị công tác]");
       xml += pBody("Được nghỉ phép năm ... trong thời gian: ... ngày, kể từ ngày .../.../... đến hết ngày .../.../... tại [Nơi nghỉ phép].");
       xml += pBody("Số ngày nghỉ phép nêu trên được tính vào thời gian nghỉ phép hàng năm hưởng nguyên lương theo quy định./.");
@@ -1467,7 +1479,7 @@ window.PCDT = window.PCDT || {};
       // Giấy chứng nhận
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("GCN") }, usableTwips);
       xml += pTitleBlock("GIẤY CHỨNG NHẬN", "[Nội dung vắn tắt chứng nhận]");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} chứng nhận: [Xác định cụ thể người, sự việc, vấn đề được chứng nhận...]/.`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} chứng nhận: [Xác định cụ thể người, sự việc, vấn đề được chứng nhận...]/.`);
       xml += buildParagraphXml("", { size: 6, spaceAfterPt: 4 });
       xml += buildSignatureTableXml(id, "Giấy chứng nhận", signerOverride, usableTwips, recipientsOverride);
       return xml;
@@ -1477,7 +1489,7 @@ window.PCDT = window.PCDT || {};
       // Phiếu chuyển
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("PC") }, usableTwips);
       xml += pTitleBlock("PHIẾU CHUYỂN", "[Về việc chuyển đơn / tài liệu...]");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} có nhận được [đơn/thư/văn bản số... ngày... của... về việc...].`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} có nhận được [đơn/thư/văn bản số... ngày... của... về việc...].`);
       xml += pBody("[Lý do chuyển xử lý...]");
       xml += pBody("Kính chuyển [Cơ quan / Phòng / Đơn vị nhận] xem xét, giải quyết./.");
       xml += buildParagraphXml("", { size: 6, spaceAfterPt: 4 });
@@ -1489,10 +1501,10 @@ window.PCDT = window.PCDT || {};
       // Phiếu gửi (kèm phần xác nhận Người nhận)
       let xml = buildCustomHeaderTableXml(id, { ...customHdrBase, soText: mkCode("PG") }, usableTwips);
       xml += pTitleBlock("PHIẾU GỬI", "[Nội dung tài liệu gửi kèm]");
-      xml += pBody(`${info.agencyName || "Công ty Điện lực Đồng Tháp"} gửi kèm theo phiếu này các văn bản, tài liệu sau:`);
+      xml += pBody(`${info.agencyName || "Đơn vị"} gửi kèm theo phiếu này các văn bản, tài liệu sau:`);
       xml += pBody("1. [Tài liệu thứ nhất];");
       xml += pBody("2. [Tài liệu thứ hai].");
-      xml += pBody(`Sau khi nhận được, đề nghị [Đơn vị nhận] gửi lại phiếu này cho ${info.agencyName || "Công ty Điện lực Đồng Tháp"}./.`);
+      xml += pBody(`Sau khi nhận được, đề nghị [Đơn vị nhận] gửi lại phiếu này cho ${info.agencyName || "Đơn vị"}./.`);
       xml += buildParagraphXml("", { size: 6, spaceAfterPt: 4 });
       xml += buildSignatureTableXml(id, "Phiếu gửi", signerOverride, usableTwips, recipientsOverride);
       xml += buildParagraphXml("..., ngày ... tháng ... năm ...", { size: 12, italic: true, align: "left", spaceBeforePt: 10, spaceAfterPt: 2 });
@@ -1526,7 +1538,7 @@ window.PCDT = window.PCDT || {};
     // =========================================================================
     const parentCompanyName =
       (PCDT.getAgencyNameByLevelFromHierarchy && PCDT.getAgencyNameByLevelFromHierarchy("pcdt", 3)) ||
-      "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP";
+      "ĐƠN VỊ MẪU";
 
     // Lấy danh sách Phòng trình (mặc định Phòng A = ⭐ Phòng của tôi)
     const userProf = PCDT.getUserDeptProfile ? PCDT.getUserDeptProfile() : { defaultUnitId: "vp" };
@@ -1602,7 +1614,7 @@ window.PCDT = window.PCDT || {};
       usableTwips
     );
     xml += pTitleBlock(heading, "Về việc [Trích yếu nội dung trình / báo cáo]");
-    xml += pBody("Kính gửi: Giám đốc Công ty Điện lực Đồng Tháp", { bold: true, align: "center", firstLineCm: 0, spaceBeforePt: 4, spaceAfterPt: 6 });
+    xml += pBody("Kính gửi: Giám đốc Đơn vị", { bold: true, align: "center", firstLineCm: 0, spaceBeforePt: 4, spaceAfterPt: 6 });
     xml += pBody("[Nội dung trình bày căn cứ, hiện trạng và phương án đề xuất...]");
     xml += pBody("Kính trình Lãnh đạo Công ty xem xét, phê duyệt./.");
     xml += buildParagraphXml("", { size: 6, spaceAfterPt: 4 });
@@ -1773,6 +1785,7 @@ window.PCDT = window.PCDT || {};
     }
   }
 
+  PCDT.getDocCodeByType = getDocCodeByType;
   PCDT.buildParagraphXml = buildParagraphXml;
   PCDT.buildCenteredRuleXml = buildCenteredRuleXml;
   PCDT.buildFixedTableXml = buildFixedTableXml;

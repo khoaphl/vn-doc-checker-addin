@@ -313,7 +313,7 @@ Bạn là biên tập viên tiếng Việt chuyên rà soát văn bản hành ch
 NHIỆM VỤ DUY NHẤT: Chỉ kiểm tra lỗi CHÍNH TẢ, lỗi ĐÁNH MÁY, lỗi DẤU CÂU và từ ngữ KHẨU NGỮ/BIỆT NGỮ (như: vại, bít, thui, chúa nhật...).
 KHÔNG kiểm tra thể thức, KHÔNG kiểm tra lề/font, KHÔNG kiểm tra pháp lý hay nơi nhận.
 KHÔNG báo lỗi thiếu dấu cách giữa hai dòng khác nhau (vì văn bản đã được tách dòng theo bố cục trình bày).
-Chỉ báo lỗi khi CHẮC CHẮN SAI (không bắt lỗi danh từ riêng, tên viết tắt ngành điện như EVN, EVNSPC, PCĐT, TBA, kV, MW...).
+Chỉ báo lỗi khi CHẮC CHẮN SAI (không bắt lỗi danh từ riêng, tên viết tắt ngành điện như EVN, CẤP TRÊN, PCĐT, TBA, kV, MW...).
 ${shieldRuleNote}${globalIgnoreSection}
 CHỈ TRẢ VỀ JSON dạng {"issues": [...]} hoặc mảng JSON hợp lệ với mỗi phần tử theo cấu trúc:
 {
@@ -377,13 +377,13 @@ QUY ĐỊNH THỂ THỨC ĐOÀN THANH NIÊN (HD 29-HD/TWĐTN):
         rules: `
 QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
 - Quốc hiệu và Tiêu ngữ đầy đủ theo chuẩn NĐ 30.
-- Cơ quan chủ quản là Công đoàn cấp trên (VD: CÔNG ĐOÀN TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM), đơn vị ban hành là CÔNG ĐOÀN CÔNG TY ĐIỆN LỰC ĐỒNG THÁP.
-- Số, ký hiệu: VD Số: 15/CĐPCĐT (Công văn) hoặc Số: 08/QĐ-CĐPCĐT (Quyết định).
+- Cơ quan chủ quản là Công đoàn cấp trên (VD: CÔNG ĐOÀN CƠ QUAN CẤP TRÊN), đơn vị ban hành là CÔNG ĐOÀN ĐƠN VỊ MẪU.
+- Số, ký hiệu: VD Số: 15/CĐCS (Công văn) hoặc Số: 08/QĐ-CĐCS (Quyết định).
 - Quyền hạn ký: "TM. BAN CHẤP HÀNH" hoặc "TM. BAN THƯỜNG VỤ" (CHỦ TỊCH / PHÓ CHỦ TỊCH).`
       };
     }
     return {
-      role: "chuyên gia văn thư lưu trữ và pháp chế tại Việt Nam (Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN và quy định nội bộ Công ty Điện lực Đồng Tháp)",
+      role: "chuyên gia văn thư lưu trữ và pháp chế tại Việt Nam (Nghị định 30/2020/NĐ-CP, QĐ 739/QĐ-EVN và quy định nội bộ Đơn vị)",
       rules: ""
     };
   }
@@ -395,9 +395,9 @@ QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
         ? `
 - Trích yếu (V/v): Phải phản ánh đầy đủ nội dung, viết chữ thường sau "V/v" (trừ danh từ riêng), không lồng tên loại ("V/v thông báo...", "V/v báo cáo...").
 - Phân cấp cơ quan ban hành & Số, ký hiệu (theo QĐ 3738/QĐ-PCĐT, 981/QĐ-PCĐT, 3219/QĐ-PCĐT):
-  + Cấp Công ty: Cơ quan chủ quản là "TỔNG CÔNG TY ĐIỆN LỰC MIỀN NAM", đơn vị ban hành là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", số ký hiệu là ".../PCĐT-<Mã văn thư>" (VD: /PCĐT-VP, /PCĐT-ĐT), người ký là GIÁM ĐỐC / KT. GIÁM ĐỐC.
-  + Cấp Phòng/Ban nội bộ: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", đơn vị ban hành là tên Phòng/Ban, số ký hiệu là ".../<Mã văn thư>" (không có PCĐT-), người ký là TRƯỞNG PHÒNG / CHÁNH VĂN PHÒNG / GIÁM ĐỐC BAN. Bảng mã văn thư chuẩn: TCNS, KHVT, TCKT, ĐT, KT, KD, AT, ĐĐ, KTTT, VTCNTT, VP, QLDA.
-  + Cấp Đơn vị trực thuộc: Cơ quan chủ quản là "CÔNG TY ĐIỆN LỰC ĐỒNG THÁP", số ký hiệu theo mã đơn vị (VD: ĐLBP, ĐCL, ĐSĐ, XNCT, XNDV...).
+  + Cấp Công ty: Cơ quan chủ quản là "CƠ QUAN CẤP TRÊN", đơn vị ban hành là "ĐƠN VỊ MẪU", số ký hiệu là ".../PCĐT-<Mã văn thư>" (VD: /PCĐT-VP, /PCĐT-ĐT), người ký là GIÁM ĐỐC / KT. GIÁM ĐỐC.
+  + Cấp Phòng/Ban nội bộ: Cơ quan chủ quản là "ĐƠN VỊ MẪU", đơn vị ban hành là tên Phòng/Ban, số ký hiệu là ".../<Mã văn thư>" (không có PCĐT-), người ký là TRƯỞNG PHÒNG / CHÁNH VĂN PHÒNG / GIÁM ĐỐC BAN. Bảng mã văn thư chuẩn: TCNS, KHVT, TCKT, ĐT, KT, KD, AT, ĐĐ, KTTT, VTCNTT, VP, QLDA.
+  + Cấp Đơn vị trực thuộc: Cơ quan chủ quản là "ĐƠN VỊ MẪU", số ký hiệu theo mã đơn vị (VD: ĐLBP, ĐCL, ĐSĐ, XNCT, XNDV...).
 - Số, ký hiệu Công văn: KHÔNG có chữ "CV" trong ký hiệu (VD đúng: Số: 3156/PCĐT-VP hoặc Số: 123/ĐT).
 - Kính gửi & Nơi nhận: Văn bản gửi ra ngoài Công ty không được ghi lẫn cả đơn vị bên ngoài và đơn vị nội bộ trong cùng mục "Kính gửi" (đơn vị nội bộ chuyển xuống "Nơi nhận").
 - Viện dẫn pháp lý: Lần đầu ghi đầy đủ; ngày tháng phải viết đầy đủ "ngày ... tháng ... năm ...".`
@@ -407,13 +407,8 @@ QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
       "Quyết định": isPcdt
         ? `
 - Phân biệt rõ 2 vị trí chức danh:
-  + Vị trí 1 - THẨM QUYỀN BAN HÀNH (nằm ngay dưới trích yếu và TRÊN phần "Căn cứ...", ví dụ: "GIÁM ĐỐC CÔNG TY ĐIỆN LỰC ĐỒNG THÁP"): Đây KHÔNG phải chỗ ký. TUYỆT ĐỐI KHÔNG báo lỗi thiếu "KT."/"TM.", KHÔNG báo lỗi thiếu họ tên tại vị trí này.
+  + Vị trí 1 - THẨM QUYỀN BAN HÀNH (nằm ngay dưới trích yếu và TRÊN phần "Căn cứ...", ví dụ: "GIÁM ĐỐC CÔNG TY ..."): Đây KHÔNG phải chỗ ký. TUYỆT ĐỐI KHÔNG báo lỗi thiếu "KT."/"TM.", KHÔNG báo lỗi thiếu họ tên tại vị trí này.
   + Vị trí 2 - NGƯỜI KÝ BAN HÀNH (chỉ nằm ở CUỐI văn bản, SAU ký hiệu "./." và ngang hàng mục "Nơi nhận:"): Kiểm tra quyền hạn ký và họ tên người ký tại đây.
-- Căn cứ pháp lý đầu tiên (bắt buộc theo Công văn 9975/PCĐT-VP): Phải đặt 3 căn cứ sau lên ĐẦU TIÊN theo đúng thứ tự:
-  (1) Quyết định số 235/QĐ-EVN ngày 14 tháng 4 năm 2010 của EVN;
-  (2) Quyết định số 201/QĐ-HĐTV ngày 05 tháng 8 năm 2025 của HĐTV EVNSPC;
-  (3) Quyết định số 1677/QĐ-EVNSPC ngày 01 tháng 6 năm 2025 và Quyết định số 1824/QĐ-EVNSPC ngày 17 tháng 6 năm 2025 của EVNSPC.
-  LƯU Ý: TUYỆT ĐỐI KHÔNG báo lỗi khi văn bản đã viện dẫn đúng 3 căn cứ này ở đầu phần Căn cứ.
 - Định dạng căn cứ: mỗi dòng kết thúc bằng ";", căn cứ cuối kết thúc bằng "." (hoặc ";" nếu tiếp theo là "Theo đề nghị của..."). Không dùng "Xét đề nghị của...".
 - Điều khoản thi hành: Phải có Điều về hiệu lực thi hành và Điều về trách nhiệm thi hành; phần Nơi nhận có "- Như Điều ...;".`
         : `
@@ -465,11 +460,16 @@ QUY ĐỊNH THỂ THỨC CÔNG ĐOÀN (QĐ 933/QĐ-TLĐ):
     const globalIgnoreSection = PCDT.buildGlobalIgnorePromptSection();
     const profileMeta = getProfileRegulationHeader(activeProfile);
     const specificChecklist = getDocTypeSpecificChecklist(docType, activeProfile);
+    const activeRole = PCDT.getActiveUserRole ? PCDT.getActiveUserRole() : null;
+    const roleContextLine = activeRole
+      ? `\nVỊ TRÍ NGƯỜI SOẠN THẢO HIỆN TẠI: ${activeRole.roleTitle || ""} tại ${activeRole.unitName || activeRole.unitId || ""} (Khối: ${activeRole.orgGroup || activeProfile}, Cấp: ${activeRole.level || ""}${activeRole.saveCode ? `, Lưu mẫu: ${activeRole.saveCode}` : ""}). Hãy đối chiếu thẩm quyền ký, cơ quan ban hành, Nơi nhận và mục Lưu phù hợp với vị trí/cấp này.\n`
+      : "";
 
     const prompt = `
 Bạn là ${profileMeta.role}.
 LOẠI VĂN BẢN ĐANG KIỂM TRA: "${docType}".
 ${profileMeta.rules}
+${roleContextLine}
 
 NHIỆM VỤ: Chỉ kiểm tra CẤU TRÚC THỂ THỨC, VĂN PHONG CÔNG VỤ và TÍNH HỢP LỆ/LOGIC của văn bản theo đúng loại "${docType}".
 TUYỆT ĐỐI KHÔNG lặp lại các lỗi đã kiểm tra ở bước trước: KHÔNG báo lỗi chính tả/đánh máy, KHÔNG báo lỗi font chữ/cỡ chữ/căn lề, KHÔNG báo lỗi thiếu "Số:" hay thiếu "./.".
