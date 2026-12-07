@@ -2188,14 +2188,14 @@ window.PCDT = window.PCDT || {};
       scheduleAutosave();
       saveFsSnap();
       if (!sendToParent({ type: "OPEN_SYSTEM_SETTINGS", tab: "rules", returnTo: "ai-composer" })) {
-        window.open("system-settings.html?tab=rules&v=47", "_blank");
+        window.open("system-settings.html?tab=rules&v=54", "_blank");
       }
     };
     $("btnAiSettings").onclick = () => {
       scheduleAutosave();
       saveFsSnap();
       if (!sendToParent({ type: "OPEN_SYSTEM_SETTINGS", tab: "ai", returnTo: "ai-composer" })) {
-        window.open("system-settings.html?tab=ai&v=47", "_blank");
+        window.open("system-settings.html?tab=ai&v=54", "_blank");
       }
     };
     if ($("btnCmpFullscreen")) {

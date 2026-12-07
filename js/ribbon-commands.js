@@ -286,7 +286,7 @@ window.PCDT = window.PCDT || {};
   function openSystemSettingsAtTab(event, tabName, opts = {}) {
     openRibbonDialog(
       event,
-      `system-settings.html?tab=${tabName}&v=48`,
+      `system-settings.html?tab=${tabName}&v=54`,
       { height: 84, width: 82 },
       async (msg) => {
         if (msg.type === "SYSTEM_SETTINGS_SAVED") {

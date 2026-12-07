@@ -1237,7 +1237,7 @@ window.PCDT = window.PCDT || {};
     try {
       const safeTab = ["general", "theme", "org", "signers", "ai", "rules"].includes(tabName) ? tabName : "general";
       const isFull = Boolean(opts && opts.isFull);
-      const url = new URL(`system-settings.html?tab=${safeTab}&fs=${isFull ? 1 : 0}&v=47`, window.location.href).href;
+      const url = new URL(`system-settings.html?tab=${safeTab}&fs=${isFull ? 1 : 0}&v=54`, window.location.href).href;
       let returned = false;
       let suppressReturn = false;
       const maybeReturnParent = () => {
