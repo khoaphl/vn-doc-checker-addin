@@ -1305,7 +1305,7 @@ window.PCDT = window.PCDT || {};
 
   function openSettingsStudioDialog() {
     try {
-      const url = new URL("settings-studio.html?v=37", window.location.href).href;
+      const url = new URL("settings-studio.html?v=56", window.location.href).href;
       Office.context.ui.displayDialogAsync(
         url,
         { height: 85, width: 85, displayInIframe: false },

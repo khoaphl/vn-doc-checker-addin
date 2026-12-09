@@ -293,7 +293,7 @@ window.PCDT = window.PCDT || {};
     runRibbonAction(event, () => PCDT.insertOrientationBreak("portrait"));
   }
   function cmdOpenSettingsStudio(event) {
-    openRibbonDialog(event, "settings-studio.html?v=37", { height: 85, width: 85 }, async (msg) => {
+    openRibbonDialog(event, "settings-studio.html?v=56", { height: 85, width: 85 }, async (msg) => {
       if (msg.type === "STUDIO_SAVED" && PCDT.loadOrgCatalog) {
         await PCDT.loadOrgCatalog(true);
       }
